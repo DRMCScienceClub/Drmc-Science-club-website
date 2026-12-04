@@ -1,17 +1,18 @@
-.registration-paper {box-sizing:border-box;width:210mm;height:296mm;padding:9mm 12mm;margin:8mm auto;display:flex;flex-direction:column;background:#fff;color:#152e43;color-scheme:light;font:10pt Arial,sans-serif;overflow-wrap:anywhere;print-color-adjust:exact}
-.registration-paper header {display:grid;grid-template-columns:24mm 1fr 24mm;align-items:center;text-align:center;border-bottom:1pt solid #173854;padding-bottom:3mm}
-.registration-paper header img {width:24mm;height:18mm;object-fit:contain}
+.registration-paper {box-sizing:border-box;width:210mm;height:296mm;padding:7mm 9mm;margin:8mm auto;display:flex;flex-direction:column;background:#fff;color:#152e43;color-scheme:light;font:9pt Arial,sans-serif;overflow-wrap:anywhere;print-color-adjust:exact}
+.registration-paper header {display:grid;grid-template-columns:20mm 1fr 20mm;align-items:center;text-align:center;border-bottom:1pt solid #173854;padding-bottom:2mm}
+.registration-paper header img {width:20mm;height:15mm;object-fit:contain}
 .registration-paper header strong,.registration-paper header b,.registration-paper header small {display:block}
-.registration-paper header strong {font-size:15pt}
-.sheet-title {text-align:center;margin:2mm 0}
-.sheet-title h1,.sheet-title h2 {font-weight:bold;line-height:1.15;font-size:14pt}
-.sheet-title h2 {font-size:12pt}
-.registration-paper dl {display:grid;grid-template-columns:1fr 1fr;gap:1.5mm 5mm;margin:2mm 0 3mm;font-size:9pt}
+.registration-paper header strong {font-size:12pt}
+.sheet-title {text-align:center;margin:1mm 0}
+.sheet-title h1,.sheet-title h2 {font-weight:bold;line-height:1.1;font-size:12pt}
+.sheet-title h2 {font-size:10pt}
+.registration-paper dl {display:grid;grid-template-columns:1fr 1fr;gap:1mm 4mm;margin:1mm 0 2mm;font-size:8pt}
 .registration-paper dl div {display:flex;gap:2mm}
 .registration-paper dt {font-weight:bold;white-space:nowrap}
 .registration-paper dd {flex:1;border-bottom:.5pt solid #8498a9}
-.registration-paper table {width:100%;table-layout:fixed;border-collapse:collapse;font-size:9pt}
-.registration-paper th,.registration-paper td {border:.5pt solid #91a2b1;text-align:center;padding:0;height:7.3mm}
+.registration-paper table {width:100%;table-layout:fixed;border-collapse:collapse;font-size:8pt}
+.registration-paper th,.registration-paper td {border:.5pt solid #91a2b1;text-align:center;padding:1mm .5mm;min-height:5.5mm}
+.registration-paper td.registration-number {white-space:nowrap;overflow-wrap:normal;font-size:7pt;font-variant-numeric:tabular-nums}
 .registration-paper th {background:#eaf0f4;font-weight:bold}
 .attendance-box {display:inline-block;width:3mm;height:3mm;border:.65pt solid #62798a;vertical-align:middle}
 .registration-paper footer {margin-top:auto;border-top:.7pt solid #62798a;display:flex;justify-content:space-between;padding-top:1.5mm;font-size:7pt}

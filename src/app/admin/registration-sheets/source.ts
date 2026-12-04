@@ -2,8 +2,9 @@ import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { FestivalChoice } from "./options";
 import { z } from "zod";
+import {registrationCategories} from "@/lib/segment-registration";
 
-const segment = z.object({ slug: z.string().min(1), title: z.string().min(1), category: z.string().nullish() });
+const segment = z.object({ slug: z.string().min(1), title: z.string().min(1), category: z.string().nullish(),eligibleClasses:z.array(z.string()).optional(),categoryRules:z.array(z.object({name:z.enum(registrationCategories),classes:z.array(z.string())})).optional() });
 export async function loadFestivals(): Promise<FestivalChoice[]> {
   const client = await createSupabaseServerClient();
   const { data, error } = await client.from("festivals")
@@ -12,10 +13,10 @@ export async function loadFestivals(): Promise<FestivalChoice[]> {
     .order("sort_order", { referencedTable: "festival_segments" });
   if (error) throw new Error("Unable to load festival programmes.");
   return data.map(row => {
-    const items = row.festival_segments.length ? row.festival_segments : row.data?.segments;
+    const items = Array.isArray(row.data?.segments) && row.data.segments.length ? row.data.segments : row.festival_segments;
     const segments = (Array.isArray(items) ? items : []).flatMap(item => {
       const parsed = segment.safeParse(item);
-      return parsed.success ? [{ ...parsed.data, category: parsed.data.category ?? "" }] : [];
+      return parsed.success ? [{ ...parsed.data, category: parsed.data.category ?? "",eligibleClasses:parsed.data.eligibleClasses??[],categoryRules:parsed.data.categoryRules??[] }] : [];
     });
     return { id: row.id, title: row.title, venue: row.venue || row.data?.venue || "",
       session: row.data?.dateLabel || (row.starts_at ? new Date(row.starts_at).toLocaleDateString("en-GB", {timeZone:"Asia/Dhaka"}) : ""), segments };

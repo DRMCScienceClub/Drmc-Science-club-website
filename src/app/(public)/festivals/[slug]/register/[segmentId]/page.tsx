@@ -21,6 +21,6 @@ export default async function SegmentRegistration({params}:{params:Promise<{slug
       <a className="inline-block rounded-xl bg-navy-950 px-5 py-3 font-bold text-white" href={festival.registration.href}>Register with the organizer</a>:
       !rules?<p>The organizers have not finished setting up online registration for this segment. Please check back or contact the club.</p>:<>
       {rules.sameInstitution && <p>All members must attend the same institution.</p>}
-      <RegistrationForm festival={slug} segment={segmentId} {...rules}/></>}
+      <RegistrationForm festival={slug} segment={segmentId} festivalTitle={festival.title} segmentTitle={segment.title} {...rules}/></>}
   </main>;
 }

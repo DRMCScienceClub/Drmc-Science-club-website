@@ -462,9 +462,10 @@ export async function saveCmsRecordAction(
     }
     for(const segment of parsed.data) {
       if(segment.registrationMode && segment.registrationMode!=="closed" && !registrationRules({
-        registrationMode:segment.registrationMode,minMembers:segment.minMembers,maxMembers:segment.maxMembers,sameInstitution:segment.sameInstitution
+        registrationMode:segment.registrationMode,minMembers:segment.minMembers,maxMembers:segment.maxMembers,sameInstitution:segment.sameInstitution,
+        eligibleClasses:segment.eligibleClasses,categoryRules:segment.categoryRules,allowMixedClasses:segment.allowMixedClasses
       })) {
-        const message=`Check registration mode and member limits for “${segment.title}”. Team limits must be whole numbers from 1 to 100, with maximum at least minimum.`;
+        const message=`Check registration mode, member limits, eligible classes and category mappings for “${segment.title}”.`;
         return {ok:false,message,fieldErrors:{segments_json:[message]}};
       }
     }

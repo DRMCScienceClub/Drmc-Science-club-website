@@ -74,6 +74,9 @@ export interface FestivalSegment {
   minMembers?: number;
   maxMembers?: number;
   sameInstitution?: boolean;
+  eligibleClasses?: string[];
+  categoryRules?: {name:"Primary"|"Junior"|"Secondary"|"Senior";classes:string[]}[];
+  allowMixedClasses?: boolean;
   slug: string;
   title: string;
   category: string;

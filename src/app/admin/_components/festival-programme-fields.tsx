@@ -5,10 +5,11 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
-import { registrationRules } from "@/lib/segment-registration";
+import { registrationRules, registrationClasses, registrationCategories, type CategoryRule } from "@/lib/segment-registration";
 
 type Segment = {
   registrationMode?: string; minMembers?: number; maxMembers?: number; sameInstitution?: boolean;
+  eligibleClasses?:string[]; categoryRules?:CategoryRule[]; allowMixedClasses?:boolean;
   slug: string;
   title: string;
   category: string;
@@ -96,6 +97,8 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
       slug: String(value.slug ?? ""), title: String(value.title ?? ""), category: String(value.category ?? ""),
       registrationMode: String(value.registrationMode ?? ""), minMembers: value.minMembers==null?undefined:Number(value.minMembers),
       maxMembers: value.maxMembers==null?undefined:Number(value.maxMembers), sameInstitution: value.sameInstitution === true,
+      eligibleClasses:Array.isArray(value.eligibleClasses)?value.eligibleClasses.filter((v):v is string=>typeof v==="string"):[],
+      categoryRules:Array.isArray(value.categoryRules)?value.categoryRules as CategoryRule[]:[],allowMixedClasses:value.allowMixedClasses===true,
       summary: String(value.summary ?? ""), eligibility: String(value.eligibility ?? ""),
       teamSize: String(value.teamSize ?? ""), fee: String(value.fee ?? ""),
     };
@@ -111,7 +114,7 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
           <div className="flex items-center justify-between gap-3"><p className="text-xs font-extrabold uppercase tracking-[0.12em] text-science-700">Segment {index + 1}</p><button type="button" onClick={() => setSegments((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-extrabold text-red-700 hover:bg-red-50"><Icon name="close" className="size-3.5" /> Remove</button></div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <TextInput label="Title" value={segment.title} onChange={(value) => update(index, { title: value })} className="lg:col-span-2" />
-            <TextInput label="Category" value={segment.category} onChange={(value) => update(index, { category: value })} />
+            <TextInput label="Programme category (display)" value={segment.category} onChange={(value) => update(index, { category: value })} />
             {segment.registrationMode!=="closed" && !registrationRules(segment) && <p className="sm:col-span-2 text-sm font-bold">Online registration needs setup. Choose a registration mode below and save the festival.</p>}
             <label>Registration mode<Select value={segment.registrationMode ?? ""} onChange={e=>update(index,{registrationMode:e.target.value})}>
               <option value="">Not configured</option><option value="closed">Closed</option><option value="individual">Individual</option><option value="team">Team</option>
@@ -120,7 +123,13 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
               {(["minMembers","maxMembers"] as const).map(key=><label key={key}>{key==="minMembers"?"Minimum":"Maximum"} members (including leader)
                 <input className="block w-full rounded-lg border p-2" type="number" required min={key==="minMembers"?1:segment.minMembers??1} max={100} value={segment[key]??""} onChange={e=>update(index,{[key]:e.target.value===""?undefined:Number(e.target.value)})}/></label>)}
               <label><input type="checkbox" checked={!!segment.sameInstitution} onChange={e=>update(index,{sameInstitution:e.target.checked})}/> Require one institution for all members</label>
+              <label><input type="checkbox" checked={!!segment.allowMixedClasses} onChange={e=>update(index,{allowMixedClasses:e.target.checked})}/> Allow team members from different classes or categories</label>
             </>}
+            <fieldset className="sm:col-span-2 lg:col-span-3 rounded-xl border p-3"><legend className="font-bold">Eligible classes</legend><div className="flex flex-wrap gap-3">{registrationClasses.map(c=><label key={c} className="inline-flex items-center gap-1"><input type="checkbox" checked={segment.eligibleClasses?.includes(c)??false} onChange={e=>update(index,{eligibleClasses:e.target.checked?[...(segment.eligibleClasses??[]),c]:(segment.eligibleClasses??[]).filter(v=>v!==c)})}/>{c==="University"?c:`Class ${c}`}</label>)}</div></fieldset>
+            <fieldset className="sm:col-span-2 lg:col-span-3 rounded-xl border p-3"><legend className="font-bold">Registration categories (optional)</legend><p className="mb-2 text-xs">Select each category and the eligible classes that belong to it. A class may be in multiple categories.</p>{registrationCategories.map(name=>{
+              const rule=segment.categoryRules?.find(r=>r.name===name);
+              return <div key={name} className="mb-2 rounded-lg border p-2"><label className="font-semibold"><input type="checkbox" checked={!!rule} onChange={e=>update(index,{categoryRules:e.target.checked?[...(segment.categoryRules??[]),{name,classes:[]}]:segment.categoryRules?.filter(r=>r.name!==name)})}/> {name}</label>{rule && <div className="mt-2 flex flex-wrap gap-2">{(segment.eligibleClasses??[]).map(c=><label key={c} className="inline-flex items-center gap-1 text-xs"><input type="checkbox" checked={rule.classes.includes(c)} onChange={e=>update(index,{categoryRules:segment.categoryRules?.map(r=>r.name===name?{...r,classes:e.target.checked?[...r.classes,c]:r.classes.filter(v=>v!==c)}:r)})}/>{c==="University"?c:`Class ${c}`}</label>)}</div>}</div>;
+            })}</fieldset>
             <TextInput label="Eligibility" value={segment.eligibility} onChange={(value) => update(index, { eligibility: value })} />
             <TextInput label="Team size" value={segment.teamSize} onChange={(value) => update(index, { teamSize: value })} />
             <TextInput label="Fee" value={segment.fee} onChange={(value) => update(index, { fee: value })} />

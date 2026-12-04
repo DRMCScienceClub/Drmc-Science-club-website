@@ -2,6 +2,7 @@
 import {useState,type FormEvent} from "react";
 import {Select} from "@/components/ui/select";
 import type {FestivalChoice} from "../../registration-sheets/options";
+import {registrationClasses,categoriesForClass} from "@/lib/segment-registration";
 import {review,transcribe} from "./actions";
 
 const field="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2";
@@ -23,19 +24,25 @@ function useOperation(action:(data:FormData)=>Promise<Result>) {
 }
 export function PaperForm({festivals}:{festivals:FestivalChoice[]}) {
   const [id,setId]=useState(festivals[0]?.id);
+  const [segmentSlug,setSegmentSlug]=useState("");
+  const [grade,setGrade]=useState("");
   const festival=festivals.find(f=>f.id===id);
+  const segment=festival?.segments.find(s=>s.slug===segmentSlug)??festival?.segments[0];
   const operation=useOperation(transcribe);
   if(!festival) return <p>Add a festival with segments to enter a paper registration.</p>;
   return <form onSubmit={operation.submit} onChange={operation.clear} className="grid max-w-3xl gap-4">
-    <label>Festival<Select name="festival" value={id} onChange={e=>setId(e.target.value)}>{festivals.map(f=><option key={f.id} value={f.id}>{f.title}</option>)}</Select></label>
-    {festival.segments.length ? <label>Segment<Select key={id} name="segment">{festival.segments.map(s=><option key={s.slug} value={s.slug}>{s.title} · {s.category}</option>)}</Select></label>:<p>This festival has no segments.</p>}
+    <label>Festival<Select name="festival" value={id} onChange={e=>{setId(e.target.value);setSegmentSlug("");setGrade("")}}>{festivals.map(f=><option key={f.id} value={f.id}>{f.title}</option>)}</Select></label>
+    {festival.segments.length ? <label>Segment<Select key={id} name="segment" value={segment?.slug} onChange={e=>{setSegmentSlug(e.target.value);setGrade("")}}>{festival.segments.map(s=><option key={s.slug} value={s.slug}>{s.title}</option>)}</Select></label>:<p>This festival has no segments.</p>}
     <label>Participant name<input className={field} name="name" required minLength={2} maxLength={120}/></label>
     <label>Institution<input className={field} name="institution" required minLength={2} maxLength={180}/></label>
+    <label>Class / grade<Select name="grade" value={grade} onChange={e=>setGrade(e.target.value)} required><option value="">Select class</option>{registrationClasses.filter(c=>segment?.eligibleClasses.includes(c)).map(c=><option key={c} value={c}>{c==="University"?c:`Class ${c}`}</option>)}</Select></label>
+    {!!segment?.categoryRules.length && <label>Category<Select key={segment.slug+grade} name="category" required defaultValue={categoriesForClass(segment,grade).length===1?categoriesForClass(segment,grade)[0]:""}><option value="">Select category</option>{categoriesForClass(segment,grade).map(c=><option key={c} value={c}>{c}</option>)}</Select></label>}
+    {!segment?.categoryRules.length && <input type="hidden" name="category" value=""/>}
     <label>Team (optional)<input className={field} name="team" maxLength={100}/></label>
     <label>Sheet reference (printed in footer)<input className={field} name="sheet" required pattern="[a-fA-F0-9]{8}" maxLength={8}/></label>
     <label>Printed row serial (SL)<input className={field} name="serial" type="number" min={1} max={1000500} required/></label>
     {operation.result.duplicate && <label><input type="checkbox" name="confirm" required onChange={e=>e.stopPropagation()}/> I checked the matching entry and this is a different participant.</label>}
-    <button className={button} disabled={operation.busy||operation.result.saved||!festival.segments.length}>Save paper registration</button>
+    <button className={button} disabled={operation.busy||operation.result.saved||!festival.segments.length||!segment?.eligibleClasses.length}>Save paper registration</button>
     <p role="status">{operation.result.message}</p>
   </form>;
 }

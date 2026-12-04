@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {counts,initialFilters,matching,printRows,sheetPages} from "../src/app/admin/participants/model";
+import {registrationRules,categoriesForClass,registrationClasses} from "../src/lib/segment-registration";
 const rows=Array.from({length:66},(_,i)=>({
-  id:"reg-"+i,festivalId:"f"+(i%2),festival:"Festival "+(i%2),segment:"s"+(i%3),event:"Event "+(i%3),
+  id:"reg-"+i,number:"NC01S"+String(i).padStart(8,"0"),grade:"1",usesCategories:true,festivalId:"f"+(i%2),festival:"Festival "+(i%2),segment:"s"+(i%3),event:"Event "+(i%3),
   category:i%2?"Junior":"Senior",name:"Participant "+i,institution:"Institution "+(i%2),
   team:i%2?"Orbits":"",status:i===65?"cancelled":"registered",person:i===0?null:String(i%10),
   created:String(i).padStart(3,"0"),session:"",venue:""
@@ -27,7 +28,7 @@ test("selected IDs span list pages; all filtered rows print exactly once in grou
   assert.deepEqual(printRows(all,selected).map(r=>r.id),[all[0].id,all[54].id]);
   const pages=sheetPages(printRows(all,null));
   assert.deepEqual(pages.flat().map(r=>r.id).sort(),all.map(r=>r.id).sort());
-  assert.ok(pages.every(p=>p.every(r=>r.segment===p[0].segment && r.category===p[0].category && r.festivalId===p[0].festivalId)));
+  assert.ok(pages.every(p=>p.every(r=>r.segment===p[0].segment && r.festivalId===p[0].festivalId)));
   assert.deepEqual(sheetPages([]),[]);
   const long=rows.map(r=>({...rows[0],id:r.id,name:"W".repeat(120),institution:"W".repeat(180),team:"W".repeat(100)}));
   assert.ok(sheetPages(long).length>10);
@@ -39,4 +40,15 @@ test("directory requires the server role gate before reading; migration grants o
   const migration=readFileSync("supabase/migrations/202612040010_participant_lists.sql","utf8");
   assert.match(migration,/for select to authenticated\s+using \(public.current_admin_role\(\) in \('super_admin','editor'\)\)/);
   assert.doesNotMatch(migration,/grant (insert|update|delete|all) on public.festival_registrations/i);
+});
+test("segment classes and category mappings are explicit",()=>{
+  assert.equal(registrationClasses.length,13);
+  const rules=registrationRules({registrationMode:"individual",eligibleClasses:["1","University"],categoryRules:[{name:"Senior",classes:["1"]},{name:"Junior",classes:["University"]}]});
+  assert.ok(rules);
+  assert.deepEqual(categoriesForClass(rules,"1"),["Senior"]);
+  assert.deepEqual(categoriesForClass(rules,"University"),["Junior"]);
+  const overlapping=registrationRules({registrationMode:"individual",eligibleClasses:["1"],categoryRules:[{name:"Primary",classes:["1"]},{name:"Junior",classes:["1"]}]});
+  assert.deepEqual(overlapping&&categoriesForClass(overlapping,"1"),["Primary","Junior"]);
+  assert.equal(registrationRules({registrationMode:"individual",eligibleClasses:["1"],categoryRules:[{name:"Senior",classes:["12"]}]}),null);
+  assert.equal(registrationRules({registrationMode:"team",minMembers:2,maxMembers:3,eligibleClasses:["9","10"],categoryRules:[]})?.team,true);
 });

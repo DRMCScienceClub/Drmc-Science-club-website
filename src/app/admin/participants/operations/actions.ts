@@ -4,10 +4,12 @@ import {z} from "zod";
 import {revalidatePath} from "next/cache";
 import {requireRole} from "@/lib/auth";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {registrationClasses,registrationCategories} from "@/lib/segment-registration";
 
 const paper=z.object({
   festival:z.uuid(),segment:z.string().min(1).max(200),name:z.string().trim().min(2).max(120),
   institution:z.string().trim().min(2).max(180),team:z.string().trim().max(100),
+  grade:z.enum(registrationClasses),category:z.union([z.literal(""),z.enum(registrationCategories)]),
   sheet:z.string().trim().toUpperCase().regex(/^[A-F0-9]{8}$/),serial:z.coerce.number().int().min(1).max(1000500),
 });
 export async function transcribe(form:FormData) {
@@ -16,15 +18,17 @@ export async function transcribe(form:FormData) {
   if(!input.success) return {message:"Check the participant details, eight-character sheet reference and positive serial number."};
   const v=input.data;
   const client=await createSupabaseServerClient();
-  const {data,error}=await client.rpc("transcribe_festival_registration",{
+  const {data,error}=await client.rpc("transcribe_festival_registration_v2",{
     p_festival:v.festival,p_segment:v.segment,p_name:v.name,p_institution:v.institution,
-    p_team:v.team,p_sheet:v.sheet,p_serial:v.serial,p_confirm:form.get("confirm")==="on",
+    p_team:v.team,p_sheet:v.sheet,p_serial:v.serial,p_confirm:form.get("confirm")==="on",p_grade:v.grade,p_category:v.category,
   });
   if(error?.message.includes("possible_duplicate")) return {duplicate:true,message:"A registration with this name and institution already exists in this segment. Check the directory before adding a different participant."};
   if(error?.message.includes("paper_row_used")) return {message:"This sheet and serial number have already been entered. Check the directory for the saved entry."};
+  if(error?.message.includes("invalid_eligibility")) return {message:"This class and category are not eligible for the selected segment."};
   if(error) return {message:"Entry could not be saved. Check that the segment still exists and try again."};
   revalidatePath("/admin/participants");
-  return {saved:true,message:"Registration saved. ID: "+data};
+  const {data:row}=await client.from("festival_registrations").select("registration_number").eq("id",data).single();
+  return {saved:true,message:"Registration saved. No.: "+(row?.registration_number??data)};
 }
 
 export async function review(form:FormData) {

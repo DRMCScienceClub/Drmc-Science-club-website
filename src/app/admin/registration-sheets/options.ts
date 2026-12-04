@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type {CategoryRule} from "@/lib/segment-registration";
 
 export const sheetOptions = z.object({
   festival: z.string().uuid(),
@@ -13,5 +14,5 @@ export const sheetOptions = z.object({
 
 export type FestivalChoice = {
   id: string; title: string; venue: string; session: string;
-  segments: {slug: string; title: string; category: string}[];
+  segments: {slug: string; title: string; category: string; eligibleClasses:string[]; categoryRules:CategoryRule[]}[];
 };
