@@ -4,7 +4,7 @@ import { Select } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import { slugify } from "@/lib/cms/resources";
+import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
 
 type Segment = {
   slug: string;
@@ -97,7 +97,7 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
     };
   }));
   const update = (index: number, changes: Partial<Segment>) => setSegments((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, ...changes } : item));
-  const serialized = JSON.stringify(segments.map((segment, index) => ({ ...segment, slug: segment.slug || `${slugify(segment.title)}-${index + 1}` })), null, 2);
+  const serialized = JSON.stringify(assignSegmentSlugs(segments), null, 2);
 
   return (
     <FieldShell title="Festival segments" description="Add competitions, olympiads, exhibitions, workshops, and other programme segments." count={segments.length} addLabel="Add segment" onAdd={() => setSegments((current) => [...current, { slug: "", title: "", category: "", summary: "", eligibility: "", teamSize: "", fee: "" }])} errors={errors}>
@@ -106,7 +106,7 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
         <article key={index} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3"><p className="text-xs font-extrabold uppercase tracking-[0.12em] text-science-700">Segment {index + 1}</p><button type="button" onClick={() => setSegments((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-extrabold text-red-700 hover:bg-red-50"><Icon name="close" className="size-3.5" /> Remove</button></div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <TextInput label="Title" value={segment.title} onChange={(value) => update(index, { title: value, slug: segment.slug || slugify(value) })} className="lg:col-span-2" />
+            <TextInput label="Title" value={segment.title} onChange={(value) => update(index, { title: value })} className="lg:col-span-2" />
             <TextInput label="Category" value={segment.category} onChange={(value) => update(index, { category: value })} />
             <TextInput label="Eligibility" value={segment.eligibility} onChange={(value) => update(index, { eligibility: value })} />
             <TextInput label="Team size" value={segment.teamSize} onChange={(value) => update(index, { teamSize: value })} />

@@ -10,6 +10,7 @@ import { getCmsResource, slugify, type CmsResource, type PublicationStatus } fro
 import { orderExecutivePanelItems, type ExecutivePanelOrderItem } from "@/lib/cms/admin-repository";
 import { parseJsonField, validateCmsForm, type CmsFormResult } from "@/lib/cms/validation";
 import { safeOriginalName, validateMediaBytes } from "@/lib/media/validation";
+import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
 
@@ -449,6 +450,17 @@ export async function saveCmsRecordAction(
   }
 
   const values = validation.data;
+  if (resource.key === "festivals" && values.segments_json) {
+    const parsed = z.array(z.looseObject({
+      title: z.string().trim().min(1),
+      slug: z.string().optional(),
+    })).safeParse(parseJsonField(values.segments_json, null));
+    if (!parsed.success) {
+      const message = "Give every festival segment a title or remove the empty segment.";
+      return { ok: false, message, fieldErrors: { segments_json: [message] } };
+    }
+    values.segments_json = JSON.stringify(assignSegmentSlugs(parsed.data));
+  }
   const requestedStatus = values.status as PublicationStatus;
   if (identity.role === "contributor" && requestedStatus !== "draft") {
     return { ok: false, message: "Contributors can save drafts but cannot publish or archive records." };
