@@ -80,7 +80,7 @@ async function queryRows(
     select: "*",
     status: "eq.published",
     published_at: `lte.${new Date().toISOString()}`,
-    order: "published_at.desc",
+    order: table === "festivals" ? "published_at.desc,slug.asc" : "published_at.desc",
     ...filters,
   });
   const response = await fetch(`${supabaseUrl}/rest/v1/${table}?${search}`, {

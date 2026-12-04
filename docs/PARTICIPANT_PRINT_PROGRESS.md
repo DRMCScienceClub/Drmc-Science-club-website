@@ -1,5 +1,7 @@
 # Participant printing checkpoint
 
+Homepage festival follow-up: the section heading and introduction were hard-coded independently of the selected card. All featured-section content now uses the selected public festival. Among featured published rows the newest publication wins, with ascending slug as a tie-breaker. If none are marked featured, the first published row in the same order is used. Festival saves, publication changes and deletions use the existing content:festivals tag expiry and homepage path revalidation. Local synthetic homepage renders verified switching between two records, absent metadata and an empty list; lint, typecheck and production build passed. No database migration required.
+
 1. Blank branded sheets — implemented; authenticated deployment smoke test pending.
 2. Festival registration — private schema and service-only registration RPC prepared in migration 009. UUID references, source tracking, scoped duplicate protection and retry keys. Next milestone: connect the festival page and verify.
 3. Participant lists — search, filters, pagination and printing selected/all filtered rows.

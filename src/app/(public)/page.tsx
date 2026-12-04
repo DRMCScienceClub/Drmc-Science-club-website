@@ -114,10 +114,10 @@ export default async function HomePage() {
       <section className="bg-paper-50 py-12 sm:py-24">
         <Container>
           <div className="mb-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-            <SectionHeading eyebrow="Latest verified carnival" title="The 17th edition, preserved from the official artwork." description="Explore the January 2026 carnival's 44 listed segments and its poster-backed sponsor and partner record." />
-            <ButtonLink href="/festivals" variant="ghost" className="self-start sm:shrink-0">Festival archive</ButtonLink>
+            <SectionHeading eyebrow="Featured Festival" title={festival?.title ?? "No published festival available"} description={festival?.summary?.trim() || undefined} />
+            {festival && <ButtonLink href={`/festivals/${festival.slug}`} variant="ghost" className="self-start sm:shrink-0">View festival</ButtonLink>}
           </div>
-          {festival ? <FeaturedFestival festival={festival} /> : <EmptyState title="Festival record being catalogued" description="The latest verified edition will appear here after its source artwork is reviewed." action={{ label: "Browse the archive", href: "/festivals" }} />}
+          {festival && <FeaturedFestival festival={festival} />}
         </Container>
       </section>
 
@@ -167,7 +167,7 @@ export default async function HomePage() {
             <SectionHeading eyebrow="Festival archive" title="A record of ideas, teams, and shared discovery." description="Revisit the supplied posters, themes, programme categories, sponsors, and partners from earlier editions." />
             <div className="flex flex-wrap gap-3 lg:justify-end">
               <ButtonLink href="/festivals" variant="outline">Explore all editions</ButtonLink>
-              <ButtonLink href={festival ? `/festivals/${festival.slug}` : "/festivals"}>Latest verified edition</ButtonLink>
+              <ButtonLink href={festival ? `/festivals/${festival.slug}` : "/festivals"}>Featured festival</ButtonLink>
             </div>
           </div>
           {archive.length > 0 ? (
@@ -289,10 +289,10 @@ function FeaturedFestival({ festival }: { festival: Festival }) {
         <StatusBadge tone={festival.registration.status === "open" ? "teal" : "slate"}>{festival.registration.label}</StatusBadge>
         <p className="mt-6 text-xs font-extrabold uppercase tracking-[0.14em] text-gold-300">{festival.theme}</p>
         <h3 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.04em] text-white sm:text-4xl">{festival.title}</h3>
-        <p className="mt-5 text-sm leading-7 text-slate-300">{festival.summary}</p>
+        {festival.summary?.trim() && <p className="mt-5 text-sm leading-7 text-slate-300">{festival.summary}</p>}
         <dl className="mt-7 grid gap-4 border-y border-white/10 py-6 text-sm">
-          <div className="flex items-start gap-3"><Icon name="calendar" className="mt-0.5 size-5 text-teal-300" /><div><dt className="text-xs font-bold uppercase tracking-wider text-slate-500">Dates</dt><dd className="mt-1 font-semibold text-white">{festival.dateLabel}</dd></div></div>
-          <div className="flex items-start gap-3"><Icon name="location" className="mt-0.5 size-5 text-gold-300" /><div><dt className="text-xs font-bold uppercase tracking-wider text-slate-500">Venue</dt><dd className="mt-1 font-semibold text-white">{festival.venue}</dd></div></div>
+          <div className="flex items-start gap-3"><Icon name="calendar" className="mt-0.5 size-5 text-teal-300" /><div><dt className="text-xs font-bold uppercase tracking-wider text-slate-500">Dates</dt><dd className="mt-1 font-semibold text-white">{festival.dateLabel?.trim() || "To be announced"}</dd></div></div>
+          <div className="flex items-start gap-3"><Icon name="location" className="mt-0.5 size-5 text-gold-300" /><div><dt className="text-xs font-bold uppercase tracking-wider text-slate-500">Venue</dt><dd className="mt-1 font-semibold text-white">{festival.venue?.trim() || "To be announced"}</dd></div></div>
         </dl>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row">
           <ButtonLink href={`/festivals/${festival.slug}`} variant="secondary">Festival details</ButtonLink>
