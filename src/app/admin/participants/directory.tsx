@@ -2,21 +2,28 @@
 import {useMemo,useState} from "react";
 import {createPortal} from "react-dom";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
 import {Select} from "@/components/ui/select";
 import {BrandedSheet} from "../registration-sheets/sheet";
 import {PrintButton} from "../registration-sheets/preview/print-button";
 import type {FestivalChoice} from "../registration-sheets/options";
 import {registrationClasses} from "@/lib/segment-registration";
 import {counts,initialFilters,matching,printRows,sheetPages,type Participant} from "./model";
+import {deleteParticipant} from "./actions";
 
 const perPage=25;
 const control="rounded-lg border border-slate-300 px-3 py-2 font-semibold disabled:opacity-50";
-export function Directory({rows,festivals}:{rows:Participant[];festivals:FestivalChoice[]}) {
+export function Directory({rows,festivals,canDelete}:{rows:Participant[];festivals:FestivalChoice[];canDelete:boolean}) {
+  const router=useRouter();
+  const [deleted,setDeleted]=useState(new Set<string>());
+  const [deleting,setDeleting]=useState<string|null>(null);
+  const [notice,setNotice]=useState("");
   const [filters,setFilters]=useState(initialFilters);
   const [page,setPage]=useState(1);
   const [ids,setIds]=useState(new Set<string>());
   const [preview,setPreview]=useState<{pages:{entries:Participant[];start:number;total:number}[];timestamp:string;reference:string}|null>(null);
-  const matches=useMemo(()=>matching(rows,filters),[rows,filters]);
+  const activeRows=useMemo(()=>rows.filter(r=>!deleted.has(r.id)),[rows,deleted]);
+  const matches=useMemo(()=>matching(activeRows,filters),[activeRows,filters]);
   const totals=counts(matches);
   const selected=printRows(matches,ids);
   const visible=matches.slice((page-1)*perPage,page*perPage);
@@ -29,6 +36,16 @@ export function Directory({rows,festivals}:{rows:Participant[];festivals:Festiva
     const next=new Set(ids);
     if(next.has(id)) next.delete(id); else next.add(id);
     setIds(next);
+  }
+  async function remove(row:Participant) {
+    if(!canDelete || deleting || !window.confirm(`Delete ${row.name} (${row.number})? This removes this registration and its attendance record. Other team members remain registered.`))return;
+    setDeleting(row.id);setNotice("");
+    try{
+      const result=await deleteParticipant(row.id);
+      setNotice(result.message);
+      if(result.removed){setDeleted(current=>new Set(current).add(row.id));setIds(current=>{const next=new Set(current);next.delete(row.id);return next});setPage(1);router.refresh()}
+    }catch{setNotice("Could not delete this participant. Please retry.")}
+    finally{setDeleting(null)}
   }
   function open(entries:Participant[]) {
     let serial=1;
@@ -51,7 +68,7 @@ export function Directory({rows,festivals}:{rows:Participant[];festivals:Festiva
       })}
     </main>,document.body);
   }
-  const scoped=rows.filter(r=>!filters.festivalId || r.festivalId===filters.festivalId);
+  const scoped=activeRows.filter(r=>!filters.festivalId || r.festivalId===filters.festivalId);
   const options=(items:Participant[],key:"festivalId"|"segment",label:"festival"|"event")=>
     [...new Map(items.filter(r=>r[key]).map(r=>[r[key],r[label]])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
   function dropdown(key:keyof typeof filters,label:string,items:string[][]) {
@@ -60,8 +77,8 @@ export function Directory({rows,festivals}:{rows:Participant[];festivals:Festiva
   return <section className="space-y-5"><h1 className="text-3xl font-bold">Participants</h1>
     <Link className="inline-block font-bold underline" href="/admin/participants/operations">Enter handwritten registration</Link>
     <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3">
-      <label>Search<input className={control+" block w-full"} placeholder="Name, ID, institution or team" value={filters.search} onChange={e=>change("search",e.target.value)}/></label>
-      {dropdown("festivalId","Festival",[["","All festivals"],...options(rows,"festivalId","festival")])}
+      <label>Search<input className={control+" block w-full"} placeholder="Name, registration no., institution or team" value={filters.search} onChange={e=>change("search",e.target.value)}/></label>
+      {dropdown("festivalId","Festival",[["","All festivals"],...options(activeRows,"festivalId","festival")])}
       {dropdown("segment","Segment",[["","All segments"],...options(scoped,"segment","event")])}
       {dropdown("grade","Class",[["","All classes"],...registrationClasses.filter(c=>festivals.some(f=>(!filters.festivalId||f.id===filters.festivalId)&&f.segments.some(s=>(!filters.segment||s.slug===filters.segment)&&s.eligibleClasses.includes(c)))).map(v=>[v,v==="University"?v:`Class ${v}`])])}
       {dropdown("category","Category",[["","All categories"],...[...new Set(festivals.filter(f=>!filters.festivalId||f.id===filters.festivalId).flatMap(f=>f.segments.filter(s=>!filters.segment||s.slug===filters.segment).flatMap(s=>s.categoryRules.map(c=>c.name))))].sort().map(v=>[v,v])])}
@@ -69,12 +86,13 @@ export function Directory({rows,festivals}:{rows:Participant[];festivals:Festiva
       {dropdown("sort","Sort by",[["name","Participant name"],["institution","Institution"],["newest","Newest first"]])}
     </div>
     <p aria-live="polite">{matches.length} segment registrations · {totals.people} identified unique participants{totals.unlinked>0 && ` (+ ${totals.unlinked} legacy entries without a linked identity)`} · {totals.teams} teams</p>
+    {notice&&<p role="status" className="rounded-xl border border-surface-border p-3">{notice}</p>}
     <div className="flex flex-wrap gap-2"><button className={control} disabled={!selected.length} onClick={()=>open(selected)}>Preview selected ({selected.length})</button>
       <button className={control} disabled={!matches.length} onClick={()=>open(matches)}>Preview all filtered ({matches.length})</button></div>
-    {visible.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{["Select","Participant / No.","Institution / Team","Festival / Segment","Class","Category","Status"].map(h=><th className="p-2" key={h}>{h}</th>)}</tr></thead><tbody>{visible.map(r=><tr className="border-t border-slate-200" key={r.id}>
+    {visible.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{["Select","Participant / No.","Institution / Team","Festival / Segment","Class","Category","Status",...(canDelete?["Remove"]:[])].map(h=><th className="p-2" key={h}>{h}</th>)}</tr></thead><tbody>{visible.map(r=><tr className="border-t border-slate-200" key={r.id}>
       <td className="p-2"><input type="checkbox" checked={ids.has(r.id)} aria-label={"Select "+r.name+" "+r.id} onChange={()=>select(r.id)}/></td>
       <td className="p-2">{r.name}<small className="block">{r.number}</small></td><td>{r.institution}<small className="block">{r.team}</small></td>
-      <td>{r.festival}<small className="block">{r.event}</small></td><td>{r.grade??"Not recorded"}</td><td>{r.usesCategories?r.category||"Not recorded":"—"}</td><td>{r.status}<Link className="block underline" href={`/admin/participants/operations?id=${r.id}`}>Attendance: {r.attendance}</Link></td>
+      <td>{r.festival}<small className="block">{r.event}</small></td><td>{r.grade??"Not recorded"}</td><td>{r.usesCategories?r.category||"Not recorded":"—"}</td><td>{r.status}<Link className="block underline" href={`/admin/participants/operations?id=${r.id}`}>Attendance: {r.attendance}</Link></td>{canDelete&&<td><button type="button" aria-label={`Delete ${r.name}, registration ${r.number}`} className="rounded-lg border border-red-500 px-3 py-2 font-bold text-red-600 disabled:opacity-50" disabled={!!deleting} onClick={()=>remove(r)}>{deleting===r.id?"Deleting…":"Delete"}</button></td>}
     </tr>)}</tbody></table></div>:<p>No registrations match these filters.</p>}
     <div className="flex items-center gap-3"><button className={control} disabled={page===1} onClick={()=>setPage(page-1)}>Previous</button>
       Page {page} of {totalPages}<button className={control} disabled={page===totalPages} onClick={()=>setPage(page+1)}>Next</button></div>

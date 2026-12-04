@@ -30,5 +30,5 @@ export default async function ParticipantsPage() {
     }
     cursor=data[data.length-1].id;
   }
-  return <AdminShell identity={identity} active="participants"><Directory rows={rows} festivals={festivalChoices}/></AdminShell>;
+  return <AdminShell identity={identity} active="participants"><Directory rows={rows} festivals={festivalChoices} canDelete={identity.role==="super_admin"}/></AdminShell>;
 }

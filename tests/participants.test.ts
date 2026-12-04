@@ -14,13 +14,22 @@ test("filter, search, sort and count the whole registration snapshot",()=>{
   assert.equal(all.length,65);
   assert.equal(matching(rows,{...initialFilters,status:""}).length,66);
   assert.equal(matching(rows,{...initialFilters,status:"cancelled"}).length,1);
-  for(const search of ["REG-12","Participant 12","Institution 1","orbits"])
+  for(const search of ["REG-12","NC01S00000012","Participant 12","Institution 1","orbits"])
     assert.ok(matching(rows,{...initialFilters,search}).length);
   const filtered=matching(rows,{...initialFilters,festivalId:"f1",segment:"s1",category:"Junior",sort:"newest"});
   assert.ok(filtered.length && filtered.every(r=>r.festivalId==="f1"&&r.segment==="s1"&&r.category==="Junior"));
   assert.ok(filtered[0].created>filtered[1].created);
   assert.equal(matching(rows,{...initialFilters,search:"absent"}).length,0);
   assert.deepEqual(counts(all),{people:10,unlinked:1,teams:1});
+});
+test("participant deletion stays behind the super-admin RPC and preserves team links",()=>{
+  const action=readFileSync("src/app/admin/participants/actions.ts","utf8");
+  const migration=readFileSync("supabase/migrations/202612050014_participant_deletion.sql","utf8");
+  assert.match(action,/requireRole\(\["super_admin"\]/);
+  assert.match(migration,/current_admin_role\(\) is distinct from 'super_admin'::public\.app_role/);
+  assert.match(migration,/update public\.festival_registrations set group_id=replacement/);
+  assert.match(migration,/insert into public\.audit_logs/);
+  assert.doesNotMatch(migration,/grant delete on public\.festival_registrations/i);
 });
 test("selected IDs span list pages; all filtered rows print exactly once in grouped sheets",()=>{
   const all=matching(rows,initialFilters);
