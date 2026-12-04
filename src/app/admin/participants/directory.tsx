@@ -1,0 +1,78 @@
+"use client";
+import {useMemo,useState} from "react";
+import {createPortal} from "react-dom";
+import Link from "next/link";
+import {Select} from "@/components/ui/select";
+import {BrandedSheet} from "../registration-sheets/sheet";
+import {PrintButton} from "../registration-sheets/preview/print-button";
+import {counts,initialFilters,matching,printRows,sheetPages,type Participant} from "./model";
+
+const perPage=25;
+const control="rounded-lg border border-slate-300 px-3 py-2 font-semibold disabled:opacity-50";
+export function Directory({rows}:{rows:Participant[]}) {
+  const [filters,setFilters]=useState(initialFilters);
+  const [page,setPage]=useState(1);
+  const [ids,setIds]=useState(new Set<string>());
+  const [preview,setPreview]=useState<{pages:{entries:Participant[];start:number}[];timestamp:string;reference:string}|null>(null);
+  const matches=useMemo(()=>matching(rows,filters),[rows,filters]);
+  const totals=counts(matches);
+  const selected=printRows(matches,ids);
+  const visible=matches.slice((page-1)*perPage,page*perPage);
+  const totalPages=Math.max(1,Math.ceil(matches.length/perPage));
+  function change(key:keyof typeof filters,value:string) {
+    setFilters({...filters,[key]:value,...(key==="festivalId"?{segment:""}:{})});
+    setPage(1);
+  }
+  function select(id:string) {
+    const next=new Set(ids);
+    if(next.has(id)) next.delete(id); else next.add(id);
+    setIds(next);
+  }
+  function open(entries:Participant[]) {
+    let serial=1;
+    const pages=sheetPages(entries).map(group=>{
+      const start=serial;
+      serial+=group.length;
+      return {entries:group,start};
+    });
+    setPreview({pages,reference:crypto.randomUUID().slice(0,8).toUpperCase(),
+      timestamp:new Date().toLocaleString("en-GB",{timeZone:"Asia/Dhaka",dateStyle:"short",timeStyle:"short"})});
+  }
+  if(preview) {
+    return createPortal(<main className="participant-preview sheet-preview fixed inset-0 z-[1000] overflow-auto bg-slate-100">
+      <div className="sheet-toolbar mx-auto max-w-3xl space-y-2 p-4"><button className={control} onClick={()=>setPreview(null)}>Back to participants</button>
+        <p>A4 portrait · 100% scale · Browser headers and footers off</p><PrintButton/></div>
+      {preview.pages.map(({entries,start},i)=>{
+        const first=entries[0];
+        return <BrandedSheet key={i} entries={entries} page={i+1} options={{...first,start,pages:preview.pages.length,rows:entries.length,timestamp:preview.timestamp,reference:preview.reference}}/>;
+      })}
+    </main>,document.body);
+  }
+  const scoped=rows.filter(r=>!filters.festivalId || r.festivalId===filters.festivalId);
+  const options=(items:Participant[],key:"festivalId"|"category"|"segment",label:"festival"|"category"|"event")=>
+    [...new Map(items.filter(r=>r[key]).map(r=>[r[key],r[label]])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  function dropdown(key:keyof typeof filters,label:string,items:string[][]) {
+    return <label>{label}<Select value={filters[key]} onChange={e=>change(key,e.target.value)}>{items.map(([v,l])=><option key={v} value={v}>{l}</option>)}</Select></label>;
+  }
+  return <section className="space-y-5"><h1 className="text-3xl font-bold">Participants</h1>
+    <Link className="inline-block font-bold underline" href="/admin/participants/operations">Enter handwritten registration</Link>
+    <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3">
+      <label>Search<input className={control+" block w-full"} placeholder="Name, ID, institution or team" value={filters.search} onChange={e=>change("search",e.target.value)}/></label>
+      {dropdown("festivalId","Festival",[["","All festivals"],...options(rows,"festivalId","festival")])}
+      {dropdown("segment","Segment",[["","All segments"],...options(scoped,"segment","event")])}
+      {dropdown("category","Category",[["","All categories"],...options(scoped,"category","category")])}
+      {dropdown("status","Registration status",[["registered","Registered"],["","Include cancelled"],["cancelled","Cancelled only"]])}
+      {dropdown("sort","Sort by",[["name","Participant name"],["institution","Institution"],["newest","Newest first"]])}
+    </div>
+    <p aria-live="polite">{matches.length} segment registrations · {totals.people} identified unique participants{totals.unlinked>0 && ` (+ ${totals.unlinked} legacy entries without a linked identity)`} · {totals.teams} teams</p>
+    <div className="flex flex-wrap gap-2"><button className={control} disabled={!selected.length} onClick={()=>open(selected)}>Preview selected ({selected.length})</button>
+      <button className={control} disabled={!matches.length} onClick={()=>open(matches)}>Preview all filtered ({matches.length})</button></div>
+    {visible.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{["Select","Participant / ID","Institution / Team","Festival / Segment","Category","Status"].map(h=><th className="p-2" key={h}>{h}</th>)}</tr></thead><tbody>{visible.map(r=><tr className="border-t border-slate-200" key={r.id}>
+      <td className="p-2"><input type="checkbox" checked={ids.has(r.id)} aria-label={"Select "+r.name+" "+r.id} onChange={()=>select(r.id)}/></td>
+      <td className="p-2">{r.name}<small className="block">{r.id}</small></td><td>{r.institution}<small className="block">{r.team}</small></td>
+      <td>{r.festival}<small className="block">{r.event}</small></td><td>{r.category}</td><td>{r.status}<Link className="block underline" href={`/admin/participants/operations?id=${r.id}`}>Attendance: {r.attendance}</Link></td>
+    </tr>)}</tbody></table></div>:<p>No registrations match these filters.</p>}
+    <div className="flex items-center gap-3"><button className={control} disabled={page===1} onClick={()=>setPage(page-1)}>Previous</button>
+      Page {page} of {totalPages}<button className={control} disabled={page===totalPages} onClick={()=>setPage(page+1)}>Next</button></div>
+  </section>;
+}

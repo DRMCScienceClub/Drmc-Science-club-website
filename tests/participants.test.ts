@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {readFileSync} from "node:fs";
+import {counts,initialFilters,matching,printRows,sheetPages} from "../src/app/admin/participants/model";
+const rows=Array.from({length:66},(_,i)=>({
+  id:"reg-"+i,festivalId:"f"+(i%2),festival:"Festival "+(i%2),segment:"s"+(i%3),event:"Event "+(i%3),
+  category:i%2?"Junior":"Senior",name:"Participant "+i,institution:"Institution "+(i%2),
+  team:i%2?"Orbits":"",status:i===65?"cancelled":"registered",person:i===0?null:String(i%10),
+  created:String(i).padStart(3,"0"),session:"",venue:""
+}));
+test("filter, search, sort and count the whole registration snapshot",()=>{
+  const all=matching(rows,initialFilters);
+  assert.equal(all.length,65);
+  assert.equal(matching(rows,{...initialFilters,status:""}).length,66);
+  assert.equal(matching(rows,{...initialFilters,status:"cancelled"}).length,1);
+  for(const search of ["REG-12","Participant 12","Institution 1","orbits"])
+    assert.ok(matching(rows,{...initialFilters,search}).length);
+  const filtered=matching(rows,{...initialFilters,festivalId:"f1",segment:"s1",category:"Junior",sort:"newest"});
+  assert.ok(filtered.length && filtered.every(r=>r.festivalId==="f1"&&r.segment==="s1"&&r.category==="Junior"));
+  assert.ok(filtered[0].created>filtered[1].created);
+  assert.equal(matching(rows,{...initialFilters,search:"absent"}).length,0);
+  assert.deepEqual(counts(all),{people:10,unlinked:1,teams:1});
+});
+test("selected IDs span list pages; all filtered rows print exactly once in grouped sheets",()=>{
+  const all=matching(rows,initialFilters);
+  const selected=new Set([all[0].id,all[54].id,rows[65].id]);
+  assert.deepEqual(printRows(all,selected).map(r=>r.id),[all[0].id,all[54].id]);
+  const pages=sheetPages(printRows(all,null));
+  assert.deepEqual(pages.flat().map(r=>r.id).sort(),all.map(r=>r.id).sort());
+  assert.ok(pages.every(p=>p.every(r=>r.segment===p[0].segment && r.category===p[0].category && r.festivalId===p[0].festivalId)));
+  assert.deepEqual(sheetPages([]),[]);
+  const long=rows.map(r=>({...rows[0],id:r.id,name:"W".repeat(120),institution:"W".repeat(180),team:"W".repeat(100)}));
+  assert.ok(sheetPages(long).length>10);
+});
+test("directory requires the server role gate before reading; migration grants only reviewer reads",()=>{
+  const route=readFileSync("src/app/admin/participants/page.tsx","utf8");
+  assert.match(route,/await requireRole\(\["super_admin","editor"\]/);
+  assert.ok(route.indexOf("await requireRole")<route.indexOf("await createSupabaseServerClient"));
+  const migration=readFileSync("supabase/migrations/202612040010_participant_lists.sql","utf8");
+  assert.match(migration,/for select to authenticated\s+using \(public.current_admin_role\(\) in \('super_admin','editor'\)\)/);
+  assert.doesNotMatch(migration,/grant (insert|update|delete|all) on public.festival_registrations/i);
+});

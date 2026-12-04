@@ -1,0 +1,32 @@
+import Link from "next/link";
+import {notFound} from "next/navigation";
+import {z} from "zod";
+import {requireRole} from "@/lib/auth";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {AdminShell} from "../../_components/admin-shell";
+import {loadFestivals} from "../../registration-sheets/source";
+import {AttendanceForm,PaperForm} from "./forms";
+
+export default async function Operations({searchParams}:{searchParams:Promise<{id?:string}>}) {
+  const identity=await requireRole(["editor","super_admin"],"/admin/participants/operations");
+  const {id}=await searchParams;
+  if(id!==undefined && !z.uuid().safeParse(id).success) notFound();
+  const festivals=await loadFestivals();
+  let content;
+  if(id){
+    const client=await createSupabaseServerClient();
+    const {data:r,error}=await client.from("festival_registrations")
+      .select("participant_name,festival_id,segment_slug,attendance,internal_remarks,status,revision,source,sheet_reference,sheet_serial")
+      .eq("id",id).maybeSingle();
+    if(error) throw new Error("Unable to read participant details.");
+    if(!r) notFound();
+    const festival=festivals.find(f=>f.id===r.festival_id);
+    content=<><p>{r.participant_name} · {festival?.title} · {festival?.segments.find(s=>s.slug===r.segment_slug)?.title??r.segment_slug}</p>
+      <p>Registration ID: {id}{r.sheet_reference && ` · Sheet ${r.sheet_reference}, SL ${r.sheet_serial}`}</p>
+      {r.status==="registered"?<AttendanceForm key={id} id={id} attendance={r.attendance} remarks={r.internal_remarks} revision={r.revision}/>:<p>This registration is cancelled.</p>}</>;
+  }else content=<PaperForm festivals={festivals}/>;
+  return <AdminShell identity={identity} active="participants"><section className="space-y-5">
+    <Link href="/admin/participants" className="underline">Back to participants</Link>
+    <h1 className="text-3xl font-bold">{id?"Segment attendance":"Enter handwritten registration"}</h1>{content}
+  </section></AdminShell>;
+}

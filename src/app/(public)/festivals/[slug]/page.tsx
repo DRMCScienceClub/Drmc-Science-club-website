@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RegistrationForm } from "./registration-form";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -812,6 +813,8 @@ function RegistrationPanel({ festival }: { festival: Festival }) {
             Open registration
           </ButtonLink>
         )}
+        {!registration.href && registration.status === "open" && withinRegistrationWindow(registration) &&
+          (festival.segments.length ? <RegistrationForm festival={festival.slug} segments={festival.segments}/> : <p>No events are available for registration yet.</p>)}
       </div>
     </aside>
   );
@@ -975,4 +978,9 @@ function formatRegistrationDate(date: string) {
     timeZone: "Asia/Dhaka",
     timeZoneName: "short",
   }).format(new Date(date));
+}
+function withinRegistrationWindow(registration: Festival["registration"]) {
+  const now = Date.now();
+  return (!registration.opensAt || Date.parse(registration.opensAt) <= now)
+    && (!registration.closesAt || Date.parse(registration.closesAt) > now);
 }

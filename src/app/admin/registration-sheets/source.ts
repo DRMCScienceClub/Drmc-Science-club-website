@@ -1,0 +1,23 @@
+import "server-only";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { FestivalChoice } from "./options";
+import { z } from "zod";
+
+const segment = z.object({ slug: z.string().min(1), title: z.string().min(1), category: z.string().nullish() });
+export async function loadFestivals(): Promise<FestivalChoice[]> {
+  const client = await createSupabaseServerClient();
+  const { data, error } = await client.from("festivals")
+    .select("id,title,venue,starts_at,data,festival_segments(slug,title,category,sort_order)")
+    .order("starts_at", { ascending: false, nullsFirst: false })
+    .order("sort_order", { referencedTable: "festival_segments" });
+  if (error) throw new Error("Unable to load festival programmes.");
+  return data.map(row => {
+    const items = row.festival_segments.length ? row.festival_segments : row.data?.segments;
+    const segments = (Array.isArray(items) ? items : []).flatMap(item => {
+      const parsed = segment.safeParse(item);
+      return parsed.success ? [{ ...parsed.data, category: parsed.data.category ?? "" }] : [];
+    });
+    return { id: row.id, title: row.title, venue: row.venue || row.data?.venue || "",
+      session: row.data?.dateLabel || (row.starts_at ? new Date(row.starts_at).toLocaleDateString("en-GB", {timeZone:"Asia/Dhaka"}) : ""), segments };
+  });
+}

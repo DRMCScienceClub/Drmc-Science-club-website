@@ -1,0 +1,42 @@
+"use server";
+
+import {z} from "zod";
+import {revalidatePath} from "next/cache";
+import {requireRole} from "@/lib/auth";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+
+const paper=z.object({
+  festival:z.uuid(),segment:z.string().min(1).max(200),name:z.string().trim().min(2).max(120),
+  institution:z.string().trim().min(2).max(180),team:z.string().trim().max(100),
+  sheet:z.string().trim().toUpperCase().regex(/^[A-F0-9]{8}$/),serial:z.coerce.number().int().min(1).max(1000500),
+});
+export async function transcribe(form:FormData) {
+  await requireRole(["editor","super_admin"],"/admin/participants");
+  const input=paper.safeParse(Object.fromEntries(form));
+  if(!input.success) return {message:"Check the participant details, eight-character sheet reference and positive serial number."};
+  const v=input.data;
+  const client=await createSupabaseServerClient();
+  const {data,error}=await client.rpc("transcribe_festival_registration",{
+    p_festival:v.festival,p_segment:v.segment,p_name:v.name,p_institution:v.institution,
+    p_team:v.team,p_sheet:v.sheet,p_serial:v.serial,p_confirm:form.get("confirm")==="on",
+  });
+  if(error?.message.includes("possible_duplicate")) return {duplicate:true,message:"A registration with this name and institution already exists in this segment. Check the directory before adding a different participant."};
+  if(error?.message.includes("paper_row_used")) return {message:"This sheet and serial number have already been entered. Check the directory for the saved entry."};
+  if(error) return {message:"Entry could not be saved. Check that the segment still exists and try again."};
+  revalidatePath("/admin/participants");
+  return {saved:true,message:"Registration saved. ID: "+data};
+}
+
+export async function review(form:FormData) {
+  await requireRole(["editor","super_admin"],"/admin/participants");
+  const parsed=z.object({id:z.uuid(),revision:z.coerce.number().int().nonnegative(),attendance:z.enum(["unmarked","present","absent"]),remarks:z.string().trim().max(1000)}).safeParse(Object.fromEntries(form));
+  if(!parsed.success) return {message:"Check the attendance and remarks."};
+  const v=parsed.data;
+  const client=await createSupabaseServerClient();
+  const {data,error}=await client.rpc("review_festival_registration",{p_id:v.id,p_revision:v.revision,p_attendance:v.attendance,p_remarks:v.remarks});
+  if(error) return {message:"Attendance could not be saved. Please retry."};
+  if(!data) return {message:"This registration changed or was cancelled. Reload the page before editing again."};
+  revalidatePath("/admin/participants/operations");
+  revalidatePath("/admin/participants");
+  return {saved:true,message:"Attendance and remarks saved."};
+}

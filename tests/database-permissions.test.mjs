@@ -15,10 +15,11 @@ test("all public tables record scoped ACLs in their creating migration", () => {
       tables.push(table);
       const grants = [...sql.matchAll(/(?:grant|revoke)\s+[^;]+;/gi)].map(([statement]) => statement);
       assert.ok(grants.some((statement) => statement.includes(`public.${table}`)), `${file}: missing explicit ACL for ${table}`);
-      assert.ok(repair.includes(`public.${table}`), `forward repair missing ${table}`);
+      if (file <= sources.find(source => source.sql === repair).file)
+        assert.ok(repair.includes(`public.${table}`), `forward repair missing ${table}`);
     }
   }
-  assert.equal(tables.length, 20);
+  assert.equal(tables.length, 21);
 });
 
 test("repair is scoped, transactional, and does not alter policies or table data", () => {

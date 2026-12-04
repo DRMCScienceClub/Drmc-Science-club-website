@@ -63,6 +63,7 @@ export default async function AdminDashboardPage() {
           description="Review publication health, continue editorial work, and keep the public website accurate. Every mutation is authorised server-side and recorded in the audit history."
         />
 
+        {identity.role !== "contributor" && <Link href="/admin/registration-sheets" className="mt-5 inline-block font-bold text-science-700 underline">Blank registration sheets</Link>}
         <section aria-labelledby="dashboard-snapshot" className="mt-9">
           <h2 id="dashboard-snapshot" className="font-display text-xl font-extrabold tracking-[-0.02em] text-navy-950">Site snapshot</h2>
           <p className="mt-1 text-sm text-slate-500">Live counts from the protected Supabase workspace.</p>
