@@ -70,6 +70,10 @@ export interface FestivalRegistration {
 }
 
 export interface FestivalSegment {
+  registrationMode?: "individual" | "team" | "closed" | "";
+  minMembers?: number;
+  maxMembers?: number;
+  sameInstitution?: boolean;
   slug: string;
   title: string;
   category: string;

@@ -13,7 +13,7 @@ export default async function ParticipantsPage() {
   const persons=new Map<string,string>();
   let cursor="";
   for (;;) {
-    let query=client.from("festival_registrations").select("id,festival_id,segment_slug,category,participant_name,institution,team_name,status,participant_key,created_at,attendance").order("id").limit(500);
+    let query=client.from("festival_registrations").select("id,festival_id,segment_slug,category,participant_name,institution,team_name,status,participant_key,created_at,attendance,group_id").order("id").limit(500);
     if(cursor) query=query.gt("id",cursor);
     const {data,error}=await query;
     if(error) throw new Error("Unable to load participant registrations.");
@@ -23,7 +23,7 @@ export default async function ParticipantsPage() {
       if(r.participant_key && !persons.has(r.participant_key)) persons.set(r.participant_key,String(persons.size+1));
       rows.push({id:r.id,festivalId:r.festival_id,festival:fest?.title??r.festival_id,segment:r.segment_slug,
         event:fest?.segments.find(s=>s.slug===r.segment_slug)?.title??r.segment_slug,category:r.category,
-        name:r.participant_name,institution:r.institution,team:r.team_name,status:r.status,attendance:r.attendance,
+        name:r.participant_name,institution:r.institution,team:r.team_name,status:r.status,attendance:r.attendance,groupId:r.group_id,
         person:persons.get(r.participant_key)??null,created:r.created_at,venue:fest?.venue??"",session:fest?.session??""});
     }
     cursor=data[data.length-1].id;

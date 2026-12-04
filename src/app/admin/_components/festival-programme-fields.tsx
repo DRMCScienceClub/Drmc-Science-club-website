@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
 
 type Segment = {
+  registrationMode?: string; minMembers?: number; maxMembers?: number; sameInstitution?: boolean;
   slug: string;
   title: string;
   category: string;
@@ -92,6 +93,8 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
     const value = item as Record<string, unknown>;
     return {
       slug: String(value.slug ?? ""), title: String(value.title ?? ""), category: String(value.category ?? ""),
+      registrationMode: String(value.registrationMode ?? ""), minMembers: Number(value.minMembers ?? 2),
+      maxMembers: Number(value.maxMembers ?? 2), sameInstitution: value.sameInstitution === true,
       summary: String(value.summary ?? ""), eligibility: String(value.eligibility ?? ""),
       teamSize: String(value.teamSize ?? ""), fee: String(value.fee ?? ""),
     };
@@ -108,6 +111,14 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <TextInput label="Title" value={segment.title} onChange={(value) => update(index, { title: value })} className="lg:col-span-2" />
             <TextInput label="Category" value={segment.category} onChange={(value) => update(index, { category: value })} />
+            <label>Registration mode<Select value={segment.registrationMode ?? ""} onChange={e=>update(index,{registrationMode:e.target.value})}>
+              <option value="">Not configured</option><option value="closed">Closed</option><option value="individual">Individual</option><option value="team">Team</option>
+            </Select></label>
+            {segment.registrationMode==="team" && <>
+              {(["minMembers","maxMembers"] as const).map(key=><label key={key}>{key==="minMembers"?"Minimum":"Maximum"} members (including leader)
+                <input className="block w-full rounded-lg border p-2" type="number" required min={key==="minMembers"?1:segment.minMembers??2} max={100} value={segment[key]??2} onChange={e=>update(index,{[key]:Number(e.target.value)})}/></label>)}
+              <label><input type="checkbox" checked={!!segment.sameInstitution} onChange={e=>update(index,{sameInstitution:e.target.checked})}/> Require one institution for all members</label>
+            </>}
             <TextInput label="Eligibility" value={segment.eligibility} onChange={(value) => update(index, { eligibility: value })} />
             <TextInput label="Team size" value={segment.teamSize} onChange={(value) => update(index, { teamSize: value })} />
             <TextInput label="Fee" value={segment.fee} onChange={(value) => update(index, { fee: value })} />

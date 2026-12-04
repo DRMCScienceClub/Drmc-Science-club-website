@@ -1,35 +1,49 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Select } from "@/components/ui/select";
-import type { FestivalSegment } from "@/types/content";
-import { registerParticipant } from "./registration-action";
+import {useRef,useState} from "react";
+import {Select} from "@/components/ui/select";
+import {applicationClasses} from "@/lib/membership/schema";
+import {registerParticipant} from "./registration-action";
 
-export function RegistrationForm({festival,segments}:{festival:string;segments:FestivalSegment[]}) {
-  const request = useRef("");
-  const [busy,setBusy] = useState(false);
-  const [message,setMessage] = useState("");
-  const [reference,setReference] = useState("");
-  if (reference) return <p role="status" className="mt-4 break-words">Registration confirmed. Keep your registration ID: <strong>{reference}</strong></p>;
-  return <form className="mt-4 grid gap-3 rounded-xl bg-white p-4 text-sm text-navy-950" onSubmit={async event => {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
+type Props={festival:string;segment:string;team:boolean;min:number;max:number;sameInstitution:boolean};
+const field="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3";
+export function RegistrationForm({festival,segment,team,min,max,sameInstitution}:Props) {
+  const [ids,setIds]=useState(()=>Array.from({length:min},(_,i)=>i));
+  const next=useRef(min),request=useRef(""),lock=useRef(false);
+  const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
+  const [receipt,setReceipt]=useState<{id:string;summary:string}|null>(null);
+  if(receipt) return <section role="status" className="surface-card space-y-3 rounded-2xl border p-6"><h2 className="text-xl font-bold">Registration confirmed</h2><p>{receipt.summary}</p><p>Registration ID: <strong className="break-all">{receipt.id}</strong></p></section>;
+  return <form className="space-y-5" onSubmit={async e=>{
+    e.preventDefault(); if(lock.current)return;
+    const data=new FormData(e.currentTarget);
+    const members=ids.map(id=>({name:String(data.get("name"+id)),institution:String(data.get("institution"+id)).trim(),
+      grade:String(data.get("grade"+id)),email:String(data.get("email"+id)??"").trim()}));
+    if(sameInstitution && members.some(m=>m.institution.toLowerCase()!==members[0].institution.toLowerCase())){
+      setMessage("All members must be from the same institution for this segment.");return;
+    }
+    lock.current=true;setBusy(true);setMessage("");
     try {
       request.current ||= crypto.randomUUID();
-      const form = new FormData(event.currentTarget);
-      form.set("request",request.current);
-      const result = await registerParticipant(form);
-      setReference(result.reference || "");
-      setMessage(result.message || "");
-    } catch {setMessage("Registration could not be confirmed. Please try again.");}
-    finally {setBusy(false);}
+      const teamName=String(data.get("team")??"");
+      const result=await registerParticipant({festival,segment,request:request.current,team:teamName,members});
+      if(result.reference)setReceipt({id:result.reference,summary:team?teamName+" · "+members.map(m=>m.name).join(", "):members[0].name+" · "+members[0].institution});
+      else setMessage(result.message??"Please check your details.");
+    }catch{setMessage("Unable to confirm registration. Please retry.");}
+    finally{lock.current=false;setBusy(false);}
   }}>
-    <input type="hidden" name="festival" value={festival}/>
-    <label>Event / segment<Select name="segment" required>{segments.map(s => <option key={s.slug} value={s.slug}>{s.title}{s.category && " · "+s.category}</option>)}</Select></label>
-    {([["participant","Participant name",120],["institution","Institution",180],["email","Email for duplicate checking",254]] as const).map(([key,label,max]) => <label key={key}>{label}<input name={key} type={key==="email"?"email":"text"} required minLength={2} maxLength={max} className="block w-full rounded-lg border border-slate-300 px-3 py-2"/></label>)}
-    <label>Team name (optional)<input name="team" maxLength={100} className="block w-full rounded-lg border border-slate-300 px-3 py-2"/></label>
-    <button disabled={busy} className="rounded-lg bg-navy-950 p-3 font-bold text-white">{busy?"Registering…":"Register participant"}</button>
-    {message && <p role="alert">{message}</p>}
+    <fieldset disabled={busy} className="space-y-5">
+      {team && <label className="block font-bold">Team name<input name="team" required maxLength={100} className={field}/></label>}
+      {ids.map((id,index)=><fieldset key={id} className="surface-card grid gap-4 rounded-2xl border border-surface-border p-5 sm:grid-cols-2 sm:p-7">
+        <legend className="px-2 text-lg font-bold">{team?(index===0?"Team leader":"Member "+(index+1)):"Participant details"}</legend>
+        <label>Participant name<input name={"name"+id} required minLength={2} maxLength={120} className={field}/></label>
+        <label>Institution<input name={"institution"+id} required minLength={2} maxLength={180} className={field}/></label>
+        <label>Class / grade<Select name={"grade"+id} defaultValue="" required><option value="" disabled>Select class</option>{applicationClasses.map(c=><option key={c} value={c}>Class {c}</option>)}</Select></label>
+        <label>Email (optional)<input type="email" name={"email"+id} maxLength={254} className={field}/></label>
+        {index>0 && ids.length>min && <button type="button" className="justify-self-start font-bold underline" onClick={()=>setIds(ids.filter(x=>x!==id))}>Remove member</button>}
+      </fieldset>)}
+      {team && ids.length<max && <button type="button" className="rounded-xl border px-4 py-2 font-bold" onClick={()=>setIds([...ids,next.current++])}>Add member</button>}
+      <button className="block rounded-xl bg-navy-950 px-5 py-3 font-bold text-white">{busy?"Submitting…":"Submit registration"}</button>
+    </fieldset>
+    {message && <p role="alert" className="font-bold text-red-700">{message}</p>}
   </form>;
 }

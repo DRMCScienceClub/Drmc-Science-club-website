@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { RegistrationForm } from "./registration-form";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,7 +13,6 @@ import { getFestival, getFestivals } from "@/lib/content";
 import type {
   Festival,
   FestivalOrganization,
-  RegistrationStatus,
 } from "@/types/content";
 
 type FestivalPageProps = {
@@ -100,7 +98,7 @@ export default async function FestivalDetailPage({
       <FestivalSectionNav />
 
       <section id="overview" className="site-surface py-18 sm:py-24">
-        <Container className="grid gap-12 lg:grid-cols-[1fr_22rem] lg:gap-16">
+        <Container className="max-w-5xl">
           <article>
             <span className="eyebrow">About this edition</span>
             <h2 className="mt-4 text-balance font-display text-3xl font-extrabold tracking-[-0.035em] text-navy-950 sm:text-4xl">
@@ -133,7 +131,7 @@ export default async function FestivalDetailPage({
             </dl>
           </article>
 
-          <RegistrationPanel festival={festival} />
+
         </Container>
       </section>
 
@@ -221,6 +219,7 @@ export default async function FestivalDetailPage({
                       )}
                     </dl>
                   )}
+                  <ButtonLink className="mt-5 w-full" href={`/festivals/${encodeURIComponent(festival.slug)}/register/${encodeURIComponent(segment.slug)}`}>Register</ButtonLink>
                 </li>
               ))}
             </ol>
@@ -757,69 +756,6 @@ function FestivalSectionNav() {
   );
 }
 
-function RegistrationPanel({ festival }: { festival: Festival }) {
-  const registration = festival.registration;
-
-  return (
-    <aside
-      id="register"
-      className="h-fit overflow-hidden rounded-3xl border border-slate-200 bg-navy-950 text-white shadow-soft lg:sticky lg:top-28"
-    >
-      <div className="science-grid-dark p-7">
-        <StatusBadge tone={getRegistrationTone(registration.status)}>
-          {registration.label}
-        </StatusBadge>
-        <h2 className="mt-5 font-display text-2xl font-extrabold">
-          Registration
-        </h2>
-        <p className="mt-3 text-sm leading-6 text-slate-300">
-          {registration.note}
-        </p>
-        {(registration.opensAt || registration.closesAt) && (
-          <dl className="mt-6 grid gap-4 border-y border-white/10 py-5 text-sm">
-            {registration.opensAt && (
-              <div>
-                <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Opens
-                </dt>
-                <dd className="mt-1 font-semibold text-white">
-                  <time dateTime={registration.opensAt}>
-                    {formatRegistrationDate(registration.opensAt)}
-                  </time>
-                </dd>
-              </div>
-            )}
-            {registration.closesAt && (
-              <div>
-                <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Closes
-                </dt>
-                <dd className="mt-1 font-semibold text-white">
-                  <time dateTime={registration.closesAt}>
-                    {formatRegistrationDate(registration.closesAt)}
-                  </time>
-                </dd>
-              </div>
-            )}
-          </dl>
-        )}
-        {registration.href && registration.status === "open" && (
-          <ButtonLink
-            href={registration.href}
-            variant="secondary"
-            className="mt-6 w-full"
-            icon="external"
-          >
-            Open registration
-          </ButtonLink>
-        )}
-        {!registration.href && registration.status === "open" && withinRegistrationWindow(registration) &&
-          (festival.segments.length ? <RegistrationForm festival={festival.slug} segments={festival.segments}/> : <p>No events are available for registration yet.</p>)}
-      </div>
-    </aside>
-  );
-}
-
 function OrganizationGroup({
   title,
   eyebrow,
@@ -958,29 +894,4 @@ function ResourceLink({
       </span>
     </a>
   );
-}
-
-function getRegistrationTone(
-  status: RegistrationStatus,
-): "teal" | "amber" | "slate" {
-  if (status === "open") return "teal";
-  if (status === "opening-soon") return "amber";
-  return "slate";
-}
-
-function formatRegistrationDate(date: string) {
-  return new Intl.DateTimeFormat("en-BD", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Dhaka",
-    timeZoneName: "short",
-  }).format(new Date(date));
-}
-function withinRegistrationWindow(registration: Festival["registration"]) {
-  const now = Date.now();
-  return (!registration.opensAt || Date.parse(registration.opensAt) <= now)
-    && (!registration.closesAt || Date.parse(registration.closesAt) > now);
 }

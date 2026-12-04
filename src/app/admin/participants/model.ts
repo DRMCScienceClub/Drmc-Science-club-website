@@ -1,4 +1,5 @@
 export type Participant = {
+  groupId?:string|null;
   attendance?:string;
   id:string; festival:string; event:string; category:string; name:string; institution:string;
   team:string; status:string; person:string|null; created:string;
@@ -14,7 +15,7 @@ export function matching(rows:Participant[], filters:typeof initialFilters) {
 }
 export function counts(rows:Participant[]) {
   return {people:new Set(rows.flatMap(r=>r.person?[r.person]:[])).size, unlinked:rows.filter(r=>!r.person).length,
-    teams:new Set(rows.filter(r=>r.team).map(r=>JSON.stringify([r.festivalId,r.institution.trim().toLowerCase(),r.team.trim().toLowerCase()]))).size};
+    teams:new Set(rows.filter(r=>r.team).map(r=>r.groupId??JSON.stringify([r.festivalId,r.institution.trim().toLowerCase(),r.team.trim().toLowerCase()]))).size};
 }
 export function printRows(rows:Participant[], ids:Set<string>|null) {
   return ids ? rows.filter(r=>ids.has(r.id)) : rows;
