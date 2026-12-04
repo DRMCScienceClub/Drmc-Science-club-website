@@ -25,23 +25,28 @@ export function RegistrationForm({festival,segment,team,min,max,sameInstitution}
     try {
       request.current ||= crypto.randomUUID();
       const teamName=String(data.get("team")??"");
-      const result=await registerParticipant({festival,segment,request:request.current,team:teamName,members});
+      const result=await registerParticipant({festival,segment,request:request.current,team:teamName,members,confirmed:data.get("confirmed")==="on",website:String(data.get("website")??"")});
       if(result.reference)setReceipt({id:result.reference,summary:team?teamName+" · "+members.map(m=>m.name).join(", "):members[0].name+" · "+members[0].institution});
       else setMessage(result.message??"Please check your details.");
     }catch{setMessage("Unable to confirm registration. Please retry.");}
     finally{lock.current=false;setBusy(false);}
   }}>
+    <p className="text-sm">Fields marked <span className="font-bold text-red-600">*</span> are required.</p>
+    <div className="absolute -left-[9999px]" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
     <fieldset disabled={busy} className="space-y-5">
-      {team && <label className="block font-bold">Team name<input name="team" required maxLength={100} className={field}/></label>}
-      {ids.map((id,index)=><fieldset key={id} className="surface-card grid gap-4 rounded-2xl border border-surface-border p-5 sm:grid-cols-2 sm:p-7">
-        <legend className="px-2 text-lg font-bold">{team?(index===0?"Team leader":"Member "+(index+1)):"Participant details"}</legend>
-        <label>Participant name<input name={"name"+id} required minLength={2} maxLength={120} className={field}/></label>
-        <label>Institution<input name={"institution"+id} required minLength={2} maxLength={180} className={field}/></label>
-        <label>Class / grade<Select name={"grade"+id} defaultValue="" required><option value="" disabled>Select class</option>{applicationClasses.map(c=><option key={c} value={c}>Class {c}</option>)}</Select></label>
+      {team && <label className="block font-bold">Team name <span className="text-red-600">*</span><input name="team" required maxLength={100} className={field}/></label>}
+      {ids.map((id,index)=><section key={id} className="surface-card space-y-4 rounded-2xl border border-surface-border p-5 sm:p-7">
+        <h2 className="text-lg font-bold">{team?(index===0?"Team leader":"Member "+(index+1)):"Participant details"}</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+        <label>Participant name <span className="text-red-600">*</span><input name={"name"+id} required minLength={2} maxLength={120} className={field}/></label>
+        <label>Institution <span className="text-red-600">*</span><input name={"institution"+id} required minLength={2} maxLength={180} className={field}/></label>
+        <label>Class / grade <span className="text-red-600">*</span><Select name={"grade"+id} defaultValue="" required><option value="" disabled>Select class</option>{applicationClasses.map(c=><option key={c} value={c}>Class {c}</option>)}</Select></label>
         <label>Email (optional)<input type="email" name={"email"+id} maxLength={254} className={field}/></label>
+        </div>
         {index>0 && ids.length>min && <button type="button" className="justify-self-start font-bold underline" onClick={()=>setIds(ids.filter(x=>x!==id))}>Remove member</button>}
-      </fieldset>)}
+      </section>)}
       {team && ids.length<max && <button type="button" className="rounded-xl border px-4 py-2 font-bold" onClick={()=>setIds([...ids,next.current++])}>Add member</button>}
+      <label className="flex items-start gap-2"><input type="checkbox" name="confirmed" required className="mt-1"/> I confirm these details are accurate and this is not a duplicate registration. <span className="text-red-600">*</span></label>
       <button className="block rounded-xl bg-navy-950 px-5 py-3 font-bold text-white">{busy?"Submitting…":"Submit registration"}</button>
     </fieldset>
     {message && <p role="alert" className="font-bold text-red-700">{message}</p>}

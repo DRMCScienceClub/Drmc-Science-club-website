@@ -10,7 +10,8 @@ const member = z.object({
   grade:z.string().regex(/^([1-9]|1[012])$/), email:z.union([z.literal(""),z.email().max(254)]),
 });
 const submission=z.object({festival:z.string().min(1).max(200),segment:z.string().min(1).max(200),
-  team:z.string().trim().max(100),request:z.uuid(),members:z.array(member).min(1).max(100)});
+  team:z.string().trim().max(100),request:z.uuid(),members:z.array(member).min(1).max(100),
+  confirmed:z.literal(true),website:z.string().max(500).default("")});
 
 export async function registerParticipant(input:unknown) {
   const result=submission.safeParse(input);
@@ -20,16 +21,19 @@ export async function registerParticipant(input:unknown) {
     return {message:prefix+"Check "+String(issue.path.at(-1))+". "+issue.message};
   }
   const entry=result.data;
+  if(entry.website.trim()) return {message:"Registration could not be confirmed."};
+  const duplicateKeys=entry.members.map(m=>JSON.stringify([m.name.trim().normalize("NFKC").replace(/\s+/g," ").toLowerCase(),m.institution.trim().normalize("NFKC").replace(/\s+/g," ").toLowerCase(),m.grade]));
+  if(new Set(duplicateKeys).size!==duplicateKeys.length) return {message:"The same participant appears more than once in this team."};
   try {
     const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
     if(!secret) throw new Error();
     const hash=(text:string)=>createHmac("sha256",secret).update(text).digest("hex");
     const requestHeaders=await headers();
     const address=requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || requestHeaders.get("x-real-ip") || "unknown";
-    const members=entry.members.map((m,i)=>{
+    const members=entry.members.map(m=>{
       const email=m.email.toLowerCase();
       const name=m.name.normalize("NFKC").replace(/\s+/g," ").toLowerCase();
-      const identity=email?[entry.festival,entry.segment,email,name]:["email-free",entry.request,i];
+      const identity=email?[entry.festival,entry.segment,email,name]:["email-free",entry.festival,entry.segment,name,m.institution.normalize("NFKC").replace(/\s+/g," ").toLowerCase(),m.grade];
       return {...m,email,identity:hash(JSON.stringify(identity)),person:email?hash(JSON.stringify(["participant",email,name])):null};
     });
     const {data,error}=await createSupabaseAdminClient().rpc("register_festival_roster",{
