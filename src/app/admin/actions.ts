@@ -11,6 +11,7 @@ import { orderExecutivePanelItems, type ExecutivePanelOrderItem } from "@/lib/cm
 import { parseJsonField, validateCmsForm, type CmsFormResult } from "@/lib/cms/validation";
 import { safeOriginalName, validateMediaBytes } from "@/lib/media/validation";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
+import { registrationRules } from "@/lib/segment-registration";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
 
@@ -422,7 +423,7 @@ async function syncFestivalRelations(
 }
 
 function invalidateResource(resource: CmsResource, slug?: string) {
-  revalidateTag(`content:${resource.table}`, "max");
+  revalidateTag(`content:${resource.table}`, resource.key==="festivals" ? {expire:0} : "max");
   revalidatePath(`/admin/${resource.key}`);
   revalidatePath("/admin");
   revalidatePath("/");
@@ -458,6 +459,14 @@ export async function saveCmsRecordAction(
     if (!parsed.success) {
       const message = "Give every festival segment a title or remove the empty segment.";
       return { ok: false, message, fieldErrors: { segments_json: [message] } };
+    }
+    for(const segment of parsed.data) {
+      if(segment.registrationMode && segment.registrationMode!=="closed" && !registrationRules({
+        registrationMode:segment.registrationMode,minMembers:segment.minMembers,maxMembers:segment.maxMembers,sameInstitution:segment.sameInstitution
+      })) {
+        const message=`Check registration mode and member limits for “${segment.title}”. Team limits must be whole numbers from 1 to 100, with maximum at least minimum.`;
+        return {ok:false,message,fieldErrors:{segments_json:[message]}};
+      }
     }
     values.segments_json = JSON.stringify(assignSegmentSlugs(parsed.data));
   }

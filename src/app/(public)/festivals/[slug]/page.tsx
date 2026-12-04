@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import {registrationState} from "@/lib/segment-registration";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -219,7 +220,7 @@ export default async function FestivalDetailPage({
                       )}
                     </dl>
                   )}
-                  <ButtonLink className="mt-5 w-full" href={`/festivals/${encodeURIComponent(festival.slug)}/register/${encodeURIComponent(segment.slug)}`}>Register</ButtonLink>
+                  <ButtonLink className="mt-5 w-full" href={`/festivals/${encodeURIComponent(festival.slug)}/register/${encodeURIComponent(segment.slug)}`}>{["ready","external"].includes(registrationState(festival.registration,segment))?"Register":"View registration status"}</ButtonLink>
                 </li>
               ))}
             </ol>
