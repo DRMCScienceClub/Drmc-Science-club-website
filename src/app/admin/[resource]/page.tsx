@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { AdminShell } from "@/app/admin/_components/admin-shell";
 import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
 import { ConfirmSubmitButton } from "@/app/admin/_components/confirm-submit-button";
-import { changePublicationStatusAction, deleteCmsRecordAction, moveExecutivePanelAction } from "@/app/admin/actions";
+import { changePublicationStatusAction, moveExecutivePanelAction } from "@/app/admin/actions";
+import {DeleteCmsRecordForm} from "@/app/admin/_components/delete-cms-record-form";
 import { Icon } from "@/components/ui/icon";
 import { requireAdmin } from "@/lib/auth";
 import { listCmsRecords, listExecutivePanelOrder } from "@/lib/cms/admin-repository";
@@ -170,7 +171,7 @@ export default async function ResourceListPage({ params, searchParams }: Resourc
                             <form action={changePublicationStatusAction}><input type="hidden" name="resource" value={resource.key} /><input type="hidden" name="id" value={record.id} /><input type="hidden" name="status" value="archived" /><ConfirmSubmitButton message="Archive this record? It will no longer be public." className="min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-extrabold text-slate-600 hover:bg-slate-50">Archive</ConfirmSubmitButton></form>
                           )}
                           {canDelete && (
-                            <form action={deleteCmsRecordAction}><input type="hidden" name="resource" value={resource.key} /><input type="hidden" name="id" value={record.id} /><ConfirmSubmitButton message={`Permanently delete “${record.title}”? This cannot be undone.`} className="min-h-9 rounded-lg border border-red-200 px-3 text-xs font-extrabold text-red-700 hover:bg-red-50">Delete</ConfirmSubmitButton></form>
+                            <DeleteCmsRecordForm resource={resource.key} id={record.id} title={record.title}/>
                           )}
                         </div>
                       </td>

@@ -606,15 +606,26 @@ export async function moveExecutivePanelAction(formData: FormData) {
   revalidatePath("/");
 }
 
-export async function deleteCmsRecordAction(formData: FormData) {
+export type CmsDeleteResult = {ok:boolean;message:string;blocked?:boolean};
+export async function deleteCmsRecordAction(_previous:CmsDeleteResult,formData: FormData):Promise<CmsDeleteResult> {
   const resource = getCmsResource(String(formData.get("resource") ?? ""));
   const id = String(formData.get("id") ?? "");
-  if (!resource || !z.uuid().safeParse(id).success) throw new Error("Invalid delete request.");
+  if (!resource || !z.uuid().safeParse(id).success) return {ok:false,message:"Invalid delete request."};
   await requireRole(["super_admin"], `/admin/${resource.key}`);
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from(resource.table).delete().eq("id", id);
-  if (error) throw new Error(`The ${resource.singular} could not be deleted: ${error.message}`);
-  invalidateResource(resource);
+  if(resource.key==="festivals") {
+    const {count,error:countError}=await supabase.from("festival_registrations")
+      .select("id",{count:"exact",head:true}).eq("festival_id",id);
+    if(countError) return {ok:false,message:"Could not check this festival's participant registrations. Please retry."};
+    if(count && count>0) return {ok:false,blocked:true,message:`This festival has ${count} participant registration${count===1?"":"s"}. Delete those registrations in Participants first, or archive the festival to remove it from the public site.`};
+  }
+  const {data,error}=await supabase.from(resource.table).delete().eq("id",id).select("slug").maybeSingle();
+  if((error?.code==="23503" || error?.code==="23001") && resource.key==="festivals")
+    return {ok:false,blocked:true,message:"This festival still has linked participant registrations. Delete those registrations in Participants first, or archive the festival."};
+  if(error) return {ok:false,message:`The ${resource.singular} could not be deleted: ${error.message}`};
+  if(!data) return {ok:false,message:`This ${resource.singular} is already gone. Refresh the list.`};
+  invalidateResource(resource,data.slug);
+  return {ok:true,message:`${resource.singular} deleted.`};
 }
 
 export async function updateSubmissionStatusAction(formData: FormData) {
