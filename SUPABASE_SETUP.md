@@ -435,6 +435,16 @@ and print both A4 cards. Use synthetic test contacts only. The prior app
 version is incompatible with the required-email database trigger, so deploy
 the matching app version in the same release window.
 
+### One featured festival (migration 017)
+
+Apply `202612060017_single_featured_festival.sql` after 016. It keeps the
+most recently published currently featured festival (ties by slug), clears
+other festival feature flags, and makes future featured selections replace the
+old one in the same database transaction. Only published festivals may be
+featured. The homepage already queries published festivals newest first, so
+this matches its existing selection order. Festival content and publication
+states are not removed.
+
 1. Back up the target database and record the current migration version.
 2. Apply and test migrations in development, then staging.
 3. Run anonymous, contributor, editor, and super-admin authorization tests.

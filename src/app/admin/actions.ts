@@ -500,6 +500,9 @@ export async function saveCmsRecordAction(
   if (identity.role === "contributor" && requestedStatus !== "draft") {
     return { ok: false, message: "Contributors can save drafts but cannot publish or archive records." };
   }
+  if (resource.key === "festivals" && Boolean(values.is_featured) && requestedStatus !== "published") {
+    return { ok: false, message: "Publish the festival before featuring it on the homepage." };
+  }
 
   // A draft is editorial work, not the panel currently representing the club.
   // Keeping this false also avoids colliding with the single active current panel.

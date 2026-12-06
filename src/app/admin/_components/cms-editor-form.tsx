@@ -219,7 +219,7 @@ export function CmsEditorForm({
           {!canPublish && <p className="mt-2 text-xs leading-5 text-slate-500">Contributors can prepare drafts. An editor must publish or archive them.</p>}
           <label className="mt-4 flex items-start gap-3 rounded-xl bg-science-50 p-3.5">
             <input name="is_featured" type="checkbox" defaultChecked={Boolean(record?.is_featured)} className="mt-0.5 size-4 accent-science-600" />
-            <span><span className="block text-sm font-extrabold text-navy-900">Feature on homepage</span><span className="mt-0.5 block text-xs leading-5 text-slate-500">Subject to the collection&apos;s homepage placement.</span></span>
+            <span><span className="block text-sm font-extrabold text-navy-900">Feature on homepage</span><span className="mt-0.5 block text-xs leading-5 text-slate-500">{resource.key === "festivals" ? "For published festivals only. Selecting this one replaces the previous featured festival." : "Subject to the collection's homepage placement."}</span></span>
           </label>
         </section>
 
