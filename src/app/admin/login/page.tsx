@@ -6,6 +6,8 @@ import { LoginForm } from "@/app/admin/login/login-form";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { safeAdminReturnPath } from "@/lib/auth/safe-return-path";
+import { getAdminIdentity } from "@/lib/auth";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Administrator Sign-in",
@@ -27,6 +29,7 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
   const query = await searchParams;
   const configured = isSupabaseConfigured();
   const returnTo = safeAdminReturnPath(query.returnTo);
+  if (configured && await getAdminIdentity()) redirect(returnTo);
 
   return (
     <main className="science-grid min-h-screen bg-[#f3f7fa] px-4 py-5 sm:px-6 sm:py-8 lg:px-8">

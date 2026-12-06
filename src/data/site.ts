@@ -91,7 +91,7 @@ export const footerNavigation = [
   },
   {
     title: "Administration",
-    links: [{ label: "Admin sign in", href: "/admin/login" }],
+    links: [{ label: "Admin workspace", href: "/admin" }],
   },
 ] as const;
 
