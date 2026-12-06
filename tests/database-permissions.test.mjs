@@ -19,7 +19,7 @@ test("all public tables record scoped ACLs in their creating migration", () => {
         assert.ok(repair.includes(`public.${table}`), `forward repair missing ${table}`);
     }
   }
-  assert.equal(tables.length, 21);
+  assert.equal(tables.length, 23);
 });
 
 test("repair is scoped, transactional, and does not alter policies or table data", () => {

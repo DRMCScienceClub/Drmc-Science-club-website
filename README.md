@@ -219,3 +219,19 @@ See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) for database operations and [PROJEC
 The Contact page and `/join` offer online applications and separate official offline instructions. Active editors and super admins review the private applications under **Membership Applications** in the dashboard. Contributors cannot access them.
 
 Apply the new `202610070006_science_club_applications.sql` migration once before using online applications. See [membership setup and verification](./docs/membership-applications.md) for exact Supabase steps, permissions, routes, and the future blank-form download.
+
+# Registration email lookup
+
+The public **Find my registration** page uses a separate email verification code, not a participant account. Apply `202612060019_registration_code_lookup.sql` after migration 018 in a staging Supabase project before using the lookup. Run `supabase/tests/registration_code_lookup.sql` there; its fixtures roll back. The administrator Supabase Auth session and its mail settings are separate.
+
+To send registration codes without a domain, enable **2-Step Verification** on the club Gmail account, then create a Google **App Password** for this site. Put these values in `.env.local` for local use and in **Vercel → Project → Settings → Environment Variables** for Production (and Preview if testing there):
+
+```dotenv
+REGISTRATION_LOOKUP_SECRET=<random secret of at least 32 characters>
+REGISTRATION_SMTP_USER=<club-address@gmail.com>
+REGISTRATION_SMTP_APP_PASSWORD=<16-character Google App Password>
+```
+
+Use the same lookup secret across deployments that should share active verification codes. Set all three as server-only values; never prefix them with `NEXT_PUBLIC_`, commit them, or enter the normal Gmail password. The SMTP sender is the authenticated Gmail address with display name **DRMC Science Club**. The app connects to `smtp.gmail.com` on port 465 with TLS. Supabase Dashboard SMTP settings do **not** supply these Next.js/Vercel variables. Save the Vercel variables and redeploy to load them. No change to admin Auth SMTP is required.
+
+Codes expire after 10 minutes and can be used once; verified card access expires after 20 minutes. The request rate limits and resend cooldown are enforced by migration 019. Gmail can accept an SMTP message yet later delay or block delivery, so test an actual inbox in staging before relying on it.

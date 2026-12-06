@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import {notFound} from "next/navigation";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {createSupabaseAdminClient} from "@/lib/supabase/admin";
+import {lookupTokenHash} from "@/lib/registration-lookup";
 import {PrintButton} from "./print-button";
 import "./print.css";
 
@@ -10,10 +11,9 @@ type Card={festival:string;segment:string;number:string;team:string;status:strin
 export default async function RegistrationCard({params}:{params:Promise<{id:string}>}){
   const {id}=await params;
   if(!/^[0-9a-f-]{36}$/i.test(id))notFound();
-  const client=await createSupabaseServerClient();
-  const {data:user}=await client.auth.getUser();
-  if(!user.user?.email_confirmed_at)notFound();
-  const {data,error}=await client.rpc("my_festival_registration_card",{p_id:id});
+  const token=await lookupTokenHash();
+  if(!token)notFound();
+  const {data,error}=await createSupabaseAdminClient().rpc("festival_lookup_card",{p_token_hash:token,p_id:id});
   if(error||!data)notFound();
   const card=data as Card;
   return <main className="registration-card-page mx-auto max-w-3xl space-y-6 px-4 py-10">

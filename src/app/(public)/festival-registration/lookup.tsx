@@ -1,30 +1,25 @@
 "use client";
+import Link from "next/link";
 import {useState} from "react";
-import {createSupabaseBrowserClient} from "@/lib/supabase/browser";
-import {respondToPlace} from "./actions";
+import {clearLookup,getLookupRows,requestLookupCode,respondToPlace,verifyLookupCode} from "./actions";
 
+type Row={id:string;festival:string;segment:string;number:string;name:string;team:string;institution:string;grade:string|null;category:string;status:string;verification:string;teamReady:boolean};
 export function EmailLookup(){
-  const [email,setEmail]=useState("");const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
-  return <form className="surface-card space-y-4 rounded-2xl border border-surface-border p-6" onSubmit={async e=>{
-    e.preventDefault();if(busy)return;setBusy(true);
-    try {
-      const client=createSupabaseBrowserClient();
-      const {error}=await client.auth.signInWithOtp({email:email.trim().toLowerCase(),options:{shouldCreateUser:true,emailRedirectTo:window.location.origin+"/festival-registration/confirm"}});
-      setMessage(error?"The verification request could not be completed. Please try again later.":
-        "If this address can receive a verification link, check its inbox. Then return here to view your registrations.");
-    } catch {setMessage("The verification request could not be completed. Please try again later.");}
-    finally{setBusy(false);}
-  }}>
-    <h2 className="text-xl font-bold">Verify your email</h2>
-    <p className="text-sm">Enter the email used for registration. We will send a private sign-in link.</p>
-    <label className="block">Email address<input className="mt-2 w-full rounded-xl border border-surface-border p-3" type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
-    <button disabled={busy} className="rounded-xl bg-navy-950 px-5 py-3 font-bold text-white disabled:opacity-50">{busy?"Requesting…":"Send verification link"}</button>
-    {message&&<p role="status">{message}</p>}
-  </form>;
+  const [email,setEmail]=useState(""),[code,setCode]=useState(""),[number,setNumber]=useState("");
+  const [stage,setStage]=useState<"email"|"code"|"results">("email");
+  const [rows,setRows]=useState<Row[]>([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+  async function request(){setBusy(true);try{const result=await requestLookupCode(email);setMessage(result.message);if(result.ok)setStage("code");}finally{setBusy(false);}}
+  async function verify(){setBusy(true);try{const result=await verifyLookupCode(email,code);setMessage(result.message);if(result.ok){const found=await getLookupRows();setRows(found.rows as Row[]);setStage("results");setMessage(found.ok?"":"Unable to load registrations right now.");}}finally{setBusy(false);}}
+  async function reset(){setBusy(true);try{await clearLookup();setEmail("");setCode("");setNumber("");setRows([]);setMessage("");setStage("email");}finally{setBusy(false);}}
+  return <section className="surface-card space-y-5 rounded-2xl border border-surface-border p-6">
+    {stage==="email"&&<form className="space-y-4" onSubmit={e=>{e.preventDefault();void request();}}><label className="block font-semibold">Email address<input className="mt-2 w-full rounded-xl border border-surface-border p-3" type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label><button disabled={busy} className="rounded-xl bg-navy-950 px-5 py-3 font-bold text-white disabled:opacity-50">{busy?"Sending…":"Find registration"}</button></form>}
+    {stage==="code"&&<div className="space-y-4"><h2 className="text-xl font-bold">Enter verification code</h2><p>Check the inbox for {email}. The code expires in 10 minutes.</p><form className="space-y-4" onSubmit={e=>{e.preventDefault();void verify();}}><label className="block font-semibold">Six-digit code<input className="mt-2 w-full rounded-xl border border-surface-border p-3" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" required value={code} onChange={e=>setCode(e.target.value)}/></label><button disabled={busy} className="rounded-xl bg-navy-950 px-5 py-3 font-bold text-white disabled:opacity-50">Verify code</button></form><div className="flex gap-4"><button disabled={busy} className="font-bold text-science-700 underline" onClick={()=>void request()}>Resend code</button><button disabled={busy} className="font-bold text-science-700 underline" onClick={()=>void reset()}>Change email</button></div></div>}
+    {stage==="results"&&<div className="space-y-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-bold">Your registrations</h2><button className="font-bold text-science-700 underline" onClick={()=>void reset()}>Search another email</button></div><form className="flex flex-wrap gap-3" onSubmit={async e=>{e.preventDefault();setBusy(true);try{const found=await getLookupRows(number);setRows(found.rows as Row[]);setMessage(found.ok?"":"Unable to load registrations right now.");}finally{setBusy(false);}}}><label className="flex-1">Registration number (optional)<input className="mt-2 w-full rounded-xl border border-surface-border p-3" value={number} maxLength={40} onChange={e=>setNumber(e.target.value)}/></label><button disabled={busy} className="self-end rounded-xl border border-surface-border px-5 py-3 font-bold">Search</button></form>{!rows.length&&!message?<p>No registrations found for this email.</p>:<div className="grid gap-4">{rows.map(row=><article key={row.id} className="rounded-xl border border-surface-border p-5"><h3 className="text-lg font-bold">{row.festival} · {row.segment}</h3><p>Registration No.: <strong>{row.number}</strong></p><p>{row.team||row.name} · {row.institution}{row.grade?` · Class ${row.grade}`:""}{row.category?` · ${row.category}`:""}</p><p>Status: {row.status==="cancelled"?"Cancelled":row.verification==="verified"?(row.teamReady?"Confirmed":"Waiting for teammates"):row.verification==="expired"?"Expired":"Pending email verification"}</p>{row.status==="registered"&&row.verification==="pending"&&<PlaceResponse id={row.id} team={!!row.team} onDone={async()=>{const found=await getLookupRows(number);setRows(found.rows as Row[]);}}/>}{row.status==="registered"&&row.verification==="verified"&&row.teamReady&&<Link className="mt-3 inline-block font-bold text-science-700 underline" href={`/festival-registration/card/${encodeURIComponent(row.id)}`}>View and print card</Link>}</article>)}</div>}</div>}
+    {message&&<p role={stage==="code"&&message.includes("invalid")?"alert":"status"}>{message}</p>}
+  </section>;
 }
-
-export function PlaceResponse({id,team}:{id:string;team:boolean}){
+function PlaceResponse({id,team,onDone}:{id:string;team:boolean;onDone:()=>Promise<void>}){
   const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
-  async function respond(accept:boolean){setBusy(true);const result=await respondToPlace(id,accept);setMessage(result.message);setBusy(false);if(!result.message.includes("could not"))window.location.reload();}
-  return <div className="mt-3 flex flex-wrap gap-3">{team&&<p className="w-full text-sm">Declining cancels the entire team registration.</p>}<button disabled={busy} className="rounded-lg bg-science-700 px-3 py-2 font-bold text-white" onClick={()=>respond(true)}>Accept and verify my place</button><button disabled={busy} className="rounded-lg border px-3 py-2 font-bold" onClick={()=>respond(false)}>{team?"Decline team place":"Decline registration"}</button>{message&&<p role="status">{message}</p>}</div>;
+  async function respond(accept:boolean){setBusy(true);try{const result=await respondToPlace(id,accept);setMessage(result.message);await onDone();}finally{setBusy(false);}}
+  return <div className="mt-3 flex flex-wrap gap-3">{team&&<p className="w-full text-sm">Declining cancels the entire team registration.</p>}<button disabled={busy} className="rounded-lg bg-science-700 px-3 py-2 font-bold text-white" onClick={()=>void respond(true)}>Accept and verify my place</button><button disabled={busy} className="rounded-lg border px-3 py-2 font-bold" onClick={()=>void respond(false)}>{team?"Decline team place":"Decline registration"}</button>{message&&<p role="status">{message}</p>}</div>;
 }

@@ -3,9 +3,7 @@
 import {createHmac} from "node:crypto";
 import {headers} from "next/headers";
 import {z} from "zod";
-import {createClient} from "@supabase/supabase-js";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
-import {getSupabasePublicConfig} from "@/lib/supabase/config";
 import {registrationClasses,registrationCategories} from "@/lib/segment-registration";
 
 const member = z.object({
@@ -65,22 +63,7 @@ export async function registerParticipant(input:unknown) {
     const {data:numbers,error:numberError}=await client.rpc("festival_registration_roster_numbers",{p_id:data});
     const parsed=z.array(z.object({name:z.string(),number:z.string()})).safeParse(numbers);
     if(numberError || !parsed.success || !parsed.data.length) throw new Error();
-    const config=getSupabasePublicConfig();
-    const siteUrl=process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/,"");
-    let verificationMessage="Each participant can request a verification link from Find my registration.";
-    if(config && siteUrl){
-      const {data:toInvite,error:inviteError}=await client.rpc("claim_registration_verification_delivery",{p_request:entry.request});
-      if(inviteError){
-        verificationMessage="Verification emails could not be prepared. Each participant can request a link from Find my registration.";
-      }else if((toInvite??[]).length){
-        const mailer=createClient(config.url,config.publishableKey,{auth:{autoRefreshToken:false,persistSession:false}});
-        const delivery=await Promise.allSettled((toInvite as string[]).map(email=>
-          mailer.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:siteUrl+"/festival-registration/confirm"}})));
-        const sent=delivery.every(item=>item.status==="fulfilled"&&!item.value.error);
-        verificationMessage=sent?"Verification links requested for participants. Each person must open their own email and accept their place.":
-          "Some verification emails could not be requested. Each participant can request a new link from Find my registration.";
-      }
-    }
+    const verificationMessage="Each participant can request an email verification code from Find my registration to review and accept their place.";
     return {reference:parsed.data[0].number,references:parsed.data,verificationMessage};
   } catch {return {message:"Registration could not be confirmed. Please retry with the same details."};}
 }
