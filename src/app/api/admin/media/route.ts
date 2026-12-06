@@ -6,6 +6,7 @@ import {
   validateMediaBytes,
 } from "@/lib/media/validation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -22,7 +23,7 @@ function positiveDimension(value: FormDataEntryValue | null) {
 }
 
 function jsonError(message: string, status: number) {
-  return Response.json({ ok: false, message }, { status });
+  return Response.json({ ok: false, message }, { status, headers: {"Cache-Control":"private, no-store"} });
 }
 
 export async function POST(request: Request) {
@@ -38,7 +39,12 @@ export async function POST(request: Request) {
   }
 
   const identity = await getAdminIdentity();
-  if (!identity) return jsonError("Sign in to upload media.", 401);
+  if (!identity) {
+    if (!isSupabaseConfigured()) return jsonError("Administrator sign-in is not configured.", 401);
+    const supabase = await createSupabaseServerClient();
+    const {data} = await supabase.auth.getUser();
+    return jsonError(data.user ? "Administrator access is required." : "Sign in to upload media.", data.user ? 403 : 401);
+  }
 
   try {
     const formData = await request.formData();

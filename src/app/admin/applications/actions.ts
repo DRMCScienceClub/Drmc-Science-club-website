@@ -9,6 +9,7 @@ import { listApplications, type ApplicationList } from "@/lib/membership/reposit
 import { reviewSchema } from "@/lib/membership/schema";
 
 export async function searchApplications(_state: ApplicationList, form: FormData) {
+  await requireRole(["super_admin", "editor"], "/admin/applications");
   return listApplications({ search: String(form.get("search") ?? ""), status: String(form.get("status") ?? ""), academicClass: String(form.get("academicClass") ?? ""), shift: String(form.get("shift") ?? ""), interest: String(form.get("interest") ?? ""), page: Number(form.get("page") ?? 1) });
 }
 

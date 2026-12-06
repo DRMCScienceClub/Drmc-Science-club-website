@@ -52,6 +52,18 @@ Invitations use the server-only Supabase administrative key, a token-hash email
 confirmation route, an initial password screen, and explicit role activation;
 public account registration remains disabled.
 
+Admin pages, actions, and the media API check the current Supabase Auth user
+and active profile on the server. The dashboard has **Log out** controls on
+desktop and mobile; logging out revokes the current session's refresh token and
+clears its browser cookies. Navigating to a public page keeps an active admin
+session until the administrator logs out. Protected responses use private
+no-store headers, and the dashboard rechecks its session on restore, focus,
+visibility changes, and periodically. Supabase access JWTs remain valid until
+their configured expiry even after refresh-token revocation; the app cannot
+promise immediate rejection of a copied, unexpired access token. Keep the JWT
+lifetime appropriately short in Supabase Auth settings. Participant email-code
+lookup uses a separate cookie and is unaffected by admin logout.
+
 The migration also creates private `cms-staging` and public `cms-public`
 Storage buckets. Unreviewed files belong in staging; only validated and approved
 assets may be promoted to the public bucket. The admin Media Library validates

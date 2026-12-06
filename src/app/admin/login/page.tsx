@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { LoginForm } from "@/app/admin/login/login-form";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { safeAdminReturnPath } from "@/lib/auth/safe-return-path";
 
 export const metadata: Metadata = {
   title: "Administrator Sign-in",
@@ -19,21 +20,13 @@ const accessPrinciples = [
 ] as const;
 
 type LoginPageProps = {
-  searchParams: Promise<{ returnTo?: string; setup?: string; invite?: string }>;
+  searchParams: Promise<{ returnTo?: string; setup?: string; invite?: string; access?: string }>;
 };
-
-function safeReturnPath(value: string | undefined) {
-  return value?.startsWith("/admin") &&
-    value !== "/admin/login" &&
-    !value.startsWith("//")
-    ? value
-    : "/admin";
-}
 
 export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
   const query = await searchParams;
   const configured = isSupabaseConfigured();
-  const returnTo = safeReturnPath(query.returnTo);
+  const returnTo = safeAdminReturnPath(query.returnTo);
 
   return (
     <main className="science-grid min-h-screen bg-[#f3f7fa] px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
@@ -132,6 +125,12 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
             {query.invite === "invalid" && (
               <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold leading-6 text-red-900">
                 This invitation link is invalid or has expired. Ask a super administrator to send a new invitation.
+              </div>
+            )}
+
+            {query.access === "denied" && (
+              <div role="alert" className="mt-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold leading-6 text-amber-950">
+                This account does not have an active administrator role. Sign in with an authorized administrator account.
               </div>
             )}
 

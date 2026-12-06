@@ -3,6 +3,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { safeAdminReturnPath } from "@/lib/auth/safe-return-path";
 
 export const adminRoles = ["super_admin", "editor", "contributor"] as const;
 export type AdminRole = (typeof adminRoles)[number];
@@ -24,17 +25,19 @@ export async function getAdminIdentity(): Promise<AdminIdentity | null> {
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
-  const userId = claimsData?.claims?.sub;
+  // Check with Supabase Auth on every protected read rather than trusting only
+  // locally decoded claims. Access JWTs can still live until their expiry.
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  const user = userData.user;
 
-  if (claimsError || typeof userId !== "string") {
+  if (userError || !user) {
     return null;
   }
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("id, display_name, role, is_active")
-    .eq("id", userId)
+    .eq("id", user.id)
     .eq("is_active", true)
     .maybeSingle();
 
@@ -43,11 +46,8 @@ export async function getAdminIdentity(): Promise<AdminIdentity | null> {
   }
 
   return {
-    id: userId,
-    email:
-      typeof claimsData?.claims.email === "string"
-        ? claimsData.claims.email
-        : null,
+    id: user.id,
+    email: user.email ?? null,
     displayName:
       typeof profile.display_name === "string" ? profile.display_name : null,
     role: profile.role,
@@ -55,13 +55,16 @@ export async function getAdminIdentity(): Promise<AdminIdentity | null> {
 }
 
 export async function requireAdmin(returnTo = "/admin") {
+  const destination = encodeURIComponent(safeAdminReturnPath(returnTo));
   if (!isSupabaseConfigured()) {
-    redirect(`/admin/login?setup=required&returnTo=${encodeURIComponent(returnTo)}`);
+    redirect(`/admin/login?setup=required&returnTo=${destination}`);
   }
 
   const identity = await getAdminIdentity();
   if (!identity) {
-    redirect(`/admin/login?returnTo=${encodeURIComponent(returnTo)}`);
+    const supabase = await createSupabaseServerClient();
+    const { data } = await supabase.auth.getUser();
+    redirect(`/admin/login?${data.user ? "access=denied&" : ""}returnTo=${destination}`);
   }
 
   return identity;

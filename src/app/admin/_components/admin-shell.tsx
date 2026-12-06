@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Icon, type IconName } from "@/components/ui/icon";
 import type { AdminIdentity } from "@/lib/auth";
-import { logoutAction } from "@/app/admin/_components/logout-action";
+import { LogoutButton } from "@/app/admin/_components/logout-button";
+import { AdminSessionGuard } from "@/app/admin/_components/admin-session-guard";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 
 const adminNav: ReadonlyArray<{
@@ -81,19 +82,22 @@ export function AdminShell({
   const roleLabel = identity.role.replace("_", " ");
 
   return (
-    <div className="min-h-screen bg-[#f3f6f9] text-navy-950">
+    <AdminSessionGuard><div className="min-h-screen bg-[#f3f6f9] text-navy-950">
       <a className="skip-link" href="#admin-main">Skip to dashboard content</a>
 
       <header className="border-b border-slate-200 bg-white lg:hidden">
-        <div className="flex min-h-20 items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex min-h-20 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Logo compact />
-          <div className="flex items-center gap-3 text-right">
+          <div className="flex items-center gap-3">
             <ThemeSwitcher compact className="sm:hidden" />
             <ThemeSwitcher className="hidden sm:flex" />
-            <div>
-            <span className="block text-[0.65rem] font-extrabold uppercase tracking-[0.16em] text-science-700">Admin workspace</span>
-            <span className="mt-0.5 block max-w-48 truncate text-xs font-semibold text-slate-500">{displayName}</span>
+          </div>
+          <div className="flex w-full items-center justify-between gap-3 border-t border-slate-200 pt-3">
+            <div className="min-w-0">
+              <span className="block max-w-48 truncate text-xs font-bold text-navy-950">{displayName}</span>
+              <span className="block text-[0.65rem] font-extrabold uppercase tracking-wider text-science-700">{roleLabel}</span>
             </div>
+            <LogoutButton mobile />
           </div>
         </div>
         <div className="overflow-x-auto"><AdminNavigation active={active} identity={identity} mobile /></div>
@@ -105,7 +109,9 @@ export function AdminShell({
 
           <div className="mt-7 rounded-2xl border border-white/10 bg-white/[0.055] p-4">
             <p className="truncate text-sm font-extrabold text-white">{displayName}</p>
+            {identity.email&&<p className="mt-1 break-all text-xs text-slate-300">{identity.email}</p>}
             <p className="mt-1 text-[0.65rem] font-extrabold uppercase tracking-[0.15em] text-teal-300">{roleLabel}</p>
+            <div className="mt-3 border-t border-white/10 pt-2"><LogoutButton /></div>
           </div>
 
           <div className="mt-6 border-t border-white/10 pt-5">
@@ -119,12 +125,6 @@ export function AdminShell({
               Public website
               <Icon name="external" className="size-4 text-science-300" />
             </Link>
-            <form action={logoutAction}>
-              <button type="submit" className="flex min-h-11 w-full items-center justify-between rounded-xl px-4 text-sm font-bold text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
-                Sign out
-                <Icon name="arrow-right" className="size-4" />
-              </button>
-            </form>
           </div>
         </aside>
 
@@ -132,6 +132,6 @@ export function AdminShell({
           {children}
         </main>
       </div>
-    </div>
+    </div></AdminSessionGuard>
   );
 }

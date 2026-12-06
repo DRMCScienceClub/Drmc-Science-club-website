@@ -1,16 +1,16 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getAdminIdentity } from "@/lib/auth";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 
-export async function logoutAction() {
-  if (isSupabaseConfigured()) {
-    await getAdminIdentity();
+export async function logoutAction(): Promise<{ok:boolean;message?:string}> {
+  try {
     const supabase = await createSupabaseServerClient();
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({scope:"local"});
+    if (error) return {ok:false,message:"Log out could not be completed. Please try again."};
+    revalidatePath("/admin", "layout");
+    return {ok:true};
+  } catch {
+    return {ok:false,message:"Log out could not be completed. Please try again."};
   }
-
-  redirect("/admin/login");
 }

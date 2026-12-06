@@ -1,13 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { refreshSupabaseSession } from "@/lib/supabase/proxy";
-
-function safeReturnPath(value: string | null) {
-  return value?.startsWith("/admin") &&
-    value !== "/admin/login" &&
-    !value.startsWith("//")
-    ? value
-    : "/admin";
-}
+import { safeAdminReturnPath } from "@/lib/auth/safe-return-path";
 
 export async function proxy(request: NextRequest) {
   const { response, isAuthenticated, configured } =
@@ -19,15 +12,18 @@ export async function proxy(request: NextRequest) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/admin/login";
     loginUrl.search = "";
-    loginUrl.searchParams.set("returnTo", safeReturnPath(pathname));
+    loginUrl.searchParams.set("returnTo", safeAdminReturnPath(pathname));
     if (!configured) loginUrl.searchParams.set("setup", "required");
-    return NextResponse.redirect(loginUrl);
+    const redirect = NextResponse.redirect(loginUrl);
+    redirect.headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate");
+    return redirect;
   }
 
   // A valid Supabase session does not necessarily belong to an active
   // administrator. Keep the login route reachable so the server-side login
   // action can verify the profile and sign out inactive or unauthorized users
   // instead of bouncing them between /admin and /admin/login.
+  response.headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate");
   return response;
 }
 

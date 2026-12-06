@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { adminRoles, type AdminRole } from "@/lib/auth";
+import { safeAdminReturnPath } from "@/lib/auth/safe-return-path";
 
 const loginSchema = z.object({
   email: z.email("Enter a valid email address."),
@@ -16,14 +17,6 @@ export type LoginState = {
   error?: string;
   fieldErrors?: { email?: string[]; password?: string[] };
 };
-
-function safeReturnPath(value: string | undefined) {
-  return value?.startsWith("/admin") &&
-    value !== "/admin/login" &&
-    !value.startsWith("//")
-    ? value
-    : "/admin";
-}
 
 function isAdminRole(value: unknown): value is AdminRole {
   return adminRoles.includes(value as AdminRole);
@@ -77,5 +70,5 @@ export async function signInAction(
     return { error: "This account does not have active administrator access." };
   }
 
-  redirect(safeReturnPath(parsed.data.returnTo));
+  redirect(safeAdminReturnPath(parsed.data.returnTo));
 }
