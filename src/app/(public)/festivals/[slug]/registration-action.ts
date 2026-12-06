@@ -18,7 +18,8 @@ export async function registerParticipant(input:unknown) {
   const result=submission.safeParse(input);
   if(!result.success) {
     const issue=result.error.issues[0];
-    const prefix=issue.path[0]==="members" && typeof issue.path[1]==="number" ? "Participant "+(issue.path[1]+1)+": " : "";
+    const singleParticipant=Array.isArray(input) ? false : typeof input==="object" && input!==null && "members" in input && Array.isArray(input.members) && input.members.length===1;
+    const prefix=issue.path[0]==="members" && typeof issue.path[1]==="number" ? `Participant${singleParticipant?"":` ${issue.path[1]+1}`}: ` : "";
     return {message:prefix+"Check "+String(issue.path.at(-1))+". "+issue.message};
   }
   const entry=result.data;
@@ -46,7 +47,7 @@ export async function registerParticipant(input:unknown) {
     });
     if(error){
       const conflict=/^(email_already_registered|duplicate_roster_email|participant_email_required)_(\d+)$/.exec(error.message);
-      if(conflict) return {message:`Participant ${conflict[2]}: ${conflict[1]==="participant_email_required"?"enter a valid email address":"this email is already used for this segment."}`};
+      if(conflict) return {message:`Participant${entry.members.length===1?"":` ${conflict[2]}`}: ${conflict[1]==="participant_email_required"?"enter a valid email address":"this email is already used for this segment."}`};
       const messages:Record<string,string>={
         submission_rate_limit_exceeded:"Too many submissions from this connection. Try again in an hour.",
         duplicate_member:"A matching participant is already registered in this segment. Check the member list.",
