@@ -2,7 +2,7 @@
 
 import { Select } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
-import { useState } from "react";
+import { useEffect,useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
 import { registrationRules, registrationClasses, registrationCategories, type CategoryRule } from "@/lib/segment-registration";
@@ -35,9 +35,15 @@ type ScheduleDay = {
 
 type Result = {
   segment: string;
+  segmentSlug:string;
   position: string;
   recipient: string;
   institution: string;
+  category:string;
+  grade:string;
+  resultType:"individual"|"team";
+  isTie:boolean;
+  status:"draft"|"published";
 };
 
 function arrayFrom(value: string) {
@@ -90,7 +96,7 @@ function FieldShell({ title, description, count, children, addLabel, onAdd, erro
   );
 }
 
-export function FestivalSegmentsField({ initialValue, errors }: { initialValue: string; errors?: string[] }) {
+export function FestivalSegmentsField({ initialValue, errors,onSegmentsChange }: { initialValue: string; errors?: string[];onSegmentsChange?:(segments:{slug:string;title:string}[])=>void }) {
   const [segments, setSegments] = useState<Segment[]>(() => arrayFrom(initialValue).map((item) => {
     const value = item as Record<string, unknown>;
     return {
@@ -109,6 +115,7 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
     categoryRules:(segment.categoryRules??[]).map(rule=>({...rule,classes:rule.classes.filter(c=>classes.includes(c))})),
   });
   const serialized = JSON.stringify(assignSegmentSlugs(segments), null, 2);
+  useEffect(()=>{onSegmentsChange?.(assignSegmentSlugs(segments).map(({slug,title})=>({slug,title})))},[segments,onSegmentsChange]);
 
   return (
     <FieldShell title="Festival segments" description="Add competitions, olympiads, exhibitions, workshops, and other programme segments." count={segments.length} addLabel="Add segment" onAdd={() => setSegments((current) => [...current, { slug: "", title: "", category: "", summary: "", eligibility: "", teamSize: "", fee: "" }])} errors={errors}>
@@ -194,31 +201,32 @@ export function FestivalScheduleField({ initialValue, errors }: { initialValue: 
   );
 }
 
-export function FestivalResultsField({ initialValue, errors }: { initialValue: string; errors?: string[] }) {
+export function FestivalResultsField({ initialValue, errors,segments=[] }: { initialValue: string; errors?: string[];segments?:{slug:string;title:string}[] }) {
   const [results, setResults] = useState<Result[]>(() => arrayFrom(initialValue).map((item) => {
     const value = item as Record<string, unknown>;
-    return { segment: String(value.segment ?? ""), position: String(value.position ?? "Champion"), recipient: String(value.recipient ?? ""), institution: String(value.institution ?? "") };
+    return { segment: String(value.segment ?? ""),segmentSlug:String(value.segmentSlug??""), position: String(value.position ?? "Champion"), recipient: String(value.recipient ?? ""), institution: String(value.institution ?? ""),
+      category:String(value.category??""),grade:String(value.grade??""),resultType:value.resultType==="team"?"team":"individual",isTie:value.isTie===true,status:value.status==="draft"?"draft":"published" };
   }));
   const update = (index: number, changes: Partial<Result>) => setResults((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, ...changes } : item));
 
   return (
-    <FieldShell title="Results table" description="Record verified placements, recipients, and institutions. Keep unverified results unpublished." count={results.length} addLabel="Add result row" onAdd={() => setResults((current) => [...current, { segment: "", position: "Champion", recipient: "", institution: "" }])} errors={errors}>
+    <FieldShell title="Results" description="Save draft results privately. Publish each verified placing when ready; ties can share the same placing." count={results.length} addLabel="Add result" onAdd={() => setResults((current) => [...current, { segment: "",segmentSlug:"", position: "Champion", recipient: "", institution: "",category:"",grade:"",resultType:"individual",isTie:false,status:"draft" }])} errors={errors}>
       <textarea name="results_json" value={JSON.stringify(results, null, 2)} readOnly hidden />
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="min-w-[780px] w-full border-collapse text-left">
-          <thead><tr className="border-b border-slate-200 bg-slate-50 text-[0.65rem] uppercase tracking-[0.1em] text-slate-500"><th className="px-3 py-3">Segment</th><th className="px-3 py-3">Position</th><th className="px-3 py-3">Recipient</th><th className="px-3 py-3">Institution</th><th className="w-12"><span className="sr-only">Actions</span></th></tr></thead>
-          <tbody>{results.map((result, index) => (
-            <tr key={index} className="border-b border-slate-100 last:border-0">
-              <td className="p-2"><input value={result.segment} onChange={(event) => update(index, { segment: event.target.value })} className="min-h-10 w-full min-w-36 rounded-lg border border-slate-300 px-3 text-sm font-semibold" /></td>
-              <td className="p-2"><Select value={result.position} onChange={(event) => update(index, { position: event.target.value })} className="min-h-10 w-full min-w-40 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold">{["Champion", "1st Runner-up", "2nd Runner-up", "Special Mention"].map((position) => <option key={position}>{position}</option>)}</Select></td>
-              <td className="p-2"><input value={result.recipient} onChange={(event) => update(index, { recipient: event.target.value })} className="min-h-10 w-full min-w-40 rounded-lg border border-slate-300 px-3 text-sm font-semibold" /></td>
-              <td className="p-2"><input value={result.institution} onChange={(event) => update(index, { institution: event.target.value })} className="min-h-10 w-full min-w-40 rounded-lg border border-slate-300 px-3 text-sm font-semibold" /></td>
-              <td className="p-2"><button type="button" title="Remove result row" onClick={() => setResults((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="grid size-10 place-items-center rounded-lg text-red-700 hover:bg-red-50"><Icon name="close" className="size-4" /></button></td>
-            </tr>
-          ))}</tbody>
-        </table>
-        {!results.length && <div className="px-4 py-8 text-center text-sm font-semibold text-slate-500">No verified results added yet.</div>}
-      </div>
+      {results.map((result,index)=><article key={index} className="rounded-xl border border-surface-border bg-white p-4 shadow-sm">
+        <div className="mb-4 flex items-center justify-between gap-3"><h4 className="font-bold">Result {index+1}</h4><button type="button" onClick={()=>setResults(current=>current.filter((_,i)=>i!==index))} className="rounded-lg border border-red-300 px-3 py-2 text-sm font-bold text-red-700">Remove</button></div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="text-xs font-extrabold">Segment<Select value={result.segmentSlug} onChange={e=>update(index,{segmentSlug:e.target.value,segment:segments.find(s=>s.slug===e.target.value)?.title??result.segment})}><option value="">Choose a segment</option>{segments.map(s=><option key={s.slug} value={s.slug}>{s.title}</option>)}</Select></label>
+          <TextInput label="Placing (ties may share a placing)" value={result.position} onChange={v=>update(index,{position:v})}/>
+          <TextInput label="Participant or team name" value={result.recipient} onChange={v=>update(index,{recipient:v})}/>
+          <TextInput label="Institution" value={result.institution} onChange={v=>update(index,{institution:v})}/>
+          <TextInput label="Competition category (optional)" value={result.category} onChange={v=>update(index,{category:v})} placeholder="Primary, Junior, or another category"/>
+          <label className="text-xs font-extrabold">Class (optional)<Select value={result.grade} onChange={e=>update(index,{grade:e.target.value})}><option value="">Not recorded</option>{registrationClasses.map(c=><option key={c} value={c}>{c==="University"?c:`Class ${c}`}</option>)}</Select></label>
+          <label className="text-xs font-extrabold">Entry type<Select value={result.resultType} onChange={e=>update(index,{resultType:e.target.value as Result["resultType"]})}><option value="individual">Individual</option><option value="team">Team</option></Select></label>
+          <label className="text-xs font-extrabold">Publication<Select value={result.status} onChange={e=>update(index,{status:e.target.value as Result["status"]})}><option value="draft">Draft — private</option><option value="published">Published</option></Select></label>
+          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={result.isTie} onChange={e=>update(index,{isTie:e.target.checked})}/> Tied placing</label>
+        </div>
+      </article>)}
+      {!results.length&&<EmptyRows>No results entered yet.</EmptyRows>}
     </FieldShell>
   );
 }

@@ -138,7 +138,8 @@ function publicDataFor(
         },
         segments: parseJsonField(values.segments_json, data.segments ?? []),
         schedule: parseJsonField(values.schedule_json, data.schedule ?? []),
-        results: parseJsonField(values.results_json, data.results ?? []),
+        results: [],
+        resultsManaged:true,
         resultsNote: data.resultsNote ?? "Results will be published after official verification.",
         sponsors: parseJsonField(values.sponsors_json, data.sponsors ?? []),
         partners: parseJsonField(values.partners_json, data.partners ?? []),
@@ -382,8 +383,14 @@ async function syncFestivalRelations(
       results.map((result, index) => ({
         festival_id: festivalId,
         position: String(result.position ?? "Special Mention"),
-        recipient: String(result.recipient ?? "To be announced"),
+        recipient: String(result.recipient ?? ""),
         institution: String(result.institution ?? ""),
+        segment_slug:String(result.segmentSlug??segments.find(s=>String(s.title??"").toLowerCase()===String(result.segment??"").toLowerCase())?.slug??""),
+        category:String(result.category??""),
+        grade:String(result.grade??""),
+        result_type:result.resultType==="team"?"team":"individual",
+        is_tie:result.isTie===true,
+        status:result.status==="draft"?"draft":"published",
         sort_order: index,
       })),
     );
@@ -471,6 +478,24 @@ export async function saveCmsRecordAction(
     }
     values.segments_json = JSON.stringify(assignSegmentSlugs(parsed.data));
   }
+  if(resource.key==="festivals") {
+    const parsed=z.array(z.object({
+      segmentSlug:z.string().trim().max(200).optional(),segment:z.string().trim().max(200).optional(),
+      position:z.string().trim().max(100),recipient:z.string().trim().max(180),institution:z.string().trim().max(180),
+      category:z.string().trim().max(100).optional(),grade:z.union([z.literal(""),z.enum(["1","2","3","4","5","6","7","8","9","10","11","12","University"])]).optional(),
+      resultType:z.enum(["individual","team"]).optional(),isTie:z.boolean().optional(),status:z.enum(["draft","published"]).optional(),
+    })).safeParse(parseJsonField(values.results_json,[]));
+    if(!parsed.success) return {ok:false,message:"Check the festival results fields.",fieldErrors:{results_json:["Check result fields, class and publication status."]}};
+    const segments=parseJsonField(values.segments_json,[]) as Array<Record<string,unknown>>;
+    for(const result of parsed.data) {
+      if(result.segmentSlug && !segments.some(s=>s.slug===result.segmentSlug))
+        return {ok:false,message:"A result names a segment slug that does not exist.",fieldErrors:{results_json:["Use a segment slug from this festival."]}};
+      const matchedSegment=result.segmentSlug || segments.find(s=>String(s.title??"").toLowerCase()===String(result.segment??"").toLowerCase())?.slug;
+      if((result.status??"published")==="published" && (!result.position || !result.recipient || !matchedSegment))
+        return {ok:false,message:"Published results need a matching segment, placing and participant or team name.",fieldErrors:{results_json:["Use a segment slug from this festival, or save the row as a draft."]}};
+    }
+    values.results_json=JSON.stringify(parsed.data);
+  }
   const requestedStatus = values.status as PublicationStatus;
   if (identity.role === "contributor" && requestedStatus !== "draft") {
     return { ok: false, message: "Contributors can save drafts but cannot publish or archive records." };
@@ -549,10 +574,10 @@ export async function changePublicationStatusAction(formData: FormData) {
   const identity = await requireAdmin(`/admin/${resource.key}`);
   if (identity.role === "contributor" && status.data !== "draft") throw new Error("Contributors cannot publish or archive records.");
   const supabase = await createSupabaseServerClient();
-  const { data: current } = await supabase.from(resource.table).select("slug").eq("id", id).single();
+  const { data: current } = await supabase.from(resource.table).select("slug,published_at").eq("id", id).single();
   const { error } = await supabase.from(resource.table).update({
     status: status.data,
-    published_at: status.data === "published" ? new Date().toISOString() : null,
+    published_at: status.data === "published" ? new Date().toISOString() : current?.published_at??null,
     archived_at: status.data === "archived" ? new Date().toISOString() : null,
     updated_by: identity.id,
   }).eq("id", id);

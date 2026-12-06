@@ -30,7 +30,7 @@ type ContentRow = {
   title: string;
   slug: string;
   summary: string;
-  status: "published";
+  status: "published" | "archived";
   is_featured: boolean;
   cover_image_url: string | null;
   data: Record<string, unknown> | null;
@@ -103,6 +103,8 @@ function festivalFromRow(row: ContentRow): Festival {
   const data = (row.data ?? {}) as unknown as Festival;
   return {
     ...data,
+    publicationStatus:row.status,
+    results:data.resultsManaged?[]:Array.isArray(data.results)?data.results.filter(result=>result.status==="published" || result.status===undefined):[],
     slug: row.slug,
     title: row.title,
     summary: row.summary,
@@ -249,9 +251,18 @@ export async function getFestival(slug: string): Promise<Festival | undefined> {
   if (shouldUseStaticFallback) {
     return fallbackFestivals.find((record) => record.slug === slug);
   }
-  const rows = await readPublishedRows("festivals", { slug: `eq.${slug}`, limit: "1" });
-  return rows?.map(festivalFromRow).at(0)
-    ?? fallbackFestivals.find((record) => record.slug === slug);
+  const rows = await readPublishedRows("festivals", { slug: `eq.${slug}`, status:"in.(published,archived)", limit: "1" });
+  const row=rows?.at(0);
+  if(!row)return fallbackFestivals.find(record=>record.slug===slug);
+  const festival=festivalFromRow(row);
+  if(row.data?.resultsManaged){
+    const search=new URLSearchParams({select:"segment_slug,position,recipient,institution,category,grade,result_type,is_tie,status",festival_id:`eq.${row.id}`,status:"eq.published",order:"sort_order.asc"});
+    const response=await fetch(`${supabaseUrl}/rest/v1/festival_results?${search}`,{headers:{apikey:supabaseKey!,Authorization:`Bearer ${supabaseKey}`,Accept:"application/json"},next:{revalidate:300,tags:["content:festivals"]}});
+    if(!response.ok)throw new Error("Unable to load published festival results.");
+    const resultRows=await response.json() as Array<{segment_slug:string;position:string;recipient:string;institution:string;category:string;grade:string;result_type:"individual"|"team";is_tie:boolean;status:"published"}>;
+    festival.results=resultRows.map(result=>({segment:festival.segments.find(s=>s.slug===result.segment_slug)?.title??result.segment_slug,segmentSlug:result.segment_slug,position:result.position,recipient:result.recipient,institution:result.institution,category:result.category,grade:result.grade,resultType:result.result_type,isTie:result.is_tie,status:result.status}));
+  }
+  return festival;
 }
 
 export async function getActivities(): Promise<Activity[]> {

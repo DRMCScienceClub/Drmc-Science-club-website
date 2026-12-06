@@ -108,7 +108,20 @@ export async function getCmsRecord(resource: CmsResource, id: string) {
     .maybeSingle();
 
   if (error) throw new Error(`Unable to load this ${resource.singular}: ${error.message}`);
-  return data as CmsRecord | null;
+  if(!data || resource.key!=="festivals") return data as CmsRecord | null;
+  const {data:resultRows,error:resultsError}=await supabase.from("festival_results")
+    .select("segment_slug,position,recipient,institution,category,grade,result_type,is_tie,status,sort_order")
+    .eq("festival_id",id).order("sort_order");
+  if(resultsError)throw new Error(`Unable to load festival results: ${resultsError.message}`);
+  const original=(data.data && typeof data.data==="object" ? data.data : {}) as Record<string,unknown>;
+  const segments=Array.isArray(original.segments)?original.segments as Array<Record<string,unknown>>:[];
+  const originalResults=Array.isArray(original.results)?original.results as Array<Record<string,unknown>>:[];
+  return {...data,data:{...original,results:resultRows?.length?resultRows.map(row=>({
+    segmentSlug:row.segment_slug||String(originalResults[row.sort_order]?.segmentSlug??""),
+    segment:String(segments.find(s=>s.slug===row.segment_slug)?.title??originalResults[row.sort_order]?.segment??row.segment_slug),
+    position:row.position,recipient:row.recipient,institution:row.institution,category:row.category,grade:row.grade,
+    resultType:row.result_type,isTie:row.is_tie,status:row.status,
+  })):originalResults}} as CmsRecord;
 }
 
 export async function getCmsOverview() {

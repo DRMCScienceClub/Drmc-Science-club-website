@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import {registrationState} from "@/lib/segment-registration";
+import {segmentDestinationState} from "@/lib/segment-registration";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,7 +14,15 @@ import { getFestival, getFestivals } from "@/lib/content";
 import type {
   Festival,
   FestivalOrganization,
+  FestivalSegment,
 } from "@/types/content";
+
+function segmentCta(festival:Festival,segment:FestivalSegment) {
+  const base=`/festivals/${encodeURIComponent(festival.slug)}`;
+  const state=segmentDestinationState(festival.registration,segment,festival.status,festival.publicationStatus);
+  if(state==="results") return {href:`${base}/results/${encodeURIComponent(segment.slug)}`,label:"Results"};
+  return {href:`${base}/register/${encodeURIComponent(segment.slug)}`,label:state==="register"||state==="external"?"Register":"View registration status"};
+}
 
 type FestivalPageProps = {
   params: Promise<{ slug: string }>;
@@ -220,7 +228,7 @@ export default async function FestivalDetailPage({
                       )}
                     </dl>
                   )}
-                  <ButtonLink className="mt-5 w-full" href={`/festivals/${encodeURIComponent(festival.slug)}/register/${encodeURIComponent(segment.slug)}`}>{["ready","external"].includes(registrationState(festival.registration,segment))?"Register":"View registration status"}</ButtonLink>
+                  <ButtonLink className="mt-5 w-full" href={segmentCta(festival,segment).href}>{segmentCta(festival,segment).label}</ButtonLink>
                 </li>
               ))}
             </ol>

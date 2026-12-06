@@ -153,6 +153,7 @@ export function CmsEditorForm({
   const [title, setTitle] = useState(initialTitle);
   const [slug, setSlug] = useState(initialSlug);
   const [slugEdited, setSlugEdited] = useState(Boolean(initialSlug));
+  const [festivalSegments,setFestivalSegments]=useState<{slug:string;title:string}[]>([]);
   const canPublish = role !== "contributor";
 
   return (
@@ -190,11 +191,11 @@ export function CmsEditorForm({
                 errors={state.fieldErrors?.[field.name]}
               />
             ) : field.name === "segments_json" ? (
-              <FestivalSegmentsField key={field.name} initialValue={valueFor(field, record)} errors={state.fieldErrors?.[field.name]} />
+              <FestivalSegmentsField key={field.name} initialValue={valueFor(field, record)} errors={state.fieldErrors?.[field.name]} onSegmentsChange={setFestivalSegments}/>
             ) : field.name === "schedule_json" ? (
               <FestivalScheduleField key={field.name} initialValue={valueFor(field, record)} errors={state.fieldErrors?.[field.name]} />
             ) : field.name === "results_json" ? (
-              <FestivalResultsField key={field.name} initialValue={valueFor(field, record)} errors={state.fieldErrors?.[field.name]} />
+              <FestivalResultsField key={field.name} initialValue={valueFor(field, record)} errors={state.fieldErrors?.[field.name]} segments={festivalSegments}/>
             ) : field.name === "data_json" ? (
               <VisualStructuredDataField key={field.name} resource={resource.key} initialValue={valueFor(field, record)} media={media} errors={state.fieldErrors?.[field.name]} />
             ) : <EditorField key={field.name} field={field} record={record} resource={resource} errors={state.fieldErrors?.[field.name]} media={media} />)}

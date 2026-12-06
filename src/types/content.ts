@@ -102,9 +102,15 @@ export interface FestivalScheduleDay {
 
 export interface FestivalResult {
   segment: string;
-  position: "Champion" | "1st Runner-up" | "2nd Runner-up" | "Special Mention";
+  segmentSlug?:string;
+  position: string;
   recipient: string;
   institution: string;
+  category?:string;
+  grade?:string;
+  resultType?:"individual"|"team";
+  isTie?:boolean;
+  status?:"draft"|"published";
 }
 
 export interface FestivalOrganization {
@@ -115,6 +121,8 @@ export interface FestivalOrganization {
 }
 
 export interface Festival {
+  publicationStatus?: "published" | "archived";
+  resultsManaged?:boolean;
   slug: string;
   title: string;
   shortTitle: string;

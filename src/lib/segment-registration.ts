@@ -37,3 +37,13 @@ export function registrationState(f:FestivalRegistration,s:Settings) {
   if(f.href) return "external";
   return registrationRules(s) ? "ready" : "incomplete";
 }
+export function segmentDestinationState(f:FestivalRegistration,s:Settings,festivalStatus:string,publicationStatus?:string,now=Date.now()) {
+  const closes=f.closesAt?Date.parse(f.closesAt):NaN;
+  if(festivalStatus==="completed" || publicationStatus==="archived" || f.status==="closed" || s.registrationMode==="closed" ||
+    (Number.isFinite(closes)&&now>=closes)) return "results";
+  const opens=f.opensAt?Date.parse(f.opensAt):NaN;
+  if(f.status==="opening-soon" || (Number.isFinite(opens)&&now<opens))return "not-open";
+  if(f.status!=="open")return "unavailable";
+  if(f.href)return "external";
+  return registrationRules(s)?"register":"incomplete";
+}

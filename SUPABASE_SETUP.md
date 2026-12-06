@@ -5,6 +5,17 @@ and production. Use a different Supabase project for each environment. Never
 copy production content, administrator accounts, or service-role keys into a
 developer project.
 
+## Festival segment results follow-up
+
+Apply `supabase/migrations/202612060015_festival_segment_results.sql` after
+`202612050014_participant_deletion.sql` in development and staging before
+deploying the segment results pages. The migration adds per-result draft and
+published states, segment/category/class/team/tie fields, and an anonymous RLS
+policy that reads only published results. It also makes previously published
+archived festivals accessible by their direct URL; archived drafts remain
+private. The admin festival editor can then save a result as Draft or Published.
+No registration or payment data is created by this migration.
+
 ## 1. Create the project
 
 1. Sign in to [Supabase](https://supabase.com/dashboard) with the club-owned
