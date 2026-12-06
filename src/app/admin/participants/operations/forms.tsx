@@ -3,7 +3,7 @@ import {useState,type FormEvent} from "react";
 import {Select} from "@/components/ui/select";
 import type {FestivalChoice} from "../../registration-sheets/options";
 import {registrationClasses,categoriesForClass} from "@/lib/segment-registration";
-import {review,transcribe} from "./actions";
+import {cancelPlace,review,transcribe} from "./actions";
 
 const field="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2";
 const button="rounded-lg bg-navy-950 px-4 py-2 font-bold text-white disabled:opacity-50";
@@ -33,8 +33,10 @@ export function PaperForm({festivals}:{festivals:FestivalChoice[]}) {
   return <form onSubmit={operation.submit} onChange={operation.clear} className="grid max-w-3xl gap-4">
     <label>Festival<Select name="festival" value={id} onChange={e=>{setId(e.target.value);setSegmentSlug("");setGrade("")}}>{festivals.map(f=><option key={f.id} value={f.id}>{f.title}</option>)}</Select></label>
     {festival.segments.length ? <label>Segment<Select key={id} name="segment" value={segment?.slug} onChange={e=>{setSegmentSlug(e.target.value);setGrade("")}}>{festival.segments.map(s=><option key={s.slug} value={s.slug}>{s.title}</option>)}</Select></label>:<p>This festival has no segments.</p>}
-    <label>Participant name<input className={field} name="name" required minLength={2} maxLength={120}/></label>
-    <label>Institution<input className={field} name="institution" required minLength={2} maxLength={180}/></label>
+    <p className="text-sm">Fields marked <span className="font-bold text-red-600">*</span> are required.</p>
+    <label>Participant name <span className="text-red-600">*</span><input className={field} name="name" required minLength={2} maxLength={120}/></label>
+    <label>Institution <span className="text-red-600">*</span><input className={field} name="institution" required minLength={2} maxLength={180}/></label>
+    <label>Email <span className="text-red-600">*</span><input className={field} type="email" name="email" required maxLength={254}/></label>
     <label>Class / grade<Select name="grade" value={grade} onChange={e=>setGrade(e.target.value)} required><option value="">Select class</option>{registrationClasses.filter(c=>segment?.eligibleClasses.includes(c)).map(c=><option key={c} value={c}>{c==="University"?c:`Class ${c}`}</option>)}</Select></label>
     {!!segment?.categoryRules.length && <label>Category<Select key={segment.slug+grade} name="category" required defaultValue={categoriesForClass(segment,grade).length===1?categoriesForClass(segment,grade)[0]:""}><option value="">Select category</option>{categoriesForClass(segment,grade).map(c=><option key={c} value={c}>{c}</option>)}</Select></label>}
     {!segment?.categoryRules.length && <input type="hidden" name="category" value=""/>}
@@ -53,5 +55,14 @@ export function AttendanceForm({id,attendance,revision,remarks}:{id:string;atten
     <label>Attendance<Select name="attendance" defaultValue={attendance}>{["unmarked","present","absent"].map(v=><option key={v} value={v}>{v}</option>)}</Select></label>
     <label>Internal remarks<textarea className={field} name="remarks" defaultValue={remarks} maxLength={1000} rows={3}/></label>
     <button className={button} disabled={operation.busy}>Save attendance and remarks</button><p role="status">{operation.result.message}</p>
+  </form>;
+}
+
+export function CancelPlaceForm({id}:{id:string}){
+  const operation=useOperation(cancelPlace);
+  return <form onSubmit={operation.submit} className="mt-8 max-w-xl space-y-3 rounded-2xl border border-red-300 p-5">
+    <h2 className="font-bold">Cancel this registration</h2><p className="text-sm">For a team, this cancels the entire team and releases each member’s email for this segment. The records remain in the directory.</p>
+    <input type="hidden" name="id" value={id}/><label className="flex gap-2"><input type="checkbox" name="confirm" required/> I understand this cancels the place.</label>
+    <button disabled={operation.busy||operation.result.saved} className="rounded-lg border border-red-600 px-4 py-2 font-bold text-red-700">Cancel registration</button><p role="status">{operation.result.message}</p>
   </form>;
 }

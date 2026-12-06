@@ -394,6 +394,47 @@ recovery with two authorised adults before enforcing it in production.
 
 ## 9. Deployment sequence
 
+### Festival email verification and cards (migration 016)
+
+Apply `202612060016_registration_email_claims.sql` **after 015** in a staging
+project first. It keeps historical rows, marks them `legacy_review`, and adds
+an active email claim for each newly submitted individual, leader, and member.
+The claim is unique by festival + segment + normalized email. Category is not
+part of that key. Pending claims expire after 24 hours; new submissions release
+expired claims while retaining cancelled history. Admins can cancel a team or
+individual from Participants → Operations. Existing hard-delete remains a
+separate super-admin action. Rows with missing or duplicate legacy email need
+manual review; authorized editors can call the role-checked
+`registration_email_claim_conflicts()` function, and the Participants page
+shows a review count. Do not mark legacy addresses verified without proof.
+
+The public lookup uses Supabase Auth email OTP/magic links for **participant
+email verification**, separate from administrator role approval. Enable email
+sign-in and public Auth user creation for the participant flow; Auth users do
+not get admin access without an active administrator profile. Configure custom
+SMTP in **Authentication → Emails → SMTP Settings** with a sender address/name,
+the provider's SMTP host and port, username, and provider-issued SMTP password
+or app password. Keep that password in Supabase settings, never in the website
+repository or a `NEXT_PUBLIC_` variable. Test a real delivery and check the
+Supabase Auth logs. Set `NEXT_PUBLIC_SITE_URL` to the exact deployed
+origin. Add both local and production
+`/festival-registration/confirm` URLs to **Authentication → URL Configuration →
+Redirect URLs**. Update **both** **Authentication → Email Templates → Confirm
+sign up** and **Magic Link**. New email addresses receive Confirm sign up;
+existing Auth users receive Magic Link. In each template use
+`<a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=email">Verify my email</a>`
+so the one-time token reaches the server confirmation route. The route also
+accepts an Auth PKCE `code`. Configure Auth's email OTP expiration and rate limits
+for send, resend and verification attempts; test delivery from real inboxes.
+The app never treats a send request as proof of delivery or ownership.
+
+Run a staging acceptance check before publishing this migration: register an
+individual and team, verify each email separately, reject and expire test
+teams, try duplicate emails across online and paper entry, cancel and retry,
+and print both A4 cards. Use synthetic test contacts only. The prior app
+version is incompatible with the required-email database trigger, so deploy
+the matching app version in the same release window.
+
 1. Back up the target database and record the current migration version.
 2. Apply and test migrations in development, then staging.
 3. Run anonymous, contributor, editor, and super-admin authorization tests.

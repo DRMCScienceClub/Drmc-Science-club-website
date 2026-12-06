@@ -1,0 +1,11 @@
+@page {size:A4;margin:16mm}
+html.theme-dark .registration-card {background:#fff!important;color:#102035!important}
+html.theme-dark .registration-card * {color:#102035!important}
+@media print {
+  html,body {background:#fff!important;color:#102035!important}
+  .site-canvas>header,.site-canvas>footer,.site-canvas>.skip-link,.site-canvas>div:not(#main-content) {display:none!important}
+  .registration-card-page {padding:0!important;max-width:none!important}
+  .registration-card {border:1px solid #cbd5e1!important;box-shadow:none!important;color:#102035!important}
+  .registration-card header {break-inside:avoid}
+  .registration-card * {color:#102035!important}
+}

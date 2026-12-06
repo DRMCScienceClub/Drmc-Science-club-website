@@ -1,6 +1,7 @@
 "use client";
 
 import {useRef,useState} from "react";
+import Link from "next/link";
 import {Select} from "@/components/ui/select";
 import {registrationClasses,categoriesForClass,type CategoryRule} from "@/lib/segment-registration";
 import {registerParticipant} from "./registration-action";
@@ -11,9 +12,9 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
   const [ids,setIds]=useState(()=>Array.from({length:min},(_,i)=>i));
   const next=useRef(min),request=useRef(""),lock=useRef(false);
   const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
-  const [receipt,setReceipt]=useState<{id:string;summary:string;references:{name:string;number:string}[]}|null>(null);
+  const [receipt,setReceipt]=useState<{id:string;summary:string;references:{name:string;number:string}[];verificationMessage?:string}|null>(null);
   const [grades,setGrades]=useState<Record<number,string>>({});
-  if(receipt) return <section role="status" className="surface-card space-y-3 rounded-2xl border p-6"><h2 className="text-xl font-bold">Registration confirmed</h2><p>{festivalTitle} · {segmentTitle}</p><p>{receipt.summary}</p><p>Registration No.: <strong>{receipt.id}</strong></p>{receipt.references.length>1&&<ul className="space-y-1">{receipt.references.map(r=><li key={r.number}>{r.name}: <strong>{r.number}</strong></li>)}</ul>}</section>;
+  if(receipt) return <section role="status" className="surface-card space-y-3 rounded-2xl border p-6"><h2 className="text-xl font-bold">Registration received — verification pending</h2><p>{festivalTitle} · {segmentTitle}</p><p>{receipt.summary}</p><p>Registration No.: <strong>{receipt.id}</strong></p>{receipt.references.length>1&&<ul className="space-y-1">{receipt.references.map(r=><li key={r.number}>{r.name}: <strong>{r.number}</strong></li>)}</ul>}<p>{receipt.verificationMessage}</p><p>Each participant must verify their own email and accept their place within 24 hours.</p><Link href="/festival-registration" className="font-bold text-science-700 underline">Find my registration and verify email</Link></section>;
   return <form className="space-y-5" onSubmit={async e=>{
     e.preventDefault(); if(lock.current)return;
     const data=new FormData(e.currentTarget);
@@ -30,7 +31,7 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
       request.current ||= crypto.randomUUID();
       const teamName=String(data.get("team")??"");
       const result=await registerParticipant({festival,segment,request:request.current,team:teamName,members,confirmed:data.get("confirmed")==="on",website:String(data.get("website")??"")});
-      if(result.reference)setReceipt({id:result.reference,references:result.references??[],summary:team?teamName+" · "+members.map(m=>m.name).join(", "):members[0].name+" · "+members[0].institution});
+      if(result.reference)setReceipt({id:result.reference,references:result.references??[],verificationMessage:result.verificationMessage,summary:team?teamName+" · "+members.map(m=>m.name).join(", "):members[0].name+" · "+members[0].institution});
       else setMessage(result.message??"Please check your details.");
     }catch{setMessage("Unable to confirm registration. Please retry.");}
     finally{lock.current=false;setBusy(false);}
@@ -46,7 +47,7 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
         <label>Institution <span className="text-red-600">*</span><input name={"institution"+id} required minLength={2} maxLength={180} className={field}/></label>
         <label>Class / grade <span className="text-red-600">*</span><Select name={"grade"+id} value={grades[id]??""} onChange={e=>setGrades({...grades,[id]:e.target.value})} required><option value="" disabled>Select class</option>{registrationClasses.filter(c=>eligibleClasses.includes(c)).map(c=><option key={c} value={c}>{c==="University"?c:`Class ${c}`}</option>)}</Select></label>
         {categoryRules.length>0 && <label>Category <span className="text-red-600">*</span><Select name={"category"+id} key={`${id}-${grades[id]}`} required defaultValue={categoriesForClass({categoryRules},grades[id]??"").length===1?categoriesForClass({categoryRules},grades[id])[0]:""}><option value="" disabled>Select category</option>{categoriesForClass({categoryRules},grades[id]??"").map(c=><option key={c} value={c}>{c}</option>)}</Select></label>}
-        <label>Email (optional)<input type="email" name={"email"+id} maxLength={254} className={field}/></label>
+        <label>Email <span className="text-red-600">*</span><input type="email" name={"email"+id} required maxLength={254} className={field}/></label>
         </div>
         {index>0 && ids.length>min && <button type="button" className="justify-self-start font-bold underline" onClick={()=>setIds(ids.filter(x=>x!==id))}>Remove member</button>}
       </section>)}

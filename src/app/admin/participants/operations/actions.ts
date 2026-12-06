@@ -10,6 +10,7 @@ const paper=z.object({
   festival:z.uuid(),segment:z.string().min(1).max(200),name:z.string().trim().min(2).max(120),
   institution:z.string().trim().min(2).max(180),team:z.string().trim().max(100),
   grade:z.enum(registrationClasses),category:z.union([z.literal(""),z.enum(registrationCategories)]),
+  email:z.email().max(254).transform(value=>value.trim().toLowerCase()),
   sheet:z.string().trim().toUpperCase().regex(/^[A-F0-9]{8}$/),serial:z.coerce.number().int().min(1).max(1000500),
 });
 export async function transcribe(form:FormData) {
@@ -21,14 +22,16 @@ export async function transcribe(form:FormData) {
   const {data,error}=await client.rpc("transcribe_festival_registration_v2",{
     p_festival:v.festival,p_segment:v.segment,p_name:v.name,p_institution:v.institution,
     p_team:v.team,p_sheet:v.sheet,p_serial:v.serial,p_confirm:form.get("confirm")==="on",p_grade:v.grade,p_category:v.category,
+    p_email:v.email,
   });
   if(error?.message.includes("possible_duplicate")) return {duplicate:true,message:"A registration with this name and institution already exists in this segment. Check the directory before adding a different participant."};
   if(error?.message.includes("paper_row_used")) return {message:"This sheet and serial number have already been entered. Check the directory for the saved entry."};
   if(error?.message.includes("invalid_eligibility")) return {message:"This class and category are not eligible for the selected segment."};
+  if(error?.message.includes("email_already_registered")) return {message:"This email is already registered for the selected segment."};
   if(error) return {message:"Entry could not be saved. Check that the segment still exists and try again."};
   revalidatePath("/admin/participants");
   const {data:row}=await client.from("festival_registrations").select("registration_number").eq("id",data).single();
-  return {saved:true,message:"Registration saved. No.: "+(row?.registration_number??data)};
+  return {saved:true,message:"Registration saved, pending email verification. No.: "+(row?.registration_number??data)+". Ask the participant to visit Find my registration."};
 }
 
 export async function review(form:FormData) {
@@ -43,4 +46,15 @@ export async function review(form:FormData) {
   revalidatePath("/admin/participants/operations");
   revalidatePath("/admin/participants");
   return {saved:true,message:"Attendance and remarks saved."};
+}
+
+export async function cancelPlace(form:FormData){
+  await requireRole(["editor","super_admin"],"/admin/participants");
+  const id=z.uuid().safeParse(form.get("id"));
+  if(!id.success || form.get("confirm")!=="on") return {message:"Confirm cancellation first."};
+  const client=await createSupabaseServerClient();
+  const {data,error}=await client.rpc("cancel_festival_place",{p_id:id.data});
+  if(error||!data) return {message:"This place could not be cancelled. Reload the participant list."};
+  revalidatePath("/admin/participants");revalidatePath("/admin/participants/operations");
+  return {saved:true,message:"Registration cancelled. The email may register again for this segment."};
 }

@@ -5,7 +5,7 @@ import {requireRole} from "@/lib/auth";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {AdminShell} from "../../_components/admin-shell";
 import {loadFestivals} from "../../registration-sheets/source";
-import {AttendanceForm,PaperForm} from "./forms";
+import {AttendanceForm,CancelPlaceForm,PaperForm} from "./forms";
 
 export default async function Operations({searchParams}:{searchParams:Promise<{id?:string}>}) {
   const identity=await requireRole(["editor","super_admin"],"/admin/participants/operations");
@@ -23,7 +23,7 @@ export default async function Operations({searchParams}:{searchParams:Promise<{i
     const festival=festivals.find(f=>f.id===r.festival_id);
     content=<><p>{r.participant_name} · {festival?.title} · {festival?.segments.find(s=>s.slug===r.segment_slug)?.title??r.segment_slug}</p>
       <p>Registration No.: {r.registration_number} · Class: {r.grade??"Not recorded"}{r.category&&` · ${r.category}`}{r.sheet_reference && ` · Sheet ${r.sheet_reference}, SL ${r.sheet_serial}`}</p>
-      {r.status==="registered"?<AttendanceForm key={id} id={id} attendance={r.attendance} remarks={r.internal_remarks} revision={r.revision}/>:<p>This registration is cancelled.</p>}</>;
+      {r.status==="registered"?<><AttendanceForm key={id} id={id} attendance={r.attendance} remarks={r.internal_remarks} revision={r.revision}/><CancelPlaceForm id={id}/></>:<p>This registration is cancelled.</p>}</>;
   }else content=<PaperForm festivals={festivals}/>;
   return <AdminShell identity={identity} active="participants"><section className="space-y-5">
     <Link href="/admin/participants" className="underline">Back to participants</Link>

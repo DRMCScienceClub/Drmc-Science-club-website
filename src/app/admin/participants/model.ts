@@ -1,6 +1,7 @@
 export type Participant = {
   groupId?:string|null;
   number:string;grade:string|null;usesCategories:boolean;
+  verification?:string;
   attendance?:string;
   id:string; festival:string; event:string; category:string; name:string; institution:string;
   team:string; status:string; person:string|null; created:string;

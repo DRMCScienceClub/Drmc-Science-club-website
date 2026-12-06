@@ -680,6 +680,9 @@ function FestivalHero({ festival }: { festival: Festival }) {
               <ButtonLink href="#segments" variant="secondary">
                 Explore segments
               </ButtonLink>
+              <ButtonLink href="/festival-registration" variant="light">
+                Find my registration
+              </ButtonLink>
               {festival.schedule.length > 0 ? (
                 <ButtonLink href="#schedule" variant="light" icon="calendar">
                   View schedule
