@@ -1,7 +1,11 @@
-import type {FestivalRegistration} from "@/types/content";
+import type {FestivalRegistration,FestivalStatus} from "@/types/content";
+import {parseDhakaDateTime} from "@/lib/dhaka-time";
 
 export const registrationClasses=[...Array.from({length:12},(_,i)=>String(i+1)),"University"] as const;
 export const registrationCategories=["Primary","Junior","Secondary","Senior"] as const;
+export function festivalPhaseForSave(value:unknown):FestivalStatus {
+  return value==="ongoing"||value==="completed"?value:"upcoming";
+}
 export type CategoryRule={name:typeof registrationCategories[number];classes:string[]};
 type Settings = {registrationMode?:unknown; minMembers?:unknown; maxMembers?:unknown; sameInstitution?:unknown; eligibleClasses?:unknown; categoryRules?:unknown; allowMixedClasses?:unknown};
 export function eligibilityRules(s:Settings) {
@@ -30,19 +34,15 @@ export function registrationRules(s:Settings) {
     return {team:true,min,max,sameInstitution:s.sameInstitution===true,...eligibility};
   return null;
 }
-export function registrationState(f:FestivalRegistration,s:Settings) {
-  const now=Date.now();
-  if(f.status!=="open" || s.registrationMode==="closed" ||
-    (f.opensAt && !(Date.parse(f.opensAt)<=now)) || (f.closesAt && !(now<Date.parse(f.closesAt)))) return "unavailable";
-  if(f.href) return "external";
-  return registrationRules(s) ? "ready" : "incomplete";
-}
 export function segmentDestinationState(f:FestivalRegistration,s:Settings,festivalStatus:string,publicationStatus?:string,now=Date.now()) {
-  const closes=f.closesAt?Date.parse(f.closesAt):NaN;
-  if(festivalStatus==="completed" || publicationStatus==="archived" || f.status==="closed" || s.registrationMode==="closed" ||
-    (Number.isFinite(closes)&&now>=closes)) return "results";
-  const opens=f.opensAt?Date.parse(f.opensAt):NaN;
-  if(f.status==="opening-soon" || (Number.isFinite(opens)&&now<opens))return "not-open";
+  const closes=f.closesAt?parseDhakaDateTime(f.closesAt):undefined;
+  const opens=f.opensAt?parseDhakaDateTime(f.opensAt):undefined;
+  if(festivalStatus==="completed" || publicationStatus==="archived" || f.status==="closed" || s.registrationMode==="closed")return "results";
+  if((f.opensAt && opens===undefined)||(f.closesAt && closes===undefined))return "unavailable";
+  if(opens!==undefined && closes!==undefined && closes<=opens)return "unavailable";
+  if(opens!==undefined&&now<opens)return "not-open";
+  if(closes!==undefined&&now>=closes)return "results";
+  if(f.status==="opening-soon")return "not-open";
   if(f.status!=="open")return "unavailable";
   if(f.href)return "external";
   return registrationRules(s)?"register":"incomplete";

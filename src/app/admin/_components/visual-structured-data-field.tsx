@@ -210,7 +210,7 @@ function ValueEditor({ value, path, label, resource, update, media }: {
       <div className="rounded-xl border border-slate-200 bg-white p-4">
         <h4 className="text-sm font-extrabold text-navy-950">{label}</h4>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {Object.entries(value).filter(([childKey]) => !(resource === "festivals" && normalizedPath([...path, childKey]).endsWith("registration.status"))).map(([childKey, child]) => (
+          {Object.entries(value).filter(([childKey]) => !(resource === "festivals" && (["registration.status","registration.opensAt","registration.closesAt","status"].includes(normalizedPath([...path, childKey]))))).map(([childKey, child]) => (
             <div key={childKey} className={Array.isArray(child) || isObject(child) || String(child).length > 80 ? "sm:col-span-2" : undefined}>
               <ValueEditor value={child} path={[...path, childKey]} label={humanize(childKey)} resource={resource} update={update} media={media} />
             </div>

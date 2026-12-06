@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { publicationStatuses, slugify, type CmsResource } from "@/lib/cms/resources";
+import {parseDhakaDateTime} from "@/lib/dhaka-time";
 
 const optionalUrl = z
   .string()
@@ -13,7 +14,7 @@ const optionalUrl = z
 const optionalDate = z
   .string()
   .trim()
-  .refine((value) => !value || !Number.isNaN(Date.parse(value)), "Enter a valid date and time.");
+  .refine((value) => !value || parseDhakaDateTime(value)!==undefined, "Enter a valid date and time in Asia/Dhaka.");
 
 const jsonText = z.string().trim().max(500_000).refine((value) => {
   if (!value) return true;

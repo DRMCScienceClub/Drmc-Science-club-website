@@ -252,8 +252,9 @@ export async function getFestival(slug: string): Promise<Festival | undefined> {
     return fallbackFestivals.find((record) => record.slug === slug);
   }
   const rows = await readPublishedRows("festivals", { slug: `eq.${slug}`, status:"in.(published,archived)", limit: "1" });
-  const row=rows?.at(0);
-  if(!row)return fallbackFestivals.find(record=>record.slug===slug);
+  if(rows===undefined) throw new Error("Festival data is temporarily unavailable.");
+  const row=rows.at(0);
+  if(!row)return undefined;
   const festival=festivalFromRow(row);
   if(row.data?.resultsManaged){
     const search=new URLSearchParams({select:"segment_slug,position,recipient,institution,category,grade,result_type,is_tie,status",festival_id:`eq.${row.id}`,status:"eq.published",order:"sort_order.asc"});

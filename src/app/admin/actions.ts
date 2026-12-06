@@ -11,7 +11,8 @@ import { orderExecutivePanelItems, type ExecutivePanelOrderItem } from "@/lib/cm
 import { parseJsonField, validateCmsForm, type CmsFormResult } from "@/lib/cms/validation";
 import { safeOriginalName, validateMediaBytes } from "@/lib/media/validation";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
-import { registrationRules } from "@/lib/segment-registration";
+import { festivalPhaseForSave,registrationRules } from "@/lib/segment-registration";
+import {dhakaIsoOrNull,dhakaLocalInput} from "@/lib/dhaka-time";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
 
@@ -70,9 +71,7 @@ function numberOrNull(value: unknown) {
 }
 
 function isoOrNull(value: unknown) {
-  if (typeof value !== "string" || !value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  return dhakaIsoOrNull(value);
 }
 
 function imageValue(current: unknown, url: unknown, title: string) {
@@ -121,18 +120,20 @@ function publicDataFor(
         theme: data.theme ?? "Science, discovery, and innovation",
         summary,
         description: Array.isArray(data.description) ? data.description : [summary],
-        startDate: startsAt?.slice(0, 10) ?? data.startDate ?? `${year}-01-01`,
-        endDate: endsAt?.slice(0, 10) ?? startsAt?.slice(0, 10) ?? data.endDate ?? `${year}-01-01`,
+        startDate: startsAt ? dhakaLocalInput(startsAt).slice(0, 10) : data.startDate ?? `${year}-01-01`,
+        endDate: endsAt ? dhakaLocalInput(endsAt).slice(0, 10) : startsAt ? dhakaLocalInput(startsAt).slice(0, 10) : data.endDate ?? `${year}-01-01`,
         dateLabel: data.dateLabel ?? String(year),
         venue: String(values.venue ?? ""),
         venueAddress: data.venueAddress ?? String(values.venue ?? ""),
-        status: data.status ?? "completed",
+        status: festivalPhaseForSave(values.festival_phase ?? data.status),
         recordStatus: data.recordStatus ?? "prototype",
         featured: Boolean(values.is_featured),
         coverImage: imageValue(data.coverImage, coverUrl, title),
         registration: {
           ...(data.registration && typeof data.registration === "object" ? data.registration as object : {}),
           status: String(values.registration_status ?? "not-required"),
+          opensAt: isoOrNull(values.registration_opens_at) ?? undefined,
+          closesAt: isoOrNull(values.registration_closes_at) ?? undefined,
           label: (data.registration as Record<string, unknown> | undefined)?.label ?? "Registration",
           note: (data.registration as Record<string, unknown> | undefined)?.note ?? "Check the official club channels for updates.",
         },
@@ -458,6 +459,14 @@ export async function saveCmsRecordAction(
   }
 
   const values = validation.data;
+  if(resource.key==="festivals") {
+    const opens=isoOrNull(values.registration_opens_at);
+    const closes=isoOrNull(values.registration_closes_at);
+    if(opens && closes && closes<=opens) {
+      const message="Registration must close after it opens (Asia/Dhaka time).";
+      return {ok:false,message,fieldErrors:{registration_closes_at:[message]}};
+    }
+  }
   if (resource.key === "festivals" && values.segments_json) {
     const parsed = z.array(z.looseObject({
       title: z.string().trim().min(1),

@@ -21,7 +21,7 @@ function segmentCta(festival:Festival,segment:FestivalSegment) {
   const base=`/festivals/${encodeURIComponent(festival.slug)}`;
   const state=segmentDestinationState(festival.registration,segment,festival.status,festival.publicationStatus);
   if(state==="results") return {href:`${base}/results/${encodeURIComponent(segment.slug)}`,label:"Results"};
-  return {href:`${base}/register/${encodeURIComponent(segment.slug)}`,label:state==="register"||state==="external"?"Register":"View registration status"};
+  return {href:`${base}/register/${encodeURIComponent(segment.slug)}`,label:state==="register"||state==="external"?"Register":state==="not-open"?"Registration opens soon":"View registration status"};
 }
 
 type FestivalPageProps = {

@@ -86,8 +86,11 @@ export const cmsResources: readonly CmsResource[] = [
       ...commonFields,
       { name: "edition", label: "Edition", type: "text", required: true },
       { name: "festival_year", label: "Year", type: "number", required: true },
-      { name: "starts_at", label: "Starts", type: "datetime-local" },
-      { name: "ends_at", label: "Ends", type: "datetime-local" },
+      { name: "festival_phase", label: "Festival phase", type: "select", required: true, options: [
+        {label:"Upcoming",value:"upcoming"},{label:"Ongoing",value:"ongoing"},{label:"Completed",value:"completed"},
+      ], help:"Choose Completed only when the festival is finished. An upcoming festival may still have open registration." },
+      { name: "starts_at", label: "Starts", type: "datetime-local", help:"Date and time in Asia/Dhaka." },
+      { name: "ends_at", label: "Ends", type: "datetime-local", help:"Date and time in Asia/Dhaka." },
       { name: "venue", label: "Venue", type: "text" },
       {
         name: "registration_status",
@@ -101,6 +104,8 @@ export const cmsResources: readonly CmsResource[] = [
           { label: "Not required", value: "not-required" },
         ],
       },
+      { name: "registration_opens_at", label: "Registration opens", type: "datetime-local", help:"Optional. Date and time in Asia/Dhaka." },
+      { name: "registration_closes_at", label: "Registration closes", type: "datetime-local", help:"Optional. Date and time in Asia/Dhaka." },
       { name: "brochure_url", label: "Festival brochure", type: "url", help: "Choose a published PDF from the Media Library or enter an approved URL." },
       { name: "rulebook_url", label: "Festival rulebook", type: "url", help: "Choose a published PDF from the Media Library or enter an approved URL." },
       {

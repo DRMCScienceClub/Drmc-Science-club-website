@@ -445,6 +445,21 @@ featured. The homepage already queries published festivals newest first, so
 this matches its existing selection order. Festival content and publication
 states are not removed.
 
+### Festival registration status and Dhaka times (migration 018)
+
+Apply `202612060018_dhaka_registration_times.sql` after 017. It updates the
+existing registration RPC to interpret stored date/time values without an
+offset in `Asia/Dhaka`; timestamps with `Z` or an explicit offset keep their
+instant. The CMS now saves new festival and registration times as UTC instants
+based on the Dhaka clock. No registration rows or festival dates are rewritten.
+
+New festivals start in the **Upcoming** phase, which may still accept open
+registration. For a festival created before this fix, check **Admin → Festivals
+→ Edit → Festival phase**. If its page incorrectly says Completed, change that
+phase to Upcoming or Ongoing and save. Leave genuinely completed festivals as
+Completed. Opening registration never deletes published results; the segment
+cards return to Register when the festival is active and the window is open.
+
 1. Back up the target database and record the current migration version.
 2. Apply and test migrations in development, then staging.
 3. Run anonymous, contributor, editor, and super-admin authorization tests.

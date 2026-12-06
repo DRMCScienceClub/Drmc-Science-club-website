@@ -18,6 +18,7 @@ import { Icon } from "@/components/ui/icon";
 import type { AdminRole } from "@/lib/auth";
 import type { CmsRecord, PublishedMediaChoice } from "@/lib/cms/admin-repository";
 import { slugify, type CmsField, type CmsResource } from "@/lib/cms/resources";
+import {dhakaLocalInput} from "@/lib/dhaka-time";
 
 const initialState: CmsFormResult = { ok: false, message: "" };
 
@@ -28,12 +29,20 @@ function nestedData(record: CmsRecord | null, key: string) {
 
 function valueFor(field: CmsField, record: CmsRecord | null) {
   if (!record) {
+    if (field.name === "festival_phase") return "upcoming";
     if (field.type === "json") return field.name.endsWith("_json") && field.name !== "data_json" ? "[]" : "{}";
     if (field.type === "datetime-local" && field.name === "starts_at") return "";
     return "";
   }
 
   if (field.name === "data_json") return JSON.stringify(record.data ?? {}, null, 2);
+  if (field.name === "festival_phase") return String(nestedData(record,"status")??"upcoming");
+  if (field.name === "registration_opens_at" || field.name === "registration_closes_at") {
+    const registration=nestedData(record,"registration");
+    const key=field.name === "registration_opens_at" ? "opensAt" : "closesAt";
+    const stored=registration && typeof registration === "object" ? (registration as Record<string,unknown>)[key] : undefined;
+    return typeof stored === "string" ? dhakaLocalInput(stored) : "";
+  }
   const linkPaths: Record<string, string> = {
     brochure_url: "brochure",
     rulebook_url: "rulebook",
@@ -60,7 +69,7 @@ function valueFor(field: CmsField, record: CmsRecord | null) {
   if (nestedKey[field.name]) return JSON.stringify(nestedData(record, nestedKey[field.name]) ?? [], null, 2);
   if (field.name === "recipients" && Array.isArray(record.recipients)) return record.recipients.join(", ");
   const value = record[field.name];
-  if (field.type === "datetime-local" && typeof value === "string") return value.slice(0, 16);
+  if (field.type === "datetime-local" && typeof value === "string") return dhakaLocalInput(value);
   return typeof value === "string" || typeof value === "number" ? String(value) : "";
 }
 

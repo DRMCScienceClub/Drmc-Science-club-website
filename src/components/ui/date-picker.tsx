@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import {dhakaLocalInput} from "@/lib/dhaka-time";
 
 type Props = {
   id?: string; name?: string; value?: string; defaultValue?: string;
@@ -20,7 +21,7 @@ export function DatePicker({ id, name, value, defaultValue = "", required, disab
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const heading = useId();
-  const [month, setMonth] = useState(() => new Date(`${(current || isoDate(new Date())).slice(0, 10)}T12:00:00`));
+  const [month, setMonth] = useState(() => new Date(`${(current || dhakaLocalInput(new Date().toISOString())).slice(0, 10)}T12:00:00`));
   const [open, setOpen] = useState(false);
   const withTime = type === "datetime-local";
   function update(next: string) { setLocal(next); onValueChange?.(next); }
@@ -42,7 +43,7 @@ export function DatePicker({ id, name, value, defaultValue = "", required, disab
   const first = new Date(month.getFullYear(), month.getMonth(), 1);
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const selected = current.slice(0, 10);
-  const today = isoDate(new Date());
+  const today = dhakaLocalInput(new Date().toISOString()).slice(0,10);
   function selectDate(date: string) { update(withTime ? `${date}T${current.split("T")[1] || "00:00"}` : date); if (!withTime) close(); }
   return <div className={cn("relative", className?.includes("mt-") && "mt-2")}>
     <input ref={input} id={id} name={name} value={current} disabled={disabled} required={required} type="text" inputMode="text" autoComplete="off"
