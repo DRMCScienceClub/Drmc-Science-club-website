@@ -75,7 +75,7 @@ export default async function AboutPage() {
         </Container>
       </section>
 
-      <section aria-label="Club history" className="science-grid-dark overflow-hidden bg-navy-950 py-16 text-white sm:py-20 lg:py-24">
+      <section aria-label="Club history" className="science-grid-dark overflow-hidden bg-navy-950 pt-16 pb-10 text-white sm:pt-20 sm:pb-12 lg:pt-24 lg:pb-14">
         <Container className="grid gap-12 lg:grid-cols-[1.04fr_.96fr] lg:items-center lg:gap-16">
           <div>
             <SectionHeading
@@ -122,7 +122,7 @@ export default async function AboutPage() {
         </Container>
       </section>
 
-      <section aria-label="Club values" className="science-grid border-b border-slate-200 bg-slate-50 py-16 sm:py-20 lg:py-24">
+      <section aria-label="Club values" className="science-grid border-b border-slate-200 bg-slate-50 pt-10 pb-16 sm:pt-12 sm:pb-20 lg:pt-14 lg:pb-24">
         <Container>
           <SectionHeading
             eyebrow="Club pillars"
