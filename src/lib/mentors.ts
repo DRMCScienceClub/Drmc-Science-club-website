@@ -5,7 +5,7 @@ export const mentorPositionLabels: Record<MentorPosition, string> = {
   chief_moderator: "Chief Club Moderator",
   moderator: "Club Moderator",
 };
-export const MENTOR_QUOTE_LIMIT = 280;
+export const MENTOR_QUOTE_LIMIT = 10_000;
 
 export type Mentor = {
   position: MentorPosition;

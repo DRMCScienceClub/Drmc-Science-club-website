@@ -480,6 +480,11 @@ Publish complete entries, then enable the section to make it appear on the
 homepage. No extra environment variables are required beyond the existing
 Supabase and media-library configuration.
 
+Migration `202612070021_mentor_long_quotes.sql` follows 020. Apply it in local
+or staging before saving long mentor messages. It raises the quote limit from
+280 to 10,000 characters without changing existing entries. The homepage card
+shows a five-line excerpt; its detail page displays the full message.
+
 1. Back up the target database and record the current migration version.
 2. Apply and test migrations in development, then staging.
 3. Run anonymous, contributor, editor, and super-admin authorization tests.

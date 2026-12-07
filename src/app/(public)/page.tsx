@@ -115,14 +115,14 @@ export default async function HomePage() {
       </section>
 
       {mentors.length > 0 && (
-        <section aria-labelledby="homepage-mentors-heading" className="site-surface border-b border-paper-200 py-12 sm:py-16">
+        <section id="homepage-mentors" aria-labelledby="homepage-mentors-heading" className="site-surface border-b border-paper-200 py-12 sm:py-16">
           <Container>
             <div className="max-w-2xl">
               <span className="eyebrow">OUR MENTORS</span>
               <h2 id="homepage-mentors-heading" className="mt-3 text-balance font-display text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">Guidance that inspires discovery</h2>
             </div>
             <div className={`mt-8 grid gap-5 md:grid-cols-2 ${mentors.length === 1 ? "lg:max-w-md lg:grid-cols-1" : mentors.length === 2 ? "lg:max-w-4xl lg:grid-cols-2" : "lg:grid-cols-3"}`}>
-              {mentors.map((mentor) => <MentorCard key={mentor.position} mentor={mentor} />)}
+              {mentors.map((mentor) => <MentorCard key={mentor.position} mentor={mentor} href={`/mentors/${mentor.position}`} />)}
             </div>
           </Container>
         </section>

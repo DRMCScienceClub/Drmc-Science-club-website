@@ -15,7 +15,8 @@ test("incomplete mentor entries can remain drafts, but cannot publish", () => {
 });
 
 test("quote length, portrait position, and display order are bounded", () => {
-  assert.equal(mentorSchema.safeParse({ ...entry, quote: "x".repeat(281) }).success, false);
+  assert.equal(mentorSchema.safeParse({ ...entry, quote: "x".repeat(281) }).success, true);
+  assert.equal(mentorSchema.safeParse({ ...entry, quote: "x".repeat(10_001) }).success, false);
   assert.equal(mentorSchema.safeParse({ ...entry, portrait_y: 101 }).success, false);
   assert.equal(mentorSchema.safeParse({ ...entry, display_order: 4 }).success, false);
 });
