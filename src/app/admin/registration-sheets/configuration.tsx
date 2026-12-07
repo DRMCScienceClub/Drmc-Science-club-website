@@ -14,7 +14,7 @@ export function Configuration({festivals}: {festivals: FestivalChoice[]}) {
     <label>Category<input key={festival.id+event.slug} name="category" defaultValue={event.category.slice(0,80)} maxLength={80} className={input}/></label>
     <label>Date / session<input key={festival.id} name="session" defaultValue={festival.session.slice(0,80)} maxLength={80} className={input}/></label>
     <label>Venue<input key={festival.id} name="venue" defaultValue={festival.venue.slice(0,100)} maxLength={100} className={input}/></label>
-    {([["pages","Pages",1,20],["rows","Rows per page",24,24],["start","Starting serial",1,999999]] as const).map(([name,label,value,max]) => <label key={name}>{label}<input className={input} name={name} type="number" required min={1} max={max} defaultValue={value}/></label>)}
+    {([["pages","Pages",1,20],["rows","Rows per page",36,36],["start","Starting serial",1,999999]] as const).map(([name,label,value,max]) => <label key={name}>{label}<input className={input} name={name} type="number" required min={1} max={max} defaultValue={value}/></label>)}
     <button className="rounded-lg bg-navy-950 px-4 py-3 font-bold text-white">Preview sheets</button></> : <p>Add a segment to this festival to print its sheets.</p>}
   </form>;
 }

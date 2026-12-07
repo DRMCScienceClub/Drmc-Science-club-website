@@ -1,5 +1,7 @@
 # Participant printing checkpoint
 
+Blank-sheet spacing follow-up: the A4 preview had a fixed 24-row maximum and left a large unused area above its footer. The blank-sheet form and server validation now default to and allow up to 36 rows per page; filled participant-list pagination is unchanged. The 36-row boundary check, five participant tests, lint, typecheck and production build passed. Headless Firefox could not render the synthetic print fixture in this workspace because its Snap runtime could not create the required mount namespace, so a final browser print preview at A4/100% remains the visual acceptance check. No database migration is needed.
+
 Homepage festival follow-up: the section heading and introduction were hard-coded independently of the selected card. All featured-section content now uses the selected public festival. Among featured published rows the newest publication wins, with ascending slug as a tie-breaker. If none are marked featured, the first published row in the same order is used. Festival saves, publication changes and deletions use the existing content:festivals tag expiry and homepage path revalidation. Local synthetic homepage renders verified switching between two records, absent metadata and an empty list; lint, typecheck and production build passed. No database migration required.
 
 1. Blank branded sheets — implemented; authenticated deployment smoke test pending.

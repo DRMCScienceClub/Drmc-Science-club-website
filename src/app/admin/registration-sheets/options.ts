@@ -8,7 +8,7 @@ export const sheetOptions = z.object({
   session: z.string().trim().max(80),
   venue: z.string().trim().max(100),
   pages: z.coerce.number().int().min(1).max(20),
-  rows: z.coerce.number().int().min(1).max(24),
+  rows: z.coerce.number().int().min(1).max(36),
   start: z.coerce.number().int().min(1).max(999999),
 });
 
