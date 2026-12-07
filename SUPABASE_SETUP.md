@@ -460,6 +460,26 @@ phase to Upcoming or Ongoing and save. Leave genuinely completed festivals as
 Completed. Opening registration never deletes published results; the segment
 cards return to Register when the festival is active and the window is open.
 
+### Homepage mentors (migration 020)
+
+Apply `supabase/migrations/202612070020_homepage_mentors.sql` **after migration
+019** in a disposable local or staging database before opening
+`/admin/settings/mentors`. Do not run it against production as part of a local
+feature test. It creates three empty draft positions and keeps the homepage
+section disabled by default; it does not add real names, quotes, or photos.
+
+Editors and super admins can manage **Admin → Homepage Mentors**. Uploads first
+enter the existing private `cms-staging` bucket; publishing an entry validates
+and copies its image into `cms-public`. Anonymous visitors can select only
+published mentor rows, and can read only the section's enabled flag from
+`site_settings`. Table GRANTs permit the operation; RLS policies enforce the
+publication and administrator-role checks. Older portrait objects are retained
+when replaced or removed, because other content may still reference them.
+
+Publish complete entries, then enable the section to make it appear on the
+homepage. No extra environment variables are required beyond the existing
+Supabase and media-library configuration.
+
 1. Back up the target database and record the current migration version.
 2. Apply and test migrations in development, then staging.
 3. Run anonymous, contributor, editor, and super-admin authorization tests.

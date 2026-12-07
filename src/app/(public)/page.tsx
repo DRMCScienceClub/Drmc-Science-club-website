@@ -7,6 +7,7 @@ import { ActivityCard } from "@/components/features/activity-card";
 import { ExecutiveCard } from "@/components/features/executive-card";
 import { FestivalCard } from "@/components/features/festival-card";
 import { JoinCta } from "@/components/features/join-cta";
+import { MentorCard } from "@/components/features/mentor-card";
 import { SocialStrip } from "@/components/features/social-strip";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -30,6 +31,7 @@ import {
   getMagazines,
 } from "@/lib/content";
 import type { Festival } from "@/types/content";
+import { getPublishedHomepageMentors } from "@/lib/content/mentors";
 
 export const metadata: Metadata = {
   title: { absolute: "DRMC Science Club | Curiosity into Discovery" },
@@ -39,13 +41,14 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [allFestivals, allActivities, allAchievements, magazines, panels] =
+  const [allFestivals, allActivities, allAchievements, magazines, panels, mentors] =
     await Promise.all([
       getFestivals(),
       getActivities(),
       getAchievements(),
       getMagazines(),
       getExecutivePanels(),
+      getPublishedHomepageMentors(),
     ]);
   const festival = getFeaturedFestivalRecord(allFestivals);
   const activities = allActivities.toSorted((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
@@ -110,6 +113,20 @@ export default async function HomePage() {
           </Container>
         </div>
       </section>
+
+      {mentors.length > 0 && (
+        <section aria-labelledby="homepage-mentors-heading" className="site-surface border-b border-paper-200 py-12 sm:py-16">
+          <Container>
+            <div className="max-w-2xl">
+              <span className="eyebrow">OUR MENTORS</span>
+              <h2 id="homepage-mentors-heading" className="mt-3 text-balance font-display text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">Guidance that inspires discovery</h2>
+            </div>
+            <div className={`mt-8 grid gap-5 md:grid-cols-2 ${mentors.length === 1 ? "lg:max-w-md lg:grid-cols-1" : mentors.length === 2 ? "lg:max-w-4xl lg:grid-cols-2" : "lg:grid-cols-3"}`}>
+              {mentors.map((mentor) => <MentorCard key={mentor.position} mentor={mentor} />)}
+            </div>
+          </Container>
+        </section>
+      )}
 
       <section className="bg-paper-50 py-12 sm:py-24">
         <Container>

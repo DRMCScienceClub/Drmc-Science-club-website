@@ -20,6 +20,7 @@ const adminNav: ReadonlyArray<{
   { label: "Achievements", href: "/admin/achievements", key: "achievements", icon: "trophy" },
   { label: "Magazines", href: "/admin/magazines", key: "magazines", icon: "book" },
   { label: "Executives", href: "/admin/executives", key: "executives", icon: "users" },
+  { label: "Homepage Mentors", href: "/admin/settings/mentors", key: "mentors", icon: "users", minimumRole: "editor" },
   { label: "Notifications", href: "/admin/notifications", key: "notifications", icon: "calendar" },
   { label: "Media library", href: "/admin/media", key: "media", icon: "download" },
   { label: "Submissions", href: "/admin/submissions", key: "submissions", icon: "mail", minimumRole: "editor" },
