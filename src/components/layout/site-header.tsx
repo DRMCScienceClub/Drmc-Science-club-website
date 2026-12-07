@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { primaryNavigation } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { publicContainerClassName } from "@/components/ui/container";
 
 const standardNavigation = primaryNavigation.filter((item) => !item.highlighted);
 const highlightedNavigation = primaryNavigation.find((item) => item.highlighted);
@@ -22,7 +23,7 @@ export function SiteHeader() {
 
   return (
     <header className="site-header-enter sticky top-0 z-50 border-b border-paper-200/90 bg-paper-50/95 backdrop-blur-xl">
-      <div className="mx-auto flex min-h-[76px] w-full max-w-[1320px] items-center justify-between gap-5 px-5 sm:px-7 lg:px-10">
+      <div className={cn(publicContainerClassName, "flex min-h-[76px] items-center justify-between gap-5")}>
         <Logo />
 
         <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 xl:flex">
@@ -63,7 +64,7 @@ export function SiteHeader() {
       </div>
 
       <div id="mobile-navigation" hidden={!open} className="mobile-menu-enter max-sm:max-h-[calc(100dvh-4.75rem)] max-sm:overflow-y-auto max-sm:overscroll-contain border-t border-paper-200 bg-paper-50 xl:hidden">
-        <nav aria-label="Mobile navigation" className="mx-auto grid max-w-[1240px] gap-1 px-5 py-3 sm:px-7 sm:py-5 lg:px-10">
+        <nav aria-label="Mobile navigation" className={cn(publicContainerClassName, "grid gap-1 py-3 sm:py-5")}>
           {standardNavigation.map((item) => (
             <Link
               key={item.href}

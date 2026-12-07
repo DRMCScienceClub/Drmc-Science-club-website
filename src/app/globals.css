@@ -706,6 +706,10 @@ html.theme-dark .accent-text { background-image: linear-gradient(100deg, #70decf
   content: "";
 }
 
+.rich-text {
+  max-width: 72ch;
+}
+
 .rich-text h2 {
   margin-top: 2.25rem;
   color: #061425;

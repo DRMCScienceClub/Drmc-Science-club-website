@@ -72,7 +72,7 @@ export default async function ActivitiesPage() {
           </div>
 
           {upcoming.length > 0 ? (
-            <div className="mt-10 grid gap-6 lg:grid-cols-2">
+            <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {upcoming.map((activity) => (
                 <ActivityCard key={activity.slug} activity={activity} />
               ))}

@@ -17,7 +17,7 @@ export default function AchievementsLoading() {
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2, 3, 4, 5].map((item) => (
               <div key={item} className="overflow-hidden rounded-3xl border border-slate-200">
-                <div className="aspect-[4/5] animate-pulse bg-slate-200" />
+                <div className="h-56 animate-pulse bg-slate-200 sm:h-60 lg:h-64" />
                 <div className="space-y-4 p-6">
                   <div className="h-4 w-28 animate-pulse rounded bg-slate-200" />
                   <div className="h-7 w-4/5 animate-pulse rounded bg-slate-200" />

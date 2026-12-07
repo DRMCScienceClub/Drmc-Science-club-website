@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils";
 
+export const publicContainerClassName = "mx-auto w-full max-w-[1520px] px-5 sm:px-7 lg:px-10 2xl:px-12";
+
 export function Container({
   children,
   className,
@@ -9,5 +11,5 @@ export function Container({
   className?: string;
   as?: "div" | "section" | "nav";
 }) {
-  return <Element className={cn("mx-auto w-full max-w-[1240px] px-5 sm:px-7 lg:px-10", className)}>{children}</Element>;
+  return <Element className={cn(publicContainerClassName, className)}>{children}</Element>;
 }

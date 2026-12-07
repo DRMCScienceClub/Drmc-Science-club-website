@@ -10,6 +10,8 @@ function recipientLabel(recipients: string[]) {
 
 export function AchievementCard({ achievement }: { achievement: Achievement & { slug?: string } }) {
   const recipients = recipientLabel(achievement.recipients);
+  const isPoster = /poster|artwork|certificate/i.test(achievement.image.alt);
+  const hasMetadata = Boolean(achievement.organizer || achievement.location);
 
   return (
     <article
@@ -17,13 +19,13 @@ export function AchievementCard({ achievement }: { achievement: Achievement & { 
       data-reveal="up"
       className="surface-card group flex h-full scroll-mt-28 flex-col overflow-hidden rounded-3xl border border-surface-border shadow-card"
     >
-      <div className="relative aspect-[4/5] overflow-hidden bg-navy-950">
+      <div className={`relative h-56 overflow-hidden sm:h-60 lg:h-64 ${isPoster ? "bg-slate-100" : "bg-navy-900"}`}>
         <Image
           src={achievement.image.src}
           alt={achievement.image.alt}
           fill
-          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className="object-contain transition-transform duration-500 group-hover:scale-[1.015]"
+          sizes="(min-width: 1536px) 460px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          className={isPoster ? "object-contain p-3 transition-transform duration-500 group-hover:scale-[1.015]" : "object-cover transition-transform duration-500 group-hover:scale-[1.015]"}
         />
         <div className="absolute left-4 top-4">
           <StatusBadge tone={achievement.year ? "blue" : "slate"}>
@@ -36,7 +38,7 @@ export function AchievementCard({ achievement }: { achievement: Achievement & { 
         <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-teal-700">
           {achievement.award}
         </p>
-        <h2 className="mt-3 text-balance font-display text-xl font-extrabold tracking-[-0.025em] text-navy-950">
+        <h2 className="mt-3 break-words font-display text-xl font-extrabold tracking-[-0.025em] text-navy-950">
           {achievement.slug ? (
             <Link href={`/achievements/${achievement.slug}`} className="rounded-sm transition-colors hover:text-science-700">
               {recipients}
@@ -58,7 +60,7 @@ export function AchievementCard({ achievement }: { achievement: Achievement & { 
           </ul>
         )}
 
-        {(achievement.organizer || achievement.location) && (
+        {hasMetadata && (
           <dl className="mt-auto space-y-2 border-t border-slate-100 pt-5 text-xs leading-5 text-slate-500">
             {achievement.organizer && (
               <div className="flex items-start gap-2">
@@ -79,6 +81,13 @@ export function AchievementCard({ achievement }: { achievement: Achievement & { 
               </div>
             )}
           </dl>
+        )}
+        {achievement.slug && (
+          <div className={hasMetadata ? "pt-4" : "mt-auto pt-5"}>
+            <Link href={`/achievements/${achievement.slug}`} className="inline-flex min-h-9 items-center gap-2 text-sm font-extrabold text-science-700 hover:text-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-600">
+              View achievement <Icon name="arrow-right" className="size-4" />
+            </Link>
+          </div>
         )}
       </div>
     </article>
