@@ -288,7 +288,7 @@ async function main(): Promise<void> {
   for (const set of seedSets) {
     const { data, error } = await supabase
       .from(set.table)
-      .upsert(set.rows, { onConflict: "slug" })
+      .upsert(set.rows, { onConflict: "slug", ignoreDuplicates: set.table === "festivals" })
       .select("id, slug");
 
     if (error) {

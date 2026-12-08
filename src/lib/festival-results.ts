@@ -8,7 +8,7 @@ export function publishedSegmentResults(results:FestivalResult[],segment:Festiva
 export function groupResultsByCategory(results:FestivalResult[]) {
   const groups=new Map<string,FestivalResult[]>();
   for(const result of results){
-    const key=result.category?.trim()||"Overall results";
+    const key=result.across_categories?"Across categories":result.category?.trim()||"Overall results";
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key)!.push(result);
   }

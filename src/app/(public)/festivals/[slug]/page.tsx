@@ -1,3 +1,5 @@
+import {groupResultsByCategory} from "@/lib/festival-results";
+import {FestivalResultDetails} from "@/components/festival-result-details";
 import type { Metadata } from "next";
 import {segmentDestinationState} from "@/lib/segment-registration";
 import Image from "next/image";
@@ -358,38 +360,14 @@ export default async function FestivalDetailPage({
             description={festival.resultsNote}
           />
           {festival.results.length > 0 ? (
-            <ol className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {festival.results.map((result, index) => (
-                <li
-                  key={`${result.segment}-${result.position}-${result.recipient}`}
-                  className="surface-card relative overflow-hidden rounded-3xl border border-surface-border p-6 shadow-card"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="absolute -right-3 -top-6 font-display text-8xl font-black text-science-50"
-                  >
-                    {index + 1}
-                  </span>
-                  <div className="relative">
-                    <span className="inline-flex size-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
-                      <Icon name="trophy" />
-                    </span>
-                    <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.12em] text-teal-700">
-                      {result.position}
-                    </p>
-                    <h3 className="mt-2 text-lg font-extrabold text-navy-950">
-                      {result.recipient}
-                    </h3>
-                    <p className="mt-1 text-sm font-semibold text-slate-500">
-                      {result.institution}
-                    </p>
-                    <p className="mt-5 border-t border-slate-100 pt-4 text-xs font-bold uppercase tracking-wider text-science-700">
-                      {result.segment}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <div className="mt-10 space-y-8">{Array.from(new Set(festival.results.map(r=>r.segment))).map(title=><section key={title}>
+              <h3 className="text-xl font-bold">{title || "Festival results"}</h3>
+              {Array.from(groupResultsByCategory(festival.results.filter(r=>r.segment===title))).map(([category,entries])=><div key={category} className="mt-4"><h4 className="font-semibold">{category}</h4><div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {entries.map((result,index)=><article key={index} className="surface-card min-w-0 break-words rounded-3xl border border-surface-border p-6 shadow-card">
+                  <p className="font-bold text-teal-700">{result.isTie?"Tied · ":""}{result.position}</p>
+                  <h5 className="text-lg font-bold">{result.recipient}</h5><FestivalResultDetails result={result}/>
+                  <p>{[result.institution,result.grade,result.across_categories && result.category].filter(Boolean).join(" · ")}</p>
+                </article>)}</div></div>)}</section>)}</div>
           ) : (
             <div className="surface-card mt-10 overflow-hidden rounded-[2rem] border border-science-300 shadow-card">
               <div className="h-1.5 bg-gradient-to-r from-science-500 via-teal-400 to-science-300" />

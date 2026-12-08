@@ -139,8 +139,8 @@ function publicDataFor(
         },
         segments: parseJsonField(values.segments_json, data.segments ?? []),
         schedule: parseJsonField(values.schedule_json, data.schedule ?? []),
-        results: [],
-        resultsManaged:true,
+        results: existingData.results ?? [],
+        resultsManaged: existingData.resultsManaged ?? !existingData.results,
         resultsNote: data.resultsNote ?? "Results will be published after official verification.",
         sponsors: parseJsonField(values.sponsors_json, data.sponsors ?? []),
         partners: parseJsonField(values.partners_json, data.partners ?? []),
@@ -332,19 +332,24 @@ async function syncFestivalRelations(
 
   const segments = parseJsonField(values.segments_json, []) as Array<Record<string, unknown>>;
   const schedule = parseJsonField(values.schedule_json, []) as Array<Record<string, unknown>>;
-  const results = parseJsonField(values.results_json, []) as Array<Record<string, unknown>>;
   const sponsors = parseJsonField(values.sponsors_json, []) as Array<Record<string, unknown>>;
   const partners = parseJsonField(values.partners_json, []) as Array<Record<string, unknown>>;
 
   await Promise.all([
     supabase.from("festival_schedule_items").delete().eq("festival_id", festivalId),
-    supabase.from("festival_results").delete().eq("festival_id", festivalId),
     supabase.from("festival_organizations").delete().eq("festival_id", festivalId),
   ]);
-  await supabase.from("festival_segments").delete().eq("festival_id", festivalId);
+  const {data:previous,error:readError}=await supabase.from("festival_segments").select("id,slug").eq("festival_id",festivalId);
+  if(readError)throw new Error("Cannot read existing segments.");
+  const kept=new Set(segments.map(segment=>String(segment.slug)));
+  const removed=previous.filter(segment=>!kept.has(segment.slug)).map(segment=>segment.id);
+  if(removed.length){
+    const {error}=await supabase.from("festival_segments").delete().eq("festival_id",festivalId).in("id",removed);
+    if(error)throw new Error("Cannot remove obsolete segments.");
+  }
 
   if (Array.isArray(segments) && segments.length) {
-    const { error } = await supabase.from("festival_segments").insert(
+    const { error } = await supabase.from("festival_segments").upsert(
       segments.map((segment, index) => ({
         festival_id: festivalId,
         slug: slugify(String(segment.slug ?? segment.title ?? `segment-${index + 1}`)),
@@ -355,7 +360,7 @@ async function syncFestivalRelations(
         team_size: String(segment.teamSize ?? ""),
         fee: String(segment.fee ?? ""),
         sort_order: index,
-      })),
+      })), {onConflict:"festival_id,slug"},
     );
     if (error) throw new Error(`Festival segments could not be synchronized: ${error.message}`);
   }
@@ -377,25 +382,6 @@ async function syncFestivalRelations(
   if (scheduleRows.length) {
     const { error } = await supabase.from("festival_schedule_items").insert(scheduleRows);
     if (error) throw new Error(`Festival schedule could not be synchronized: ${error.message}`);
-  }
-
-  if (Array.isArray(results) && results.length) {
-    const { error } = await supabase.from("festival_results").insert(
-      results.map((result, index) => ({
-        festival_id: festivalId,
-        position: String(result.position ?? "Special Mention"),
-        recipient: String(result.recipient ?? ""),
-        institution: String(result.institution ?? ""),
-        segment_slug:String(result.segmentSlug??segments.find(s=>String(s.title??"").toLowerCase()===String(result.segment??"").toLowerCase())?.slug??""),
-        category:String(result.category??""),
-        grade:String(result.grade??""),
-        result_type:result.resultType==="team"?"team":"individual",
-        is_tie:result.isTie===true,
-        status:result.status==="draft"?"draft":"published",
-        sort_order: index,
-      })),
-    );
-    if (error) throw new Error(`Festival results could not be synchronized: ${error.message}`);
   }
 
   for (const [kind, organizations] of [["sponsor", sponsors], ["partner", partners]] as const) {
@@ -486,24 +472,6 @@ export async function saveCmsRecordAction(
       }
     }
     values.segments_json = JSON.stringify(assignSegmentSlugs(parsed.data));
-  }
-  if(resource.key==="festivals") {
-    const parsed=z.array(z.object({
-      segmentSlug:z.string().trim().max(200).optional(),segment:z.string().trim().max(200).optional(),
-      position:z.string().trim().max(100),recipient:z.string().trim().max(180),institution:z.string().trim().max(180),
-      category:z.string().trim().max(100).optional(),grade:z.union([z.literal(""),z.enum(["1","2","3","4","5","6","7","8","9","10","11","12","University"])]).optional(),
-      resultType:z.enum(["individual","team"]).optional(),isTie:z.boolean().optional(),status:z.enum(["draft","published"]).optional(),
-    })).safeParse(parseJsonField(values.results_json,[]));
-    if(!parsed.success) return {ok:false,message:"Check the festival results fields.",fieldErrors:{results_json:["Check result fields, class and publication status."]}};
-    const segments=parseJsonField(values.segments_json,[]) as Array<Record<string,unknown>>;
-    for(const result of parsed.data) {
-      if(result.segmentSlug && !segments.some(s=>s.slug===result.segmentSlug))
-        return {ok:false,message:"A result names a segment slug that does not exist.",fieldErrors:{results_json:["Use a segment slug from this festival."]}};
-      const matchedSegment=result.segmentSlug || segments.find(s=>String(s.title??"").toLowerCase()===String(result.segment??"").toLowerCase())?.slug;
-      if((result.status??"published")==="published" && (!result.position || !result.recipient || !matchedSegment))
-        return {ok:false,message:"Published results need a matching segment, placing and participant or team name.",fieldErrors:{results_json:["Use a segment slug from this festival, or save the row as a draft."]}};
-    }
-    values.results_json=JSON.stringify(parsed.data);
   }
   const requestedStatus = values.status as PublicationStatus;
   if (identity.role === "contributor" && requestedStatus !== "draft") {

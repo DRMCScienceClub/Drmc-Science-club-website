@@ -1,3 +1,4 @@
+import {FestivalResultDetails} from "@/components/festival-result-details";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {getFestival} from "@/lib/content";
@@ -18,7 +19,7 @@ export default async function SegmentResults({params}:{params:Promise<{slug:stri
       [...groups].map(([category,entries])=><section key={category} className="space-y-4"><h2 className="font-display text-2xl font-bold text-navy-950">{category}</h2>
         <ol className="grid gap-4 sm:grid-cols-2">{entries.map((result,index)=><li key={`${result.position}-${result.recipient}-${index}`} className="surface-card rounded-2xl border border-surface-border p-5 shadow-card">
           <p className="text-sm font-extrabold uppercase tracking-wider text-teal-700">{result.isTie?"Tied · ":""}{result.position}</p>
-          <h3 className="mt-2 text-xl font-bold text-navy-950">{result.recipient}</h3>
+          <h3 className="mt-2 text-xl font-bold text-navy-950">{result.recipient}</h3><FestivalResultDetails result={result}/>
           {result.resultType==="team"&&<p className="text-xs font-bold uppercase tracking-wider text-science-700">Team</p>}
           {result.institution&&<p className="mt-2 text-slate-600">{result.institution}</p>}
           {(result.grade||result.category)&&<p className="mt-3 text-sm font-semibold text-slate-600">{[result.grade&&(result.grade==="University"?"University":`Class ${result.grade}`),result.category].filter(Boolean).join(" · ")}</p>}

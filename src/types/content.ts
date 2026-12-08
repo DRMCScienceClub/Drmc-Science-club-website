@@ -101,6 +101,7 @@ export interface FestivalScheduleDay {
 }
 
 export interface FestivalResult {
+  project?:string; members?:string[]; awards?:string[]; across_categories?:boolean; historical_missing?:boolean; public_note?:string; source_reference?:string;
   segment: string;
   segmentSlug?:string;
   position: string;

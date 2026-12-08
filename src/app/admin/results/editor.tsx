@@ -1,0 +1,46 @@
+"use client";
+import {useEffect,useState} from "react";
+import {useRouter} from "next/navigation";
+import {parseResultLines} from "@/lib/result-lines";
+import {FestivalResultDetails} from "@/components/festival-result-details";
+import type {FestivalResult} from "@/types/content";
+import {findRegistration,saveResult} from "./actions";
+type Row=Record<string,unknown>;
+type Hit=Awaited<ReturnType<typeof findRegistration>>[number];
+export function ResultEditor({festival,segments,rows,sources}:{sources:{name:string;url:string}[];festival:string;segments:{slug:string;title:string;resultCategories?:string;categoryRules?:{name:string}[]}[];rows:Row[]}){
+ const router=useRouter();
+ const [preview,setPreview]=useState<FestivalResult|null>(null);
+ const [segment,setSegment]=useState(segments[0]?.slug??""),[edit,setEdit]=useState<Row|null>(null),[search,setSearch]=useState(""),[hits,setHits]=useState<Hit[]>([]),[feedback,setFeedback]=useState(""),[busy,setBusy]=useState(false),[lookup,setLookup]=useState(""),[filter,setFilter]=useState(""),[categoryFilter,setCategoryFilter]=useState(""),[typeFilter,setTypeFilter]=useState("");
+ const rules=segments.find(s=>s.slug===segment);
+ useEffect(()=>{if(!edit)return;const warn=(e:BeforeUnloadEvent)=>e.preventDefault();window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn)},[edit]);
+ const categories=[...new Set([...(rules?.categoryRules??[]).map(c=>c.name),...(rules?.resultCategories??"").split(",").map(s=>s.trim()).filter(Boolean)])].map(name=>({name}));
+ useEffect(()=>{let alive=true;const timer=setTimeout(async()=>{if(!search.trim())return;setLookup("Searching…");try{const found=await findRegistration(festival,segment,search);if(alive){setHits(found);setLookup(found.length?"":"No confirmed registrations found.");}}catch{if(alive)setLookup("Search failed.");}},300);return()=>{alive=false;clearTimeout(timer)}},[festival,segment,search]);
+ function discard(){return !edit||window.confirm("Discard unsaved result changes?")}
+ function open(row:Row){if(discard()){setEdit(row);setPreview(null);setFeedback("")}}
+ function start(hit?:Hit){
+ const same=(key:"category"|"grade"|"institution")=>hit?.roster.every(m=>m[key]===hit.roster[0][key])?hit.roster[0][key]:"";
+ open({id:crypto.randomUUID(),registration_id:hit?.id,number:hit?.number,result_type:hit?.team?"team":"individual",recipient:hit?.team||hit?.roster[0]?.name||"",members:hit?.team?hit.roster.map(m=>m.name):[],institution:same("institution"),category:same("category"),grade:same("grade")});
+ }
+ const input="block w-full rounded-lg border border-surface-border p-2";
+ const val=(k:string)=>String(edit?.[k]??"");
+ function field(label:string,key:string,name=key){return <label>{label}<input className={input} name={name} defaultValue={val(key)}/></label>}
+ return <div className="space-y-5"><label>Segment<select className={input} value={segment} onChange={e=>{if(discard()){setEdit(null);setSegment(e.target.value);setSearch("");setHits([])}}}>{segments.map(s=><option value={s.slug} key={s.slug}>{s.title}</option>)}</select></label>
+ <label>Find registration<input className={input} value={search} onChange={e=>{setHits([]);setLookup("");setSearch(e.target.value)}} placeholder="Registration number, participant, team or institution"/></label>{lookup}
+ {hits.map(h=>{const existing=rows.find(r=>r.registration_id===h.id);return <div key={h.id}>{h.number} · Confirmed · {h.team||"Individual"} · {h.roster.map(m=>[m.name,m.institution,m.grade,m.category].filter(Boolean).join(" · ")).join("; ")} <button onClick={()=>existing?open({...existing,number:h.number}):start(h)}>{existing?"Edit existing result":"Add to results"}</button></div>})}
+ <button onClick={()=>start()}>Add manually</button>
+ <div className="flex flex-wrap gap-4">{["Publication","Type","Category"].map((_,i)=>{const values=[["draft","published"],["individual","team"],categories.map(c=>c.name)][i];return <select aria-label={["Publication","Type","Category"][i]} key={i} value={[filter,typeFilter,categoryFilter][i]} onChange={e=>[setFilter,setTypeFilter,setCategoryFilter][i](e.target.value)}><option value="">All {["statuses","types","categories"][i]}</option>{values.map(v=><option key={v}>{v}</option>)}</select>})}</div>
+ {rows.filter(r=>(r.segment_slug===segment||!segments.some(s=>s.slug===r.segment_slug))&&(!filter||filter===r.status)&&(!typeFilter||typeFilter===r.result_type)&&(!categoryFilter||categoryFilter===r.category)).map(r=><button className="block underline" key={String(r.id)} onClick={()=>open(r)}>{!segments.some(s=>s.slug===r.segment_slug)?"Review legacy segment · ":""}Edit {String(r.recipient||r.project||"Untitled")} · {String(r.status)}</button>)}
+ {edit&&<form key={val("id")} className="surface-card grid gap-4 rounded-xl p-5" onSubmit={async e=>{e.preventDefault();const data=new FormData(e.currentTarget);const op=(e.nativeEvent as SubmitEvent).submitter?.getAttribute("value")??"draft";if(op==="delete"&&!confirm("Delete this result?"))return;data.set("operation",op);setBusy(true);try{const msg=await saveResult(data);setFeedback(msg);if(msg==="Saved."){setEdit(op==="another"?{id:crypto.randomUUID(),result_type:val("result_type"),category:data.get("category")}:null);router.refresh()}}catch{setFeedback("Unable to save. Your inputs are still here.")}finally{setBusy(false)}}}>
+ {Object.entries({festival,segment,id:val("id"),version:val("updated_at"),originalSegment:val("segment_slug"),registration:val("registration_id")}).map(([k,v])=><input key={k} type="hidden" name={k} value={v}/>)}
+ {edit.registration_id?<p>Linked registration {val("number")} <button type="button" onClick={()=>setEdit({...edit,registration_id:null})}>Unlink</button></p>:null}
+ <label>Entry type *<select name="type" value={val("result_type")} onChange={e=>setEdit({...edit,result_type:e.target.value})}><option value="individual">Individual</option><option value="team">Team</option></select></label>
+ {field(val("result_type")==="team"?"Team name":"Participant name *","recipient")}{field("Project title","project")}
+ {val("result_type")==="team"&&<><label>Participant names — one per line<textarea className={input} name="members" defaultValue={(edit.members as string[]??[]).join("\n")} onChange={e=>setEdit({...edit,members:parseResultLines(e.target.value)})}/></label><ol className="list-decimal pl-6">{(edit.members as string[]??[]).map((n,i)=><li key={i}>{n}</li>)}</ol>{new Set(edit.members as string[]).size<(edit.members as string[]??[]).length&&"Repeated names — review before saving."}{!edit.registration_id&&<label><input type="checkbox" name="missing" defaultChecked={!!edit.historical_missing}/> Member names unavailable in historical source</label>}</>}
+ {categories.length>0&&<label>Participant category<select name="category" defaultValue={val("category")}><option/>{categories.map(c=><option key={c.name}>{c.name}</option>)}</select></label>}
+ <label>Position or medal<input className={input} name="position" list="medals" defaultValue={val("position")} placeholder="Leave blank for special award only"/><datalist id="medals">{["Champion","1st Runner-up","2nd Runner-up","Gold","Silver","Bronze"].map(v=><option key={v}>{v}</option>)}</datalist></label>
+ <label>Special awards · one per line<small className="block">Best Mechanical, Best Non-mechanical, Best IT, Sustainability and Livelihood Award, Out of the Box Award, Consolation Award, or a custom award.</small><textarea className={input} name="awards" defaultValue={(edit.awards as string[]??[]).join("\n")}/></label><label><input type="checkbox" name="across" defaultChecked={!!edit.across_categories}/> Across categories</label><label><input type="checkbox" name="tie" defaultChecked={!!edit.is_tie}/> Tied placing</label>
+ {field("Institution","institution")}{field("Class / grade","grade")}{field("Public note","public_note","note")}{field("Private admin note","private_note","private")}<label>Source poster or reference<input className={input} name="source" defaultValue={val("source_reference")} list="result-sources"/><datalist id="result-sources">{sources.map(m=><option key={m.url} value={m.url}>{m.name}</option>)}</datalist></label>{field("Display order","sort_order","order")}
+ <button type="button" onClick={e=>{const form=e.currentTarget.form;if(!form)return;const data=new FormData(form);const get=(key:string)=>String(data.get(key)??"");setPreview({segment,recipient:get("recipient"),position:get("position"),institution:get("institution"),grade:get("grade"),category:get("category"),project:get("project"),members:parseResultLines(get("members")),awards:parseResultLines(get("awards")),historical_missing:data.has("missing"),public_note:get("note"),source_reference:get("source")})}}>Preview unsaved result</button>
+ {preview&&<article className="surface-card rounded-xl border p-4"><p>{preview.position}</p><h3>{preview.recipient}</h3><FestivalResultDetails result={preview}/><p>{[preview.institution,preview.grade,preview.category].filter(Boolean).join(" · ")}</p></article>}
+ <div className="flex flex-wrap gap-5">{["draft","publish","another",...(edit.updated_at?["delete"]:[])].map((op,i)=><button disabled={busy} key={op} value={op}>{["Save draft","Publish","Save draft and add another","Delete"][i]}</button>)}</div></form>}<p role="status">{feedback}</p></div>
+}
