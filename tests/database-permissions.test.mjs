@@ -19,7 +19,18 @@ test("all public tables record scoped ACLs in their creating migration", () => {
         assert.ok(repair.includes(`public.${table}`), `forward repair missing ${table}`);
     }
   }
-  assert.equal(tables.length, 23);
+  assert.equal(tables.length, 24);
+});
+
+test("homepage mentor migration keeps drafts private and requires editor rights", () => {
+  const mentor = sources.find(({ file }) => file.includes("020_homepage_mentors")).sql;
+  assert.match(mentor, /homepage_mentors_public_read[^;]+status = 'published'/s);
+  assert.match(mentor, /homepage_mentors_admin_read[^;]+is_active_admin\(\)/s);
+  assert.match(mentor, /homepage_mentors_editor_update[^;]+current_admin_role\(\) in \('super_admin', 'editor'\)/s);
+  assert.doesNotMatch(mentor, /grant\s+(?:insert|update|delete)[^;]+homepage_mentors\s+to\s+anon/i);
+  assert.match(mentor, /homepage_mentors_enabled_public_read[^;]+key = 'homepage_mentors_enabled'/s);
+  assert.match(mentor, /validate_homepage_mentor_portrait_before_write/);
+  assert.match(mentor, /media_record\.bucket = 'cms-staging'[^;]+new\.status = 'draft'[^;]+new\.portrait_url is null/s);
 });
 
 test("repair is scoped, transactional, and does not alter policies or table data", () => {
