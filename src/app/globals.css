@@ -809,3 +809,72 @@ html.theme-dark .accent-text { background-image: linear-gradient(100deg, #70decf
     transform: none !important;
   }
 }
+
+/* Native input semantics with a consistent theme-aware visual control. */
+.ui-checkbox,
+html.theme-dark input.ui-checkbox {
+  appearance: none;
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  border: 1.5px solid var(--theme-border) !important;
+  border-radius: 0.35rem;
+  background: var(--theme-surface) !important;
+  color: white;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+.ui-checkbox::after {
+  content: "";
+  display: block;
+  width: 0.68rem;
+  height: 0.4rem;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: translateY(-0.07rem) rotate(-45deg) scale(0);
+  transition: transform 140ms ease;
+}
+.ui-checkbox:checked,
+.ui-checkbox:indeterminate,
+html.theme-dark input.ui-checkbox:checked,
+html.theme-dark input.ui-checkbox:indeterminate {
+  border-color: #106b66 !important;
+  background: #106b66 !important;
+}
+.ui-checkbox:checked::after { transform: translateY(-0.07rem) rotate(-45deg) scale(1); }
+.ui-checkbox:indeterminate::after {
+  width: 0.65rem;
+  height: 0;
+  border-left: 0;
+  border-bottom-width: 2px;
+  transform: scale(1);
+}
+.ui-checkbox:hover:not(:disabled) { border-color: var(--theme-focus) !important; box-shadow: 0 0 0 3px var(--theme-highlight-strong); }
+.ui-checkbox:focus-visible { outline: 3px solid var(--theme-focus); outline-offset: 3px; }
+.ui-checkbox:disabled { cursor: not-allowed; opacity: 0.55; background: var(--theme-surface-muted) !important; }
+.ui-checkbox[aria-invalid="true"] { border-color: #dc2626 !important; }
+.checkbox-choice {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--theme-border);
+  border-radius: 0.75rem;
+  background: var(--theme-surface);
+  color: var(--theme-ink);
+  cursor: pointer;
+}
+.checkbox-choice:has(.ui-checkbox:checked) { border-color: #10867e; background: var(--theme-highlight); }
+.checkbox-choice:has(.ui-checkbox:focus-visible) { outline: 2px solid var(--theme-focus); outline-offset: 2px; }
+.checkbox-choice:has(.ui-checkbox:disabled) { cursor: not-allowed; opacity: 0.65; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-checkbox, .ui-checkbox::after { transition: none; }
+}
+@media print {
+  .ui-checkbox { print-color-adjust: economy; }
+}

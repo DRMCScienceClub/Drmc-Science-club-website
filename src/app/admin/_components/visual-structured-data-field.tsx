@@ -1,5 +1,7 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
+
 import { Select } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 import Image from "next/image";
@@ -221,7 +223,7 @@ function ValueEditor({ value, path, label, resource, update, media }: {
   }
 
   if (typeof value === "boolean") {
-    return <label className="flex min-h-11 items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-extrabold text-navy-900"><input type="checkbox" checked={value} onChange={(event) => update(path, event.target.checked)} className="size-4 accent-science-600" />{label}</label>;
+    return <label className="flex min-h-11 items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-extrabold text-navy-900"><Checkbox checked={value} onChange={(event) => update(path, event.target.checked)} className="shrink-0" />{label}</label>;
   }
 
   const options = enumOptions(key);

@@ -1,4 +1,6 @@
 "use client";
+
+import { Checkbox } from "@/components/ui/checkbox";
 import {useState,type FormEvent} from "react";
 import {Select} from "@/components/ui/select";
 import type {FestivalChoice} from "../../registration-sheets/options";
@@ -43,7 +45,7 @@ export function PaperForm({festivals}:{festivals:FestivalChoice[]}) {
     <label>Team (optional)<input className={field} name="team" maxLength={100}/></label>
     <label>Sheet reference (printed in footer)<input className={field} name="sheet" required pattern="[a-fA-F0-9]{8}" maxLength={8}/></label>
     <label>Printed row serial (SL)<input className={field} name="serial" type="number" min={1} max={1000500} required/></label>
-    {operation.result.duplicate && <label><input type="checkbox" name="confirm" required onChange={e=>e.stopPropagation()}/> I checked the matching entry and this is a different participant.</label>}
+    {operation.result.duplicate && <label className="checkbox-choice"><Checkbox name="confirm" required onChange={e=>e.stopPropagation()}/> I checked the matching entry and this is a different participant.</label>}
     <button className={button} disabled={operation.busy||operation.result.saved||!festival.segments.length||!segment?.eligibleClasses.length}>Save paper registration</button>
     <p role="status">{operation.result.message}</p>
   </form>;
@@ -62,7 +64,7 @@ export function CancelPlaceForm({id}:{id:string}){
   const operation=useOperation(cancelPlace);
   return <form onSubmit={operation.submit} className="mt-8 max-w-xl space-y-3 rounded-2xl border border-red-300 p-5">
     <h2 className="font-bold">Cancel this registration</h2><p className="text-sm">For a team, this cancels the entire team and releases each member’s email for this segment. The records remain in the directory.</p>
-    <input type="hidden" name="id" value={id}/><label className="flex gap-2"><input type="checkbox" name="confirm" required/> I understand this cancels the place.</label>
+    <input type="hidden" name="id" value={id}/><label className="checkbox-choice"><Checkbox name="confirm" required/> I understand this cancels the place.</label>
     <button disabled={operation.busy||operation.result.saved} className="rounded-lg border border-red-600 px-4 py-2 font-bold text-red-700">Cancel registration</button><p role="status">{operation.result.message}</p>
   </form>;
 }

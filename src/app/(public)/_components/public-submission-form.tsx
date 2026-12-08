@@ -1,5 +1,7 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
+
 import { Select } from "@/components/ui/select";
 import { useActionState, useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/icon";
@@ -62,9 +64,9 @@ export function JoinSubmissionForm() {
         <label className="text-sm font-extrabold text-navy-900">Phone number<input name="phone" type="tel" autoComplete="tel" maxLength={40} className={inputClass} /></label>
         <label className="text-sm font-extrabold text-navy-900">Current class<span className="text-red-600"> *</span><Select name="academic_class" required defaultValue="" aria-invalid={Boolean(state.fieldErrors?.academicClass)} className={inputClass}><option value="" disabled>Select class</option>{Array.from({ length: 12 }, (_, index) => index + 1).map((value) => <option key={value} value={`Class ${value}`}>Class {value}</option>)}</Select><ErrorList errors={state.fieldErrors?.academicClass} /></label>
       </div>
-      <fieldset><legend className="text-sm font-extrabold text-navy-900">Areas of interest<span className="text-red-600"> *</span></legend><div className="mt-3 grid gap-3 sm:grid-cols-2">{interests.map((interest) => <label key={interest} className="flex min-h-12 items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700"><input name="interests" type="checkbox" value={interest} className="size-4 accent-science-600" />{interest}</label>)}</div><ErrorList errors={state.fieldErrors?.interests} /></fieldset>
+      <fieldset><legend className="text-sm font-extrabold text-navy-900">Areas of interest<span className="text-red-600"> *</span></legend><div className="mt-3 grid gap-3 sm:grid-cols-2">{interests.map((interest) => <label key={interest} className="checkbox-choice text-sm font-bold"><Checkbox name="interests" value={interest} className="shrink-0" />{interest}</label>)}</div><ErrorList errors={state.fieldErrors?.interests} /></fieldset>
       <label className="text-sm font-extrabold text-navy-900">Why would you like to join?<span className="text-red-600"> *</span><textarea name="motivation" required minLength={10} maxLength={5000} rows={6} aria-invalid={Boolean(state.fieldErrors?.motivation)} className={`${inputClass} py-3`} /><ErrorList errors={state.fieldErrors?.motivation} /></label>
-      <label className="flex items-start gap-3 rounded-xl border border-science-200 bg-science-50 p-4 text-sm font-semibold leading-6 text-slate-700"><input name="consent" type="checkbox" required className="mt-1 size-4 shrink-0 accent-science-600" /><span>I consent to DRMC Science Club storing these details to review and respond to my membership interest.</span></label><ErrorList errors={state.fieldErrors?.consent} />
+      <label className="flex items-start gap-3 rounded-xl border border-science-200 bg-science-50 p-4 text-sm font-semibold leading-6 text-slate-700"><Checkbox name="consent" required className="mt-1 shrink-0" /><span>I consent to DRMC Science Club storing these details to review and respond to my membership interest.</span></label><ErrorList errors={state.fieldErrors?.consent} />
       <FormStatus state={state} />
       <button disabled={pending} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-navy-950 px-6 text-sm font-extrabold text-white hover:bg-navy-800 disabled:cursor-wait disabled:bg-slate-400 sm:justify-self-start">{pending ? "Submitting securely…" : "Submit interest"}<Icon name="arrow-right" className="size-4" /></button>
       <p className="text-xs leading-5 text-slate-500">Submitting this form does not guarantee membership. Club authorities will review applications during an approved intake.</p>

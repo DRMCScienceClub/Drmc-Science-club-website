@@ -1,5 +1,7 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
+
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { MentorCard } from "@/components/features/mentor-card";
@@ -136,7 +138,7 @@ export function MentorSettingsForm({ initialMentors, initialEnabled, media }: { 
   return <div className="mt-8 grid gap-6">
     <section className="surface-card flex flex-wrap items-center justify-between gap-5 rounded-3xl border border-surface-border p-5 shadow-card sm:p-7">
       <div><h2 className="font-display text-lg font-extrabold text-navy-950">Show mentor section on homepage</h2><p className="mt-1 text-sm text-slate-600">Only saved, published entries appear. The section stays hidden when none are published.</p>{switchMessage && <p role="status" className="mt-2 text-sm font-bold text-teal-700">{switchMessage}</p>}</div>
-      <label className="inline-flex cursor-pointer items-center gap-3 text-sm font-extrabold text-navy-950"><input type="checkbox" role="switch" checked={enabled} disabled={switchPending} onChange={(event) => toggle(event.target.checked)} className="size-5 accent-teal-600" />{switchPending ? "Saving…" : enabled ? "Enabled" : "Disabled"}</label>
+      <label className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-sm font-extrabold text-navy-950"><Checkbox role="switch" checked={enabled} disabled={switchPending} onChange={(event) => toggle(event.target.checked)} className="shrink-0" />{switchPending ? "Saving…" : enabled ? "Enabled" : "Disabled"}</label>
     </section>
     {initialMentors.map((mentor) => <MentorEditor key={mentor.position} initial={mentor} media={media} />)}
   </div>;

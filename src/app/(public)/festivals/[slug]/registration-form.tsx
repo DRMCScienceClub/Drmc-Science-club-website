@@ -1,5 +1,7 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
+
 import {useRef,useState} from "react";
 import Link from "next/link";
 import {Select} from "@/components/ui/select";
@@ -52,7 +54,7 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
         {index>0 && ids.length>min && <button type="button" className="justify-self-start font-bold underline" onClick={()=>setIds(ids.filter(x=>x!==id))}>Remove member</button>}
       </section>)}
       {team && ids.length<max && <button type="button" className="rounded-xl border px-4 py-2 font-bold" onClick={()=>setIds([...ids,next.current++])}>Add member</button>}
-      <label className="flex items-start gap-2"><input type="checkbox" name="confirmed" required className="mt-1"/> I confirm these details are accurate and this is not a duplicate registration. <span className="text-red-600">*</span></label>
+      <label className="flex min-h-11 cursor-pointer items-start gap-3"><Checkbox name="confirmed" required className="mt-1"/> I confirm these details are accurate and this is not a duplicate registration. <span className="text-red-600">*</span></label>
       <button className="block rounded-xl bg-navy-950 px-5 py-3 font-bold text-white">{busy?"Submitting…":"Submit registration"}</button>
     </fieldset>
     {message && <p role="alert" className="font-bold text-red-700">{message}</p>}

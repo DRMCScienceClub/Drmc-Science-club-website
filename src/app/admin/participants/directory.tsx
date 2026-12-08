@@ -1,4 +1,6 @@
 "use client";
+
+import { Checkbox } from "@/components/ui/checkbox";
 import {useMemo,useState} from "react";
 import {createPortal} from "react-dom";
 import Link from "next/link";
@@ -89,8 +91,8 @@ export function Directory({rows,festivals,canDelete}:{rows:Participant[];festiva
     {notice&&<p role="status" className="rounded-xl border border-surface-border p-3">{notice}</p>}
     <div className="flex flex-wrap gap-2"><button className={control} disabled={!selected.length} onClick={()=>open(selected)}>Preview selected ({selected.length})</button>
       <button className={control} disabled={!matches.length} onClick={()=>open(matches)}>Preview all filtered ({matches.length})</button></div>
-    {visible.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{["Select","Participant / No.","Institution / Team","Festival / Segment","Class","Category","Status",...(canDelete?["Remove"]:[])].map(h=><th className="p-2" key={h}>{h}</th>)}</tr></thead><tbody>{visible.map(r=><tr className="border-t border-slate-200" key={r.id}>
-      <td className="p-2"><input type="checkbox" checked={ids.has(r.id)} aria-label={"Select "+r.name+" "+r.id} onChange={()=>select(r.id)}/></td>
+    {visible.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{["Select","Participant / No.","Institution / Team","Festival / Segment","Class","Category","Status",...(canDelete?["Remove"]:[])].map(h=><th className="p-2" key={h}>{h === "Select" ? <label className="inline-flex min-h-11 items-center gap-2"><Checkbox aria-label="Select all visible participants" checked={visible.length > 0 && visible.every(row => ids.has(row.id))} indeterminate={visible.some(row => ids.has(row.id)) && !visible.every(row => ids.has(row.id))} onChange={event => { const next = new Set(ids); visible.forEach(row => event.target.checked ? next.add(row.id) : next.delete(row.id)); setIds(next); }} /><span className="sr-only">Select all visible</span></label> : h}</th>)}</tr></thead><tbody>{visible.map(r=><tr className="border-t border-slate-200" key={r.id}>
+      <td className="p-2"><label className="inline-flex min-h-11 min-w-11 items-center justify-center"><Checkbox checked={ids.has(r.id)} aria-label={"Select "+r.name+" "+r.id} onChange={()=>select(r.id)}/></label></td>
       <td className="p-2">{r.name}<small className="block">{r.number}</small></td><td>{r.institution}<small className="block">{r.team}</small></td>
       <td>{r.festival}<small className="block">{r.event}</small></td><td>{r.grade??"Not recorded"}</td><td>{r.usesCategories?r.category||"Not recorded":"—"}</td><td>{r.status}{r.status==="registered"&&r.verification&&<small className="block">Email: {r.verification.replaceAll("_"," ")}</small>}<Link className="block underline" href={`/admin/participants/operations?id=${r.id}`}>Attendance: {r.attendance}</Link></td>{canDelete&&<td><button type="button" aria-label={`Delete ${r.name}, registration ${r.number}`} className="rounded-lg border border-red-500 px-3 py-2 font-bold text-red-600 disabled:opacity-50" disabled={!!deleting} onClick={()=>remove(r)}>{deleting===r.id?"Deleting…":"Delete"}</button></td>}
     </tr>)}</tbody></table></div>:<p>No registrations match these filters.</p>}
