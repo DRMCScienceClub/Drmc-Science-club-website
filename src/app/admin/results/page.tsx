@@ -1,3 +1,6 @@
+import Link from "next/link";
+import {AdminPageHeader} from "../_components/admin-page-header";
+import {FestivalPicker} from "./festival-picker";
 import {listPublishedMediaChoices} from "@/lib/cms/admin-repository";
 import {requireRole} from "@/lib/auth";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
@@ -7,11 +10,12 @@ export default async function Results({searchParams}:{searchParams:Promise<{fest
   const user=await requireRole(["editor","super_admin"],"/admin/results");
   const db=await createSupabaseServerClient();
   const {festival}=await searchParams;
-  const {data:festivals,error:listError}=await db.from("festivals").select("id,title").order("title");
+  const {data:festivals,error:listError}=await db.from("festivals").select("id,title,festival_year,edition,starts_at").order("starts_at",{ascending:false,nullsFirst:false});
   if(listError)throw new Error("Cannot load festivals.");
-  const chooser=<form className="mb-6 flex flex-wrap gap-3"><label>Festival * <select name="festival" defaultValue={festival} required><option value="">Select festival</option>{festivals.map(f=><option value={f.id} key={f.id}>{f.title}</option>)}</select></label><button>Open results</button></form>;
-  if(!festival)return <AdminShell identity={user} active="results"><h1 className="text-3xl font-bold">Festival results</h1>{chooser}</AdminShell>;
-  const {data:parent,error}=await db.from("festivals").select("id,title,data").eq("id",festival??"").maybeSingle();
+  const chooser=<FestivalPicker festivals={(festivals??[]).map(f=>({id:f.id,title:f.title,year:f.festival_year,edition:f.edition}))} selected={festival}/>;
+  const header=<AdminPageHeader title="Festival results" description="Manage placements, awards, and winning participants for each festival."/>;
+  if(!festival)return <AdminShell identity={user} active="results"><div className="mx-auto max-w-[1280px] space-y-8">{header}{chooser}<div className="rounded-2xl border border-dashed border-surface-border bg-white px-6 py-14 text-center text-slate-600">Choose a festival to manage its results.</div></div></AdminShell>;
+  const {data:parent,error}=await db.from("festivals").select("id,title,slug,data").eq("id",festival??"").maybeSingle();
   if(error||!parent)throw new Error("Open Results from a saved festival.");
   const {data,error:readError}=await db.from("festival_results").select("*").eq("festival_id",parent.id).order("sort_order");
   if(readError)throw new Error("Cannot load results.");
@@ -23,5 +27,5 @@ export default async function Results({searchParams}:{searchParams:Promise<{fest
     for(const row of linked??[])numbers.set(row.id,row.registration_number);
   }
   const media=await listPublishedMediaChoices();
-  return <AdminShell identity={user} active="results">{chooser}<h1 className="mb-6 text-3xl font-bold">{parent.title} results</h1><ResultEditor festival={parent.id} segments={parent.data.segments??[]} sources={media.map(m=>({name:m.original_name,url:m.public_url??""}))} rows={(data??[]).map(row=>({...row,number:numbers.get(row.registration_id)??""}))}/></AdminShell>
+  return <AdminShell identity={user} active="results"><div className="mx-auto max-w-[1280px] space-y-7">{header}<div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Selected festival</p><h2 className="text-2xl font-extrabold">{parent.title}</h2></div><div className="flex gap-4"><Link href="/admin/results" className="font-bold text-science-700 underline">Change festival</Link><Link href={`/festivals/${parent.slug}#results`} className="font-bold text-science-700 underline">View public results</Link></div></div><ResultEditor festival={parent.id} segments={parent.data.segments??[]} sources={media.map(m=>({name:m.original_name,url:m.public_url??""}))} rows={(data??[]).map(row=>({...row,number:numbers.get(row.registration_id)??""}))}/></div></AdminShell>
 }
