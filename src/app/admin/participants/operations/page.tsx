@@ -5,7 +5,7 @@ import {requireRole} from "@/lib/auth";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {AdminShell} from "../../_components/admin-shell";
 import {loadFestivals} from "../../registration-sheets/source";
-import {AttendanceForm,CancelPlaceForm,PaperForm} from "./forms";
+import {AttendanceForm,CancelPlaceForm,ContactPhoneForm,PaperForm} from "./forms";
 
 export default async function Operations({searchParams}:{searchParams:Promise<{id?:string}>}) {
   const identity=await requireRole(["editor","super_admin"],"/admin/participants/operations");
@@ -16,14 +16,15 @@ export default async function Operations({searchParams}:{searchParams:Promise<{i
   if(id){
     const client=await createSupabaseServerClient();
     const {data:r,error}=await client.from("festival_registrations")
-      .select("participant_name,registration_number,grade,category,festival_id,segment_slug,attendance,internal_remarks,status,revision,source,sheet_reference,sheet_serial")
+      .select("participant_name,registration_number,grade,category,festival_id,segment_slug,attendance,internal_remarks,status,revision,source,sheet_reference,sheet_serial,contact_phone")
       .eq("id",id).maybeSingle();
     if(error) throw new Error("Unable to read participant details.");
     if(!r) notFound();
     const festival=festivals.find(f=>f.id===r.festival_id);
     content=<><p>{r.participant_name} · {festival?.title} · {festival?.segments.find(s=>s.slug===r.segment_slug)?.title??r.segment_slug}</p>
       <p>Registration No.: {r.registration_number} · Class: {r.grade??"Not recorded"}{r.category&&` · ${r.category}`}{r.sheet_reference && ` · Sheet ${r.sheet_reference}, SL ${r.sheet_serial}`}</p>
-      {r.status==="registered"?<><AttendanceForm key={id} id={id} attendance={r.attendance} remarks={r.internal_remarks} revision={r.revision}/><CancelPlaceForm id={id}/></>:<p>This registration is cancelled.</p>}</>;
+      <p>Contact phone: {r.contact_phone??"Not recorded (older registration)"}</p>
+      {r.status==="registered"?<><ContactPhoneForm key={id+"-phone"} id={id} phone={r.contact_phone}/><AttendanceForm key={id} id={id} attendance={r.attendance} remarks={r.internal_remarks} revision={r.revision}/><CancelPlaceForm id={id}/></>:<p>This registration is cancelled.</p>}</>;
   }else content=<PaperForm festivals={festivals}/>;
   return <AdminShell identity={identity} active="participants"><section className="space-y-5">
     <Link href="/admin/participants" className="underline">Back to participants</Link>

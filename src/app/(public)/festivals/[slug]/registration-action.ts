@@ -5,10 +5,12 @@ import {headers} from "next/headers";
 import {z} from "zod";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {registrationClasses,registrationCategories} from "@/lib/segment-registration";
+import {normalizeContactPhone} from "@/lib/registration-phone";
 
 const member = z.object({
   name:z.string().trim().min(2).max(120), institution:z.string().trim().min(2).max(180),
   grade:z.enum(registrationClasses),category:z.union([z.literal(""),z.enum(registrationCategories)]), email:z.string().trim().email().max(254).transform(value=>value.toLowerCase()),
+  phone:z.string().trim().max(24),
 });
 const submission=z.object({festival:z.string().min(1).max(200),segment:z.string().min(1).max(200),
   team:z.string().trim().max(100),request:z.uuid(),members:z.array(member).min(1).max(100),
@@ -23,6 +25,9 @@ export async function registerParticipant(input:unknown) {
     return {message:prefix+"Check "+String(issue.path.at(-1))+". "+issue.message};
   }
   const entry=result.data;
+  const phones=entry.members.map(member=>member.phone ? normalizeContactPhone(member.phone) : null);
+  if(!phones[0]) return {message:"Contact phone number is required. Enter a valid Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX)."};
+  if(phones.some((phone,index)=>entry.members[index].phone && !phone)) return {message:"Enter a valid Bangladesh mobile number for each contact phone number provided."};
   if(entry.website.trim()) return {message:"Registration could not be confirmed."};
   const duplicateKeys=entry.members.map(m=>JSON.stringify([m.name.trim().normalize("NFKC").replace(/\s+/g," ").toLowerCase(),m.institution.trim().normalize("NFKC").replace(/\s+/g," ").toLowerCase(),m.grade]));
   if(new Set(duplicateKeys).size!==duplicateKeys.length) return {message:"The same participant appears more than once in this team."};
@@ -34,11 +39,11 @@ export async function registerParticipant(input:unknown) {
     const hash=(text:string)=>createHmac("sha256",secret).update(text).digest("hex");
     const requestHeaders=await headers();
     const address=requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || requestHeaders.get("x-real-ip") || "unknown";
-    const members=entry.members.map(m=>{
+    const members=entry.members.map((m,index)=>{
       const email=m.email;
       const name=m.name.normalize("NFKC").replace(/\s+/g," ").toLowerCase();
       const identity=[entry.festival,entry.segment,email,entry.request];
-      return {...m,email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
+      return {...m,phone:phones[index],email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
     });
     const client=createSupabaseAdminClient();
     const {data,error}=await client.rpc("register_festival_roster",{

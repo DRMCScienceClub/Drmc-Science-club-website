@@ -5,7 +5,8 @@ import {useState,type FormEvent} from "react";
 import {Select} from "@/components/ui/select";
 import type {FestivalChoice} from "../../registration-sheets/options";
 import {registrationClasses,categoriesForClass} from "@/lib/segment-registration";
-import {cancelPlace,review,transcribe} from "./actions";
+import {contactPhoneHint,normalizeContactPhone} from "@/lib/registration-phone";
+import {cancelPlace,review,transcribe,updatePhone} from "./actions";
 
 const field="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2";
 const button="rounded-lg bg-navy-950 px-4 py-2 font-bold text-white disabled:opacity-50";
@@ -39,6 +40,7 @@ export function PaperForm({festivals}:{festivals:FestivalChoice[]}) {
     <label>Participant name <span className="text-red-600">*</span><input className={field} name="name" required minLength={2} maxLength={120}/></label>
     <label>Institution <span className="text-red-600">*</span><input className={field} name="institution" required minLength={2} maxLength={180}/></label>
     <label>Email <span className="text-red-600">*</span><input className={field} type="email" name="email" required maxLength={254}/></label>
+    <label>Contact phone number <span className="text-red-600">*</span><input className={field} type="tel" name="phone" required autoComplete="tel" inputMode="tel" maxLength={24} onInvalid={e=>e.currentTarget.setCustomValidity("Enter a contact phone number.")} onInput={e=>e.currentTarget.setCustomValidity("")}/><span className="mt-1 block text-sm text-slate-500">{contactPhoneHint}</span></label>
     <label>Class / grade<Select name="grade" value={grade} onChange={e=>setGrade(e.target.value)} required><option value="">Select class</option>{registrationClasses.filter(c=>segment?.eligibleClasses.includes(c)).map(c=><option key={c} value={c}>{c==="University"?c:`Class ${c}`}</option>)}</Select></label>
     {!!segment?.categoryRules.length && <label>Category<Select key={segment.slug+grade} name="category" required defaultValue={categoriesForClass(segment,grade).length===1?categoriesForClass(segment,grade)[0]:""}><option value="">Select category</option>{categoriesForClass(segment,grade).map(c=><option key={c} value={c}>{c}</option>)}</Select></label>}
     {!segment?.categoryRules.length && <input type="hidden" name="category" value=""/>}
@@ -47,6 +49,18 @@ export function PaperForm({festivals}:{festivals:FestivalChoice[]}) {
     <label>Printed row serial (SL)<input className={field} name="serial" type="number" min={1} max={1000500} required/></label>
     {operation.result.duplicate && <label className="checkbox-choice"><Checkbox name="confirm" required onChange={e=>e.stopPropagation()}/> I checked the matching entry and this is a different participant.</label>}
     <button className={button} disabled={operation.busy||operation.result.saved||!festival.segments.length||!segment?.eligibleClasses.length}>Save paper registration</button>
+    <p role="status">{operation.result.message}</p>
+  </form>;
+}
+export function ContactPhoneForm({id,phone}:{id:string;phone:string|null}) {
+  const operation=useOperation(updatePhone);
+  const [value,setValue]=useState(phone??"");
+  const valid=!!normalizeContactPhone(value);
+  return <form onSubmit={operation.submit} className="grid max-w-xl gap-3 rounded-2xl border border-surface-border p-4">
+    <h2 className="text-lg font-bold">Registration contact</h2>
+    <input type="hidden" name="id" value={id}/>
+    <label>Contact phone number <span className="text-red-600">*</span><input className={field} type="tel" name="phone" value={value} onChange={e=>setValue(e.target.value)} required autoComplete="tel" inputMode="tel" maxLength={24}/><span className="mt-1 block text-sm text-slate-500">{contactPhoneHint}</span></label>
+    <button className={button} disabled={operation.busy||!valid}>Save contact number</button>
     <p role="status">{operation.result.message}</p>
   </form>;
 }

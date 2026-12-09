@@ -6,6 +6,7 @@ import {useRef,useState} from "react";
 import Link from "next/link";
 import {Select} from "@/components/ui/select";
 import {registrationClasses,categoriesForClass,type CategoryRule} from "@/lib/segment-registration";
+import {contactPhoneHint,normalizeContactPhone} from "@/lib/registration-phone";
 import {registerParticipant} from "./registration-action";
 
 type Props={festival:string;segment:string;festivalTitle:string;segmentTitle:string;team:boolean;min:number;max:number;sameInstitution:boolean;eligibleClasses:string[];categoryRules:CategoryRule[];allowMixedClasses:boolean};
@@ -21,7 +22,9 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
     e.preventDefault(); if(lock.current)return;
     const data=new FormData(e.currentTarget);
     const members=ids.map(id=>({name:String(data.get("name"+id)),institution:String(data.get("institution"+id)).trim(),
-      grade:String(data.get("grade"+id)),category:String(data.get("category"+id)??""),email:String(data.get("email"+id)??"").trim()}));
+      grade:String(data.get("grade"+id)),category:String(data.get("category"+id)??""),email:String(data.get("email"+id)??"").trim(),phone:String(data.get("phone"+id)??"")}));
+    const invalidPhone=members.findIndex((member,index)=>(index===0 || member.phone.trim()) && !normalizeContactPhone(member.phone));
+    if(invalidPhone>=0){setMessage(`${team && invalidPhone>0?`Member ${invalidPhone+1}: `:""}Enter a valid Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX).`);return;}
     if(sameInstitution && members.some(m=>m.institution.toLowerCase()!==members[0].institution.toLowerCase())){
       setMessage("All members must be from the same institution for this segment.");return;
     }
@@ -50,6 +53,7 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
         <label>Class / grade <span className="text-red-600">*</span><Select name={"grade"+id} value={grades[id]??""} onChange={e=>setGrades({...grades,[id]:e.target.value})} required><option value="" disabled>Select class</option>{registrationClasses.filter(c=>eligibleClasses.includes(c)).map(c=><option key={c} value={c}>{c==="University"?c:`Class ${c}`}</option>)}</Select></label>
         {categoryRules.length>0 && <label>Category <span className="text-red-600">*</span><Select name={"category"+id} key={`${id}-${grades[id]}`} required defaultValue={categoriesForClass({categoryRules},grades[id]??"").length===1?categoriesForClass({categoryRules},grades[id])[0]:""}><option value="" disabled>Select category</option>{categoriesForClass({categoryRules},grades[id]??"").map(c=><option key={c} value={c}>{c}</option>)}</Select></label>}
         <label>Email <span className="text-red-600">*</span><input type="email" name={"email"+id} required maxLength={254} className={field}/></label>
+        <label>Contact phone number {index===0?<span className="text-red-600">*</span>:<span className="text-sm text-slate-500">(optional)</span>}<input type="tel" name={"phone"+id} required={index===0} autoComplete={index===0?"tel":"off"} inputMode="tel" maxLength={24} className={field} aria-describedby={index===0?`contact-phone-hint-${id}`:undefined}/>{index===0&&<span id={`contact-phone-hint-${id}`} className="mt-1 block text-sm text-slate-500">{contactPhoneHint}</span>}</label>
         </div>
         {index>0 && ids.length>min && <button type="button" className="justify-self-start font-bold underline" onClick={()=>setIds(ids.filter(x=>x!==id))}>Remove member</button>}
       </section>)}

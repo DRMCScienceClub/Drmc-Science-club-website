@@ -5,16 +5,20 @@ import {revalidatePath} from "next/cache";
 import {requireRole} from "@/lib/auth";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {registrationClasses,registrationCategories} from "@/lib/segment-registration";
+import {normalizeContactPhone} from "@/lib/registration-phone";
 
 const paper=z.object({
   festival:z.uuid(),segment:z.string().min(1).max(200),name:z.string().trim().min(2).max(120),
   institution:z.string().trim().min(2).max(180),team:z.string().trim().max(100),
   grade:z.enum(registrationClasses),category:z.union([z.literal(""),z.enum(registrationCategories)]),
   email:z.email().max(254).transform(value=>value.trim().toLowerCase()),
+  phone:z.string().trim().min(1).max(24).refine(value=>!!normalizeContactPhone(value)),
   sheet:z.string().trim().toUpperCase().regex(/^[A-F0-9]{8}$/),serial:z.coerce.number().int().min(1).max(1000500),
 });
 export async function transcribe(form:FormData) {
   await requireRole(["editor","super_admin"],"/admin/participants");
+  if(!normalizeContactPhone(String(form.get("phone")??"")))
+    return {message:"Enter a valid contact phone number (01XXXXXXXXX or +8801XXXXXXXXX)."};
   const input=paper.safeParse(Object.fromEntries(form));
   if(!input.success) return {message:"Check the participant details, eight-character sheet reference and positive serial number."};
   const v=input.data;
@@ -22,7 +26,7 @@ export async function transcribe(form:FormData) {
   const {data,error}=await client.rpc("transcribe_festival_registration_v2",{
     p_festival:v.festival,p_segment:v.segment,p_name:v.name,p_institution:v.institution,
     p_team:v.team,p_sheet:v.sheet,p_serial:v.serial,p_confirm:form.get("confirm")==="on",p_grade:v.grade,p_category:v.category,
-    p_email:v.email,
+    p_email:v.email,p_phone:normalizeContactPhone(v.phone),
   });
   if(error?.message.includes("possible_duplicate")) return {duplicate:true,message:"A registration with this name and institution already exists in this segment. Check the directory before adding a different participant."};
   if(error?.message.includes("paper_row_used")) return {message:"This sheet and serial number have already been entered. Check the directory for the saved entry."};
@@ -32,6 +36,18 @@ export async function transcribe(form:FormData) {
   revalidatePath("/admin/participants");
   const {data:row}=await client.from("festival_registrations").select("registration_number").eq("id",data).single();
   return {saved:true,message:"Registration saved, pending email verification. No.: "+(row?.registration_number??data)+". Ask the participant to visit Find my registration."};
+}
+
+export async function updatePhone(form:FormData) {
+  await requireRole(["editor","super_admin"],"/admin/participants/operations");
+  const id=z.uuid().safeParse(form.get("id"));
+  const phone=normalizeContactPhone(String(form.get("phone")??""));
+  if(!id.success || !phone) return {message:"Enter a valid Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX)."};
+  const client=await createSupabaseServerClient();
+  const {data,error}=await client.rpc("update_festival_registration_phone",{p_id:id.data,p_phone:phone});
+  if(error||!data) return {message:"Contact number could not be saved. Please retry."};
+  revalidatePath("/admin/participants/operations");
+  return {saved:true,message:"Contact number saved."};
 }
 
 export async function review(form:FormData) {
