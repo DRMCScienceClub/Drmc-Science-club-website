@@ -13,6 +13,7 @@ import { Icon } from "@/components/ui/icon";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getFestival, getFestivals } from "@/lib/content";
+import { festivalScheduleHeading } from "@/lib/festival-duration";
 import { FestivalScheduleDay } from "./festival-schedule-day";
 import type {
   Festival,
@@ -262,7 +263,7 @@ export default async function FestivalDetailPage({
               title={
                 festival.recordStatus === "poster-verified"
                   ? "Detailed timetable not yet digitised."
-                  : "A clear path through two full days."
+                  : festivalScheduleHeading(festival.startDate, festival.endDate)
               }
               description={
                 festival.recordStatus === "poster-verified"
