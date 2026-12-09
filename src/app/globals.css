@@ -878,3 +878,47 @@ html.theme-dark input.ui-checkbox:indeterminate {
 @media print {
   .ui-checkbox { print-color-adjust: economy; }
 }
+
+/* Festival timetable: only long days scroll; short days keep their natural height. */
+.festival-schedule-scroll { position: relative; }
+.festival-schedule-events {
+  max-height: var(--schedule-six-rows-height, 39rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-focus) transparent;
+}
+.festival-schedule-events::-webkit-scrollbar { width: 0.55rem; }
+.festival-schedule-events::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--theme-focus);
+  background-clip: padding-box;
+}
+.festival-schedule-events:focus-visible {
+  outline: 3px solid var(--theme-focus);
+  outline-offset: -3px;
+}
+.festival-schedule-hint {
+  border-top: 1px solid var(--theme-border);
+  background: var(--theme-surface);
+  color: var(--theme-ink-muted);
+  padding: 0.55rem 1.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: right;
+}
+@media (max-width: 639px) {
+  .festival-schedule-events {
+    max-height: min(var(--schedule-six-rows-height, 39rem), 58dvh);
+  }
+}
+@media print {
+  .festival-schedule-day { overflow: visible !important; break-inside: auto; }
+  .festival-schedule-events {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .festival-schedule-hint { display: none !important; }
+  .festival-schedule-scroll, .festival-schedule-scroll li { break-inside: auto; }
+}

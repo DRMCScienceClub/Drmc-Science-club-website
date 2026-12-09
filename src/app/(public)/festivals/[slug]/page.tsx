@@ -13,6 +13,7 @@ import { Icon } from "@/components/ui/icon";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getFestival, getFestivals } from "@/lib/content";
+import { FestivalScheduleDay } from "./festival-schedule-day";
 import type {
   Festival,
   FestivalOrganization,
@@ -271,57 +272,8 @@ export default async function FestivalDetailPage({
             />
             {festival.schedule.length > 0 ? (
               <div className="grid gap-6">
-                {festival.schedule.map((day, dayIndex) => (
-                  <article
-                    key={day.date}
-                    className="overflow-hidden rounded-3xl border border-surface-border bg-slate-50 shadow-card"
-                  >
-                    <header className="flex items-center justify-between gap-4 border-b border-slate-200 bg-navy-950 px-6 py-5 text-white">
-                      <div>
-                        <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-teal-300">
-                          Day {dayIndex + 1}
-                        </p>
-                        <h3 className="mt-1 font-display text-xl font-extrabold">
-                          {day.label}
-                        </h3>
-                      </div>
-                      <time
-                        dateTime={day.date}
-                        className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-science-100"
-                      >
-                        {day.date}
-                      </time>
-                    </header>
-                    <ol className="divide-y divide-slate-200 px-6">
-                      {day.items.map((item) => (
-                        <li
-                          key={`${item.time}-${item.title}`}
-                          className="grid gap-3 py-5 sm:grid-cols-[5.5rem_1fr]"
-                        >
-                          <time
-                            dateTime={`${day.date}T${item.time}:00+06:00`}
-                            className="font-display text-lg font-black text-science-700"
-                          >
-                            {item.time}
-                          </time>
-                          <div>
-                            <h4 className="font-bold text-navy-950">
-                              {item.title}
-                            </h4>
-                            {item.description && (
-                              <p className="mt-1 text-sm leading-6 text-slate-600">
-                                {item.description}
-                              </p>
-                            )}
-                            <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                              <Icon name="location" className="size-3.5" />
-                              {item.venue}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  </article>
+                {festival.schedule.toSorted((a, b) => a.date.localeCompare(b.date)).map((day, dayIndex) => (
+                  <FestivalScheduleDay key={`${day.date}-${dayIndex}`} day={day} dayNumber={dayIndex + 1} />
                 ))}
               </div>
             ) : (
