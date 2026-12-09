@@ -19,7 +19,7 @@ test("all public tables record scoped ACLs in their creating migration", () => {
         assert.ok(repair.includes(`public.${table}`), `forward repair missing ${table}`);
     }
   }
-  assert.equal(tables.length, 24);
+  assert.equal(tables.length, 25);
 });
 
 test("homepage mentor migration keeps drafts private and requires editor rights", () => {

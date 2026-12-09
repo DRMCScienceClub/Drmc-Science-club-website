@@ -6,6 +6,8 @@ import {z} from "zod";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {registrationClasses,registrationCategories} from "@/lib/segment-registration";
 import {normalizeContactPhone} from "@/lib/registration-phone";
+import {ensureConfirmationReference,sendInitialConfirmations} from "@/lib/registration-confirmation";
+import {lookupHash} from "@/lib/registration-lookup";
 
 const member = z.object({
   name:z.string().trim().min(2).max(120), institution:z.string().trim().min(2).max(180),
@@ -46,6 +48,8 @@ export async function registerParticipant(input:unknown) {
       return {...m,phone:phones[index],email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
     });
     const client=createSupabaseAdminClient();
+    const {data:wasExisting,error:existingError}=await client.rpc("festival_registration_request_exists",{p_request:entry.request});
+    if(existingError) return {message:"Registration is temporarily unavailable. Please try again later."};
     const {data,error}=await client.rpc("register_festival_roster",{
       p_festival:entry.festival,p_segment:entry.segment,p_team:entry.team,p_members:members,
       p_request:entry.request,p_rate_key:hash("festival-registration:"+address),
@@ -69,7 +73,21 @@ export async function registerParticipant(input:unknown) {
     const {data:numbers,error:numberError}=await client.rpc("festival_registration_roster_numbers",{p_id:data});
     const parsed=z.array(z.object({name:z.string(),number:z.string()})).safeParse(numbers);
     if(numberError || !parsed.success || !parsed.data.length) throw new Error();
-    const verificationMessage="Each participant can request an email verification code from Find my registration to review and accept their place.";
-    return {reference:parsed.data[0].number,references:parsed.data,verificationMessage};
+    let confirmationRef:string|null=null;
+    let deliveryMessage="The registration was saved, but verification email delivery could not be confirmed.";
+    try {
+      if(wasExisting){
+        confirmationRef=await ensureConfirmationReference(data);
+        deliveryMessage="This registration was already saved. No additional email was sent; resend a code from the confirmation page if needed.";
+      } else {
+        const delivery=await sendInitialConfirmations(data,lookupHash(`confirmation-ip:${address}`));
+        confirmationRef=delivery.leaderReference;
+        deliveryMessage=delivery.accepted<delivery.total
+          ? `${delivery.accepted} of ${delivery.total} verification emails were accepted by the email provider. Some may still be processing or need a retry.`
+          : `${delivery.accepted} verification email${delivery.accepted===1?" was":"s were"} accepted by the email provider. Inbox delivery is not guaranteed.`;
+      }
+    } catch { /* The registration is already saved; email can be retried. */ }
+    confirmationRef ??= await ensureConfirmationReference(data).catch(()=>null);
+    return {reference:parsed.data[0].number,references:parsed.data,confirmationRef,deliveryMessage};
   } catch {return {message:"Registration could not be confirmed. Please retry with the same details."};}
 }

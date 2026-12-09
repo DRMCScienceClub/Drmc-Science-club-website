@@ -8,7 +8,7 @@ export function EmailLookup(){
   const [email,setEmail]=useState(""),[code,setCode]=useState(""),[number,setNumber]=useState("");
   const [stage,setStage]=useState<"email"|"code"|"results">("email");
   const [rows,setRows]=useState<Row[]>([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
-  async function request(){setBusy(true);try{const result=await requestLookupCode(email);setMessage(result.message);if(result.ok)setStage("code");}finally{setBusy(false);}}
+  async function request(){setBusy(true);try{const result=await requestLookupCode(email);setMessage(result.message);if(result.ok){if(result.verified){const found=await getLookupRows();setRows(found.rows as Row[]);setStage("results");setMessage(found.ok?"":"Unable to load registrations right now.");}else setStage("code");}}finally{setBusy(false);}}
   async function verify(){setBusy(true);try{const result=await verifyLookupCode(email,code);setMessage(result.message);if(result.ok){const found=await getLookupRows();setRows(found.rows as Row[]);setStage("results");setMessage(found.ok?"":"Unable to load registrations right now.");}}finally{setBusy(false);}}
   async function reset(){setBusy(true);try{await clearLookup();setEmail("");setCode("");setNumber("");setRows([]);setMessage("");setStage("email");}finally{setBusy(false);}}
   return <section className="surface-card space-y-5 rounded-2xl border border-surface-border p-6">
@@ -21,5 +21,5 @@ export function EmailLookup(){
 function PlaceResponse({id,team,onDone}:{id:string;team:boolean;onDone:()=>Promise<void>}){
   const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
   async function respond(accept:boolean){setBusy(true);try{const result=await respondToPlace(id,accept);setMessage(result.message);await onDone();}finally{setBusy(false);}}
-  return <div className="mt-3 flex flex-wrap gap-3">{team&&<p className="w-full text-sm">Declining cancels the entire team registration.</p>}<button disabled={busy} className="rounded-lg bg-science-700 px-3 py-2 font-bold text-white" onClick={()=>void respond(true)}>Accept and verify my place</button><button disabled={busy} className="rounded-lg border px-3 py-2 font-bold" onClick={()=>void respond(false)}>{team?"Decline team place":"Decline registration"}</button>{message&&<p role="status">{message}</p>}</div>;
+  return <div className="mt-3 flex flex-wrap gap-3">{team&&<p className="w-full text-sm">Declining cancels the entire team registration.</p>}<button disabled={busy} className="rounded-lg bg-science-700 px-3 py-2 font-bold text-white" onClick={()=>void respond(true)}>Confirm my participation</button><button disabled={busy} className="rounded-lg border px-3 py-2 font-bold" onClick={()=>void respond(false)}>{team?"Decline team place":"Decline registration"}</button>{message&&<p role="status">{message}</p>}</div>;
 }

@@ -11,6 +11,11 @@ export async function requestLookupCode(raw:string){
   const email=normalizeEmail(raw);
   if(!emailSchema.safeParse(email).success)return {ok:false,message:"Enter a valid email address."};
   try{
+    const existing=await lookupTokenHash();
+    if(existing){
+      const {data:authorizedEmail}=await createSupabaseAdminClient().rpc("festival_lookup_email",{p_token_hash:existing});
+      if(authorizedEmail===email)return {ok:true,verified:true,message:"Your recent email verification is still valid."};
+    }
     await clearLookup();
     const header=await headers();
     const ip=header.get("x-forwarded-for")?.split(",")[0]?.trim()||header.get("x-real-ip")||"unknown";
@@ -65,5 +70,5 @@ export async function respondToPlace(id:string,accept:boolean){
   if(!hash)return {message:"Verify your email first."};
   const {data,error}=await createSupabaseAdminClient().rpc("festival_lookup_respond",{p_token_hash:hash,p_id:id,p_accept:accept});
   if(error||!data)return {message:"This invitation could not be updated. It may have expired."};
-  return {message:accept?"Your place is verified.":"The team place was declined."};
+  return {message:accept?"Your participation is confirmed.":"The team place was declined."};
 }
