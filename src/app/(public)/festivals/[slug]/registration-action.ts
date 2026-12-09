@@ -74,17 +74,17 @@ export async function registerParticipant(input:unknown) {
     const parsed=z.array(z.object({name:z.string(),number:z.string()})).safeParse(numbers);
     if(numberError || !parsed.success || !parsed.data.length) throw new Error();
     let confirmationRef:string|null=null;
-    let deliveryMessage="The registration was saved, but verification email delivery could not be confirmed.";
+    let deliveryMessage="We couldn’t send your code. Your registration is saved. Please try again.";
     try {
       if(wasExisting){
         confirmationRef=await ensureConfirmationReference(data);
-        deliveryMessage="This registration was already saved. No additional email was sent; resend a code from the confirmation page if needed.";
+        deliveryMessage="This registration was already saved. No new code was sent; use the resend option on the confirmation page if needed.";
       } else {
         const delivery=await sendInitialConfirmations(data,lookupHash(`confirmation-ip:${address}`));
         confirmationRef=delivery.leaderReference;
-        deliveryMessage=delivery.accepted<delivery.total
-          ? `${delivery.accepted} of ${delivery.total} verification emails were accepted by the email provider. Some may still be processing or need a retry.`
-          : `${delivery.accepted} verification email${delivery.accepted===1?" was":"s were"} accepted by the email provider. Inbox delivery is not guaranteed.`;
+        deliveryMessage=delivery.accepted>0
+          ? "Verification code sent. Check your inbox or spam folder and enter the six-digit code below."
+          : "We couldn’t send your code. Your registration is saved. Please try again.";
       }
     } catch { /* The registration is already saved; email can be retried. */ }
     confirmationRef ??= await ensureConfirmationReference(data).catch(()=>null);

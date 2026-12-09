@@ -18,13 +18,13 @@ export async function resendConfirmationCode(reference:string,team=false) {
     const result=await resendConfirmation(reference,lookupHash(`confirmation-ip:${ip}`),team);
     const context=await confirmationContext(reference);
     const message=result.accepted
-      ? `${result.accepted} email${result.accepted===1?" was":"s were"} accepted by the email provider. Check the inbox; delivery is not guaranteed.`
+      ? "A new verification code has been sent. Use the latest code."
       : result.state==="cooldown"?"Please wait before requesting another code."
       : result.state==="limited"?"Too many requests. Please try again later."
-      : result.failed?"Registration saved, but the email could not be sent. You can retry."
+      : result.failed?"We couldn’t send your code. Your registration is saved. Please try again."
       : "No new code was sent. Check the current email or try again later.";
     return {message,context};
-  } catch {return {message:"Email could not be sent right now. Your registration remains saved.",context:await confirmationContext(reference)};}
+  } catch {return {message:"We couldn’t send your code. Your registration is saved. Please try again.",context:await confirmationContext(reference)};}
 }
 
 export async function verifyAndConfirmRegistration(reference:string,rawCode:string) {
@@ -44,8 +44,8 @@ export async function verifyAndConfirmRegistration(reference:string,rawCode:stri
       return {state:"confirmed",message:"Your email and participation are confirmed."};
     }
     if(data==="already_confirmed")return {state:data,message:"Your participation was already confirmed. Use Find my registration if you need a new card-access code."};
-    if(data==="expired")return {state:data,message:"This code or participation deadline has expired. Request a new code if the participation deadline is still open."};
+    if(data==="expired")return {state:data,message:"Your code has expired. Request a new code to continue."};
     if(data==="limited")return {state:data,message:"Too many incorrect attempts. Request a new code after the resend cooldown."};
-    return {state:"invalid",message:"That code is incorrect or has expired. Check it or request a new one."};
+    return {state:"invalid",message:"That code is incorrect. Please check it and try again."};
   }catch{return {state:"error",message:"Confirmation is unavailable right now. Please retry."};}
 }
