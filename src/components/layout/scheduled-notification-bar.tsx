@@ -36,8 +36,9 @@ export function ScheduledNotificationBar({
   return (
     <NotificationBar
       notice={{
-        label: notice.title,
+        title: notice.title,
         message: notice.message,
+        tone: notice.tone,
         href: notice.link?.href,
         action: notice.link?.label,
       }}
