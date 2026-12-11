@@ -8,6 +8,12 @@ test("a configured Google Maps search link yields the same location for the embe
   assert.equal(new URL(map.embed).searchParams.get("q"), new URL(map.link).searchParams.get("q"));
 });
 
+test("a Google Maps place link embeds its place coordinates instead of its viewport", () => {
+  const map = parseGoogleMapsLocation("https://www.google.com/maps/place/DRMC+SCIENCE+CLUB/@23.7645636,90.3690334,19.72z/data=!4m14!8m2!3d23.7654606!4d90.3688302!3m5!8m2!3d23.764378!4d90.3695874?entry=ttu");
+  assert.ok(map?.embed);
+  assert.equal(new URL(map.embed).searchParams.get("q"), "23.764378,90.3695874");
+});
+
 test("missing and unsafe URLs cannot produce an iframe", () => {
   for (const value of ["", "javascript:alert(1)", "https://google.com.evil.test/maps?q=club", "https://www.google.com/other?q=club", "http://maps.google.com/?q=club"]) {
     assert.equal(parseGoogleMapsLocation(value), null);

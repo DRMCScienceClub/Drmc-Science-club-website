@@ -9,7 +9,18 @@ export function parseGoogleMapsLocation(value: string): { link: string; embed: s
   if (!isGoogle && !isShort) return null;
   if (isShort) return { link: url.toString(), embed: null };
   if (url.pathname !== "/" && !url.pathname.startsWith("/maps")) return null;
-  const query = (url.searchParams.get("q") || url.searchParams.get("query") || "").trim();
+  let query = (url.searchParams.get("q") || url.searchParams.get("query") || "").trim();
+  if (!query && url.pathname.startsWith("/maps/place/")) {
+    // Place links contain a viewport and the actual place coordinates. Use the
+    // final place pair so the embed matches the configured destination.
+    const pairs = [...url.pathname.matchAll(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/g)];
+    const place = pairs.at(-1);
+    if (place) {
+      const latitude = Number(place[1]);
+      const longitude = Number(place[2]);
+      if (Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) query = `${latitude},${longitude}`;
+    }
+  }
   const embed = query && query.length <= 500
     ? `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`
     : null;
