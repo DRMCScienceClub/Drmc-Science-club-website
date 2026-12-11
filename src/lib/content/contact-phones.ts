@@ -13,7 +13,7 @@ export type PublicRoleContact = { role: RoleContactKey; label: string; phone: st
 
 export function displayBangladeshMobile(phone: string) {
   const normalized = normalizeContactPhone(phone);
-  return normalized ? `${normalized.slice(3, 8)} ${normalized.slice(8)}` : "";
+  return normalized ?? "";
 }
 
 export function parsePrivateRoleContacts(value: unknown): PrivateRoleContacts {

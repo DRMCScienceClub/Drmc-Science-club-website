@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { displayBangladeshMobile, roleContactDefinitions, type PrivateRoleContacts, type RoleContactKey } from "@/lib/content/contact-phones";
+import { roleContactDefinitions, type PrivateRoleContacts, type RoleContactKey } from "@/lib/content/contact-phones";
 import {
   savePublicContactSettingsAction,
   type ContactSettingsFormResult,
@@ -34,7 +34,7 @@ function Field({ name, label, value, type = "text", errors, full = false, help, 
 }
 
 function RolePhoneEditor({ roleKey, label, initial, errors }: { roleKey: RoleContactKey; label: string; initial: PrivateRoleContacts[RoleContactKey]; errors?: string[] }) {
-  const [phone, setPhone] = useState(displayBangladeshMobile(initial.phone));
+  const [phone, setPhone] = useState(initial.phone);
   const [showPublicly, setShowPublicly] = useState(initial.showPublicly);
   return <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
     <label htmlFor={`${roleKey}Phone`} className="block text-sm font-extrabold text-navy-900">{label} phone <span className="text-xs font-normal text-slate-500">(optional)</span></label>

@@ -30,6 +30,7 @@ test("role settings normalize local and international numbers and preserve visib
   assert.equal(stored.clubModerator.phone, "+8801711111111");
   assert.equal(stored.clubPresident.phone, "+8801822222222");
   assert.equal(stored.webDevelopmentSecretary.phone, "+8801933333333");
+  assert.equal(approvedRoleContacts(stored)[0].displayPhone, "+8801711111111");
   assert.deepEqual(approvedRoleContacts(stored).map((item) => item.label), ["Club Moderator", "Web Development Secretary"]);
   assert.deepEqual(publicPhoneList(parsePublicRoleContacts(approvedRoleContacts(stored))).map((item) => item.label), ["Club Moderator", "Web Development Secretary"]);
 });
