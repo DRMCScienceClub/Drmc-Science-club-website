@@ -112,7 +112,7 @@ export function FestivalOrganizationsField({
   })), null, 2);
 
   return (
-    <section className="md:col-span-2 rounded-2xl border border-science-200 bg-science-50/60 p-4 sm:p-5">
+    <section className="min-w-0 md:col-span-2 rounded-2xl border border-science-200 bg-science-50/60 p-4 sm:p-5">
       <textarea name={name} value={serialized} readOnly hidden />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -123,20 +123,20 @@ export function FestivalOrganizationsField({
 
       <div className="mt-4 space-y-4">
         {organizations.map((organization, index) => (
-          <article key={`${label}-${index}`} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <article key={`${label}-${index}`} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-science-700">{label.slice(0, -1)} {index + 1}</p>
               <button type="button" onClick={() => setOrganizations((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-extrabold text-red-700 hover:bg-red-50"><Icon name="close" className="size-3.5" /> Remove</button>
             </div>
 
-            <div className="mt-4 grid gap-4 lg:grid-cols-[8rem_minmax(0,1fr)]">
-              <div className="relative grid aspect-square place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+            <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-[8rem_minmax(0,1fr)]">
+              <div className="relative grid size-32 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
                 {organization.logo?.src && !organization.logo.src.startsWith("media:") ? (
                   <Image src={organization.logo.src} alt={organization.logo.alt || ""} fill sizes="128px" className="object-contain p-2" />
                 ) : <Icon name="globe" className="size-8 text-slate-300" />}
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid min-w-0 gap-4 sm:grid-cols-2">
                 <label className="text-xs font-extrabold text-navy-900">Organization name
                   <input value={organization.name} onChange={(event) => update(index, { name: event.target.value })} required className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
                 </label>
@@ -153,8 +153,8 @@ export function FestivalOrganizationsField({
                     <MediaChoicePicker choices={imageMedia} selectedUrl={organization.logo?.src} onSelect={(asset) => chooseMedia(index, asset)} />
                   </div>
                 </div>
-                <label className="text-xs font-extrabold text-navy-900 sm:col-span-2">Logo URL
-                  <input value={organization.logo?.src?.startsWith("media:") ? "" : organization.logo?.src ?? ""} onChange={(event) => updateLogo(index, { src: event.target.value })} placeholder={organization.logo?.src?.startsWith("media:") ? "Uploaded file attached · enter URL to replace" : "Enter an approved path"} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 font-mono text-xs font-semibold" />
+                <label className="min-w-0 text-xs font-extrabold text-navy-900 sm:col-span-2">Logo URL
+                  <input value={organization.logo?.src?.startsWith("media:") ? "" : organization.logo?.src ?? ""} onChange={(event) => updateLogo(index, { src: event.target.value })} placeholder={organization.logo?.src?.startsWith("media:") ? "Uploaded file attached · enter URL to replace" : "Enter an approved path"} className="mt-1.5 min-h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 font-mono text-xs font-semibold" />
                 </label>
                 <label className="text-xs font-extrabold text-navy-900 sm:col-span-2">Logo alternative text
                   <input value={organization.logo?.alt ?? ""} onChange={(event) => updateLogo(index, { alt: event.target.value })} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />

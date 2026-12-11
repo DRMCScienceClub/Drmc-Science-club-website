@@ -94,15 +94,20 @@ export function DirectMediaUpload({ label, value, kind = "image", altText = "", 
 
   const displayedPreview = value.startsWith("media:") ? preview : value;
   const previewIsImage = mimeType ? mimeType.startsWith("image/") : kind === "image" || (kind === "either" && !/\.pdf($|\?)/i.test(displayedPreview));
-  return <div className={`rounded-xl border border-dashed p-3 ${dragging ? "border-science-500 bg-science-50" : "border-surface-border bg-slate-50/60"}`}
+  const displayName = filename || (value ? value.startsWith("media:") ? "Uploaded file" : value.split("/").at(-1) ?? value : "No file selected");
+  return <div className={`w-full min-w-0 rounded-xl border border-dashed p-3 ${dragging ? "border-science-500 bg-science-50" : "border-surface-border bg-slate-50/60"}`}
     onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
     onDragLeave={() => setDragging(false)}
     onDrop={(event) => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]); }}>
-    <div className="flex flex-wrap items-center gap-3">
-      {displayedPreview && previewIsImage ? <div className="relative size-16 overflow-hidden rounded-lg border border-surface-border bg-white"><Image src={displayedPreview} alt="Selected media preview" fill sizes="64px" className="object-contain p-1" unoptimized={displayedPreview.includes("/storage/v1/object/sign/")} /></div> : <Icon name={kind === "document" ? "book" : "download"} className="size-6 text-science-700" />}
-      <div className="min-w-0 flex-1"><p className="break-all text-xs font-bold text-navy-950">{filename || (value ? value.startsWith("media:") ? "Uploaded file" : value.split("/").at(-1) : "No file selected")}</p><p className="mt-1 text-xs text-slate-600">{kind === "document" ? "PDF · maximum 25 MB" : kind === "image" ? "JPEG, PNG, WebP, AVIF · maximum 25 MB" : allowed}</p></div>
-      <button type="button" disabled={busy} onClick={() => input.current?.click()} className="min-h-10 rounded-lg bg-science-700 px-3 text-xs font-extrabold text-white disabled:opacity-50">{busy ? "Uploading…" : value ? "Replace file" : `Upload ${kind === "document" ? "PDF" : "image"}`}</button>
-      {value && <button type="button" disabled={busy} onClick={() => { setPreview(""); setFilename(""); setMessage(""); onRemove(); }} className="min-h-10 rounded-lg border border-red-200 px-3 text-xs font-bold text-red-700 disabled:opacity-50">Remove</button>}
+    <div className="grid min-w-0 grid-cols-[4rem_minmax(0,1fr)] items-center gap-3">
+      <div className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-surface-border bg-white">
+        {displayedPreview && previewIsImage ? <Image src={displayedPreview} alt="Selected media preview" fill sizes="64px" className="object-contain p-1" unoptimized={displayedPreview.includes("/storage/v1/object/sign/")} /> : <Icon name={kind === "document" ? "book" : "download"} className="size-6 text-science-700" />}
+      </div>
+      <div className="min-w-0"><p className="truncate text-xs font-bold text-navy-950" title={displayName}>{displayName}</p><p className="mt-1 text-xs leading-5 text-slate-600">{kind === "document" ? "PDF · maximum 25 MB" : kind === "image" ? "JPEG, PNG, WebP, AVIF · maximum 25 MB" : allowed}</p></div>
+    </div>
+    <div className="mt-3 flex min-w-0 flex-wrap gap-2">
+      <button type="button" disabled={busy} onClick={() => input.current?.click()} className="min-h-10 whitespace-nowrap rounded-lg bg-science-700 px-3 text-xs font-extrabold text-white disabled:opacity-50">{busy ? "Uploading…" : value ? "Replace file" : `Upload ${kind === "document" ? "PDF" : "image"}`}</button>
+      {value && <button type="button" disabled={busy} onClick={() => { setPreview(""); setFilename(""); setMessage(""); onRemove(); }} className="min-h-10 whitespace-nowrap rounded-lg border border-red-200 px-3 text-xs font-bold text-red-700 disabled:opacity-50">Remove</button>}
     </div>
     <input ref={input} type="file" accept={accept} className="sr-only" tabIndex={-1} onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = ""; }} />
     {kind !== "document" && <label className="mt-3 block text-xs font-bold text-navy-950">Image description<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={240} className="mt-1 min-h-10 w-full rounded-lg border border-surface-border bg-white px-3 text-sm" /></label>}

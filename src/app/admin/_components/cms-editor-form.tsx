@@ -90,15 +90,15 @@ function MediaUrlField({ field, record, resource, errors, media }: { field: CmsF
   const previewable = !documentField && (url.startsWith("/") || /^https?:\/\//.test(url));
   const label = field.name === "cover_image_url" && resource.key === "activities" ? "Activity poster image" : field.label;
   return (
-    <div>
+    <div className="min-w-0 md:col-span-2">
       <label htmlFor={`cms-media-${field.name}`} className="text-sm font-extrabold text-navy-900">{label}</label>
-      <div className="mt-2 grid gap-3 sm:grid-cols-[6rem_minmax(0,1fr)]">
-        <div className="relative grid aspect-video place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 sm:aspect-square">
+      <div className="mt-2 grid min-w-0 gap-3 lg:grid-cols-[6rem_minmax(0,1fr)]">
+        <div className="relative grid size-24 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
           {previewable ? <Image src={url} alt="Selected cover preview" fill sizes="96px" className="object-contain p-2" /> : <Icon name="download" className="size-7 text-slate-300" />}
         </div>
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
           <input type="hidden" name={field.name} value={url} />
-          <input id={`cms-media-${field.name}`} type="text" value={url.startsWith("media:") ? "" : url} onChange={(event) => setUrl(event.target.value)} placeholder={url.startsWith("media:") ? "Uploaded file attached · enter URL to replace" : "https://… or an approved asset path"} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-xs font-semibold text-navy-950 shadow-sm" />
+          <input id={`cms-media-${field.name}`} type="text" value={url.startsWith("media:") ? "" : url} onChange={(event) => setUrl(event.target.value)} placeholder={url.startsWith("media:") ? "Uploaded file attached · enter URL to replace" : "https://… or an approved asset path"} className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-xs font-semibold text-navy-950 shadow-sm" />
           <DirectMediaUpload label={label} value={url} kind={mediaKind} onUploaded={(result) => setUrl(result.reference)} onRemove={() => setUrl("")} />
           <MediaChoicePicker
             choices={choices}
@@ -171,17 +171,17 @@ function CmsEditorFormContent({
   const uploadBusy = useDirectUploadBusy();
 
   return (
-    <form action={action} onSubmitCapture={(event) => { if (uploadBusy) event.preventDefault(); }} className="mt-7 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+    <form action={action} onSubmitCapture={(event) => { if (uploadBusy) event.preventDefault(); }} className="mt-7 grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <input type="hidden" name="resource" value={resource.key} />
       <input type="hidden" name="id" value={record?.id ?? ""} />
 
-      <div className="space-y-6">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6" aria-labelledby="editor-content-heading">
+      <div className="min-w-0 space-y-6">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6" aria-labelledby="editor-content-heading">
           <div className="border-b border-slate-200 pb-4">
             <h2 id="editor-content-heading" className="font-display text-xl font-extrabold text-navy-950">Public content</h2>
             <p className="mt-1 text-sm leading-6 text-slate-500">The title, URL, summary, and presentation fields visible on the public website.</p>
           </div>
-          <div className="mt-5 grid gap-5 md:grid-cols-2">
+          <div className="mt-5 grid min-w-0 gap-5 md:grid-cols-2">
             {resource.fields.map((field) => field.name === "title" ? (
               <div key={field.name} className="md:col-span-2">
                 <label htmlFor="cms-title" className="text-sm font-extrabold text-navy-900">Title <span className="text-red-600" aria-hidden="true">*</span></label>

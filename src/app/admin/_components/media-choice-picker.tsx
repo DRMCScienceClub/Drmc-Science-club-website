@@ -28,13 +28,13 @@ export function MediaChoicePicker({
   }
 
   return (
-    <details ref={detailsRef} className="group relative">
-      <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-science-300 hover:bg-science-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-600">
-        <span className="truncate">{selected?.original_name ?? placeholder}</span>
+    <details ref={detailsRef} className="group relative w-full min-w-0">
+      <summary className="flex min-h-10 min-w-0 cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-science-300 hover:bg-science-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-600">
+        <span className="min-w-0 truncate" title={selected?.original_name ?? placeholder}>{selected?.original_name ?? placeholder}</span>
         <span aria-hidden className="shrink-0 text-science-700 transition-transform group-open:rotate-180">⌄</span>
       </summary>
 
-      <div className="absolute left-0 right-0 z-40 mt-2 grid overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl sm:min-w-[30rem] sm:grid-cols-[minmax(0,1fr)_10rem]">
+      <div className="absolute left-0 right-0 z-40 mt-2 grid min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl lg:grid-cols-[minmax(0,1fr)_10rem]">
         <div className="max-h-72 overflow-y-auto overscroll-contain p-2" role="listbox" aria-label="Published media">
           {choices.map((asset) => {
             const isImage = asset.mime_type.startsWith("image/") && Boolean(asset.public_url);

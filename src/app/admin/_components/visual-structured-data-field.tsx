@@ -150,13 +150,13 @@ function ImageEditor({ value, path, update, media }: { value: JsonObject; path: 
   const src = String(value.src ?? "");
   const previewable = src.startsWith("/") || /^https?:\/\//.test(src);
   return (
-    <div className="grid gap-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
-      <div className="relative grid aspect-square place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[7rem_minmax(0,1fr)]">
+      <div className="relative grid size-28 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
         {previewable ? <Image src={src} alt={String(value.alt ?? "")} fill sizes="112px" className="object-contain p-2" /> : <Icon name="download" className="size-8 text-slate-300" />}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2"><DirectMediaUpload label="Image" value={src} altText={String(value.alt ?? "")} onUploaded={(asset) => update(path, { ...value, src: asset.reference, alt: asset.altText, width: asset.width ?? Number(value.width ?? 1600), height: asset.height ?? Number(value.height ?? 900) })} onRemove={() => update([...path, "src"], "")} /></div>
-        <label className="text-xs font-extrabold text-navy-900 sm:col-span-2">Image URL<input value={src.startsWith("media:") ? "" : src} onChange={(event) => update([...path, "src"], event.target.value)} placeholder={src.startsWith("media:") ? "Uploaded file attached · enter URL to replace" : "Enter an approved path"} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 font-mono text-xs font-semibold" /></label>
+        <label className="min-w-0 text-xs font-extrabold text-navy-900 sm:col-span-2">Image URL<input value={src.startsWith("media:") ? "" : src} onChange={(event) => update([...path, "src"], event.target.value)} placeholder={src.startsWith("media:") ? "Uploaded file attached · enter URL to replace" : "Enter an approved path"} className="mt-1.5 min-h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 font-mono text-xs font-semibold" /></label>
         <div className="sm:col-span-2">
           <p className="text-xs font-extrabold text-navy-900">Choose existing media</p>
           <div className="mt-1.5">
@@ -258,7 +258,7 @@ export function VisualStructuredDataField({ resource, initialValue, media, error
   const update = (path: Path, value: JsonValue) => setData((current) => replaceAt(current, path, value) as JsonObject);
 
   return (
-    <section className="md:col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <section className="min-w-0 md:col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <textarea name="data_json" value={JSON.stringify(data, null, 2)} readOnly hidden />
       <div className="border-b border-slate-200 pb-4"><h3 className="font-display text-lg font-extrabold text-navy-950">Additional page details</h3><p className="mt-1 text-xs leading-5 text-slate-600">These visual fields update the structured public page data. Existing unlisted metadata is preserved automatically.</p></div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
