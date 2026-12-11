@@ -15,7 +15,7 @@ import type { Festival } from "@/types/content";
 export const metadata: Metadata = {
   title: "Science Festivals",
   description:
-    "Explore the latest verified DRMC National Science Carnival, its poster-backed programme, sponsors, partners, and past festival editions.",
+    "Explore DRMC Science Club festivals, programmes, and the published festival archive.",
   alternates: { canonical: "/festivals" },
   openGraph: {
     title: "DRMC National Science Festivals",
@@ -47,7 +47,7 @@ export default async function FestivalsPage() {
               href={`/festivals/${featuredFestival.slug}`}
               variant="secondary"
             >
-              Latest verified edition
+              Featured festival
             </ButtonLink>
           )}
           <ButtonLink href="#archive" variant="light" icon="calendar">
@@ -59,21 +59,16 @@ export default async function FestivalsPage() {
       <section className="site-surface py-18 sm:py-24">
         <Container>
           <div className="grid gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:items-end">
-            <SectionHeading
-              eyebrow="Latest verified edition"
-              title="The 17th carnival in the official record."
-              description="Explore the supplied poster, 44 listed programme segments, and poster-backed sponsor and partner acknowledgements from January 2026."
-            />
-            <div className="flex flex-wrap gap-x-8 gap-y-3 border-t border-slate-200 pt-6 text-sm font-semibold text-slate-600 lg:justify-end">
-              <span className="inline-flex items-center gap-2">
-                <Icon name="users" className="size-4 text-science-600" />
-                School & college divisions
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <Icon name="trophy" className="size-4 text-science-600" />
-                Multi-segment programme
-              </span>
-            </div>
+            {featuredFestival ? <SectionHeading
+              eyebrow="Featured festival"
+              title={featuredFestival.title}
+              description={featuredFestival.summary}
+            /> : <SectionHeading eyebrow="Festival archive" title="Festival archive" description="Explore published festival programmes and results." />}
+            {featuredFestival && <div className="flex flex-wrap gap-x-8 gap-y-3 border-t border-slate-200 pt-6 text-sm font-semibold text-slate-600 lg:justify-end">
+              <span className="inline-flex items-center gap-2"><Icon name="calendar" className="size-4 text-science-600" />{featuredFestival.dateLabel}</span>
+              {featuredFestival.venue && <span className="inline-flex items-center gap-2"><Icon name="location" className="size-4 text-science-600" />{featuredFestival.venue}</span>}
+              <span className="inline-flex items-center gap-2"><Icon name="trophy" className="size-4 text-science-600" />{featuredFestival.segments.length} {featuredFestival.segments.length === 1 ? "segment" : "segments"}</span>
+            </div>}
           </div>
 
           {featuredFestival ? (
@@ -81,8 +76,8 @@ export default async function FestivalsPage() {
           ) : (
             <div className="mt-10">
               <EmptyState
-                title="The latest festival record is being catalogued"
-                description="Verified dates and programme details will appear here as the archive is reviewed."
+                title="No published festival is available yet"
+                description="Published festival records will appear here when available."
                 action={{ label: "Explore past editions", href: "#archive" }}
               />
             </div>
@@ -99,7 +94,7 @@ export default async function FestivalsPage() {
             <SectionHeading
               eyebrow="Festival archive"
               title="Every edition leaves a useful record."
-              description="Revisit poster-backed themes, programme categories, available records, and visual highlights from past years."
+              description="Explore published festival themes, programmes, results, and archive details."
             />
             <dl className="grid grid-cols-2 gap-3 sm:min-w-72">
               <div className="surface-card rounded-2xl border border-surface-border px-5 py-4 shadow-card">
@@ -134,8 +129,8 @@ export default async function FestivalsPage() {
           ) : (
             <div className="mt-10">
               <EmptyState
-                title="The festival archive is being catalogued"
-                description="Past editions will appear here as their records are reviewed."
+                title="No earlier published festivals"
+                description="Earlier editions will appear here when published."
               />
             </div>
           )}

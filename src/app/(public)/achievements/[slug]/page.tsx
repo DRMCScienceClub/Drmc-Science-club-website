@@ -74,7 +74,7 @@ export default async function AchievementDetailPage({
             <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_.72fr] lg:items-center lg:gap-16">
               <div>
                 <StatusBadge tone={achievement.year ? "blue" : "slate"}>
-                  {achievement.year ?? "Date not printed"}
+                  {achievement.year ?? "Date unavailable"}
                 </StatusBadge>
                 <p className="mt-6 text-xs font-extrabold uppercase tracking-[0.14em] text-teal-300">{achievement.award}</p>
                 <h1 className="mt-3 text-balance font-display text-4xl font-extrabold tracking-[-0.045em] sm:text-5xl lg:text-6xl">
@@ -104,7 +104,7 @@ export default async function AchievementDetailPage({
                     </li>
                   ))}
                 </ul>
-              ) : <p className="mt-5 leading-7 text-slate-600">The supplied artwork confirms the award and competition; no additional result detail is printed.</p>}
+              ) : <p className="mt-5 leading-7 text-slate-600">No additional result details have been published.</p>}
             </div>
             <dl className="h-fit space-y-5 rounded-3xl border border-surface-border bg-slate-50 p-6 shadow-card">
               {achievement.organizer && <div><dt className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Organizer</dt><dd className="mt-2 font-semibold text-navy-950">{achievement.organizer}</dd></div>}

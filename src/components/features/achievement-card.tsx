@@ -29,7 +29,7 @@ export function AchievementCard({ achievement }: { achievement: Achievement & { 
         />
         <div className="absolute left-4 top-4">
           <StatusBadge tone={achievement.year ? "blue" : "slate"}>
-            {achievement.year ?? "Date not printed"}
+            {achievement.year ?? "Date unavailable"}
           </StatusBadge>
         </div>
       </div>

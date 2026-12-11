@@ -16,6 +16,7 @@ import type {
   MagazineIssue,
   Notice,
 } from "@/types/content";
+import { festivalDurationDays } from "@/lib/festival-duration";
 
 type ContentTable =
   | "festivals"
@@ -70,6 +71,17 @@ function imageWithSource(
   };
 }
 
+function calendarDateLabel(start: string | undefined, end?: string): string {
+  const valid = (value: string | undefined) => festivalDurationDays(value, value) === 1;
+  if (!valid(start)) return "To be announced";
+  if (end && (!valid(end) || festivalDurationDays(start, end) === null)) return "To be announced";
+  const format = (value: string) => new Intl.DateTimeFormat("en-GB", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka",
+  }).format(new Date(`${value}T12:00:00+06:00`));
+  if (!valid(end) || end === start) return format(start!);
+  return `${format(start!)} – ${format(end!)}`;
+}
+
 async function queryRows(
   table: ContentTable,
   filters: Record<string, string> = {},
@@ -80,23 +92,40 @@ async function queryRows(
     select: "*",
     status: "eq.published",
     published_at: `lte.${new Date().toISOString()}`,
-    order: table === "festivals" ? "published_at.desc,slug.asc" : "published_at.desc",
+    order: "published_at.desc,slug.asc",
     ...filters,
   });
-  const response = await fetch(`${supabaseUrl}/rest/v1/${table}?${search}`, {
-    headers: {
-      apikey: supabaseKey,
-      Authorization: `Bearer ${supabaseKey}`,
-      Accept: "application/json",
-    },
-    next: { revalidate: 300, tags: [`content:${table}`] },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Unable to load published ${table} (${response.status}).`);
-  }
-
-  return (await response.json()) as ContentRow[];
+  const rows: ContentRow[] = [];
+  const pageSize = 500;
+  let offset = 0;
+  do {
+    let response: Response;
+    try {
+      response = await fetch(`${supabaseUrl}/rest/v1/${table}?${search}`, {
+        headers: {
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+          Accept: "application/json",
+          Prefer: "count=exact",
+          Range: `${offset}-${offset + pageSize - 1}`,
+        },
+        next: { revalidate: 300, tags: [`content:${table}`] },
+      });
+    } catch (cause) {
+      throw new Error(`Unable to load published ${table} (network request failed).`, { cause });
+    }
+    if (!response.ok) {
+      throw new Error(`Unable to load published ${table} (${response.status}).`);
+    }
+    const page = (await response.json()) as ContentRow[];
+    rows.push(...page);
+    const totalText = response.headers.get("content-range")?.split("/")[1];
+    const total = totalText && totalText !== "*" ? Number(totalText) : undefined;
+    if (filters.limit || (total !== undefined ? rows.length >= total : page.length < pageSize)) break;
+    if (page.length === 0) throw new Error(`Unable to page through published ${table}.`);
+    offset += page.length;
+  } while (true);
+  return rows;
 }
 
 function festivalFromRow(row: ContentRow): Festival {
@@ -108,6 +137,7 @@ function festivalFromRow(row: ContentRow): Festival {
     slug: row.slug,
     title: row.title,
     summary: row.summary,
+    dateLabel: calendarDateLabel(data.startDate, data.endDate),
     featured: row.is_featured,
     coverImage:
       imageWithSource(data.coverImage, row.cover_image_url, row.title) ??
@@ -122,6 +152,7 @@ function activityFromRow(row: ContentRow): Activity {
     slug: row.slug,
     title: row.title,
     excerpt: row.summary,
+    dateLabel: calendarDateLabel(data.date, data.endDate),
     featured: row.is_featured,
     image:
       imageWithSource(data.image, row.cover_image_url, row.title) ?? data.image,
@@ -228,31 +259,17 @@ function fallbackAchievement(record: Achievement): PublicAchievement {
   };
 }
 
-async function readPublishedRows(
-  table: ContentTable,
-  filters?: Record<string, string>,
-): Promise<ContentRow[] | undefined> {
-  try {
-    return await queryRows(table, filters);
-  } catch {
-    // Public pages keep their reviewed local records available during a temporary
-    // published-content outage. CMS writes and administrative reads are separate.
-    return undefined;
-  }
-}
-
 export async function getFestivals(): Promise<Festival[]> {
   if (shouldUseStaticFallback) return [...fallbackFestivals];
-  const rows = await readPublishedRows("festivals");
-  return rows ? rows.map(festivalFromRow) : [...fallbackFestivals];
+  const rows = await queryRows("festivals");
+  return rows.map(festivalFromRow);
 }
 
 export async function getFestival(slug: string): Promise<Festival | undefined> {
   if (shouldUseStaticFallback) {
     return fallbackFestivals.find((record) => record.slug === slug);
   }
-  const rows = await readPublishedRows("festivals", { slug: `eq.${slug}`, status:"in.(published,archived)", limit: "1" });
-  if(rows===undefined) throw new Error("Festival data is temporarily unavailable.");
+  const rows = await queryRows("festivals", { slug: `eq.${slug}`, status:"in.(published,archived)", limit: "1" });
   const row=rows.at(0);
   if(!row)return undefined;
   const festival=festivalFromRow(row);
@@ -268,27 +285,24 @@ export async function getFestival(slug: string): Promise<Festival | undefined> {
 
 export async function getActivities(): Promise<Activity[]> {
   if (shouldUseStaticFallback) return [...fallbackActivities];
-  const rows = await readPublishedRows("activities");
-  return rows ? rows.map(activityFromRow) : [...fallbackActivities];
+  const rows = await queryRows("activities");
+  return rows.map(activityFromRow);
 }
 
 export async function getActivity(slug: string): Promise<Activity | undefined> {
   if (shouldUseStaticFallback) {
     return fallbackActivities.find((record) => record.slug === slug);
   }
-  const rows = await readPublishedRows("activities", { slug: `eq.${slug}`, limit: "1" });
-  return rows?.map(activityFromRow).at(0)
-    ?? fallbackActivities.find((record) => record.slug === slug);
+  const rows = await queryRows("activities", { slug: `eq.${slug}`, limit: "1" });
+  return rows.map(activityFromRow).at(0);
 }
 
 export async function getAchievements(): Promise<PublicAchievement[]> {
   if (shouldUseStaticFallback) {
     return fallbackAchievements.map(fallbackAchievement);
   }
-  const rows = await readPublishedRows("achievements");
-  return rows
-    ? rows.map(achievementFromRow)
-    : fallbackAchievements.map(fallbackAchievement);
+  const rows = await queryRows("achievements");
+  return rows.map(achievementFromRow);
 }
 
 export async function getAchievement(
@@ -299,15 +313,14 @@ export async function getAchievement(
       .map(fallbackAchievement)
       .find((record) => record.slug === slug);
   }
-  const rows = await readPublishedRows("achievements", { slug: `eq.${slug}`, limit: "1" });
-  return rows?.map(achievementFromRow).at(0)
-    ?? fallbackAchievements.map(fallbackAchievement).find((record) => record.slug === slug);
+  const rows = await queryRows("achievements", { slug: `eq.${slug}`, limit: "1" });
+  return rows.map(achievementFromRow).at(0);
 }
 
 export async function getMagazines(): Promise<MagazineIssue[]> {
   if (shouldUseStaticFallback) return [...fallbackMagazines];
-  const rows = await readPublishedRows("magazines");
-  return rows ? rows.map(magazineFromRow) : [...fallbackMagazines];
+  const rows = await queryRows("magazines");
+  return rows.map(magazineFromRow);
 }
 
 export async function getMagazine(
@@ -319,8 +332,8 @@ export async function getMagazine(
         record.slug === String(identifier) || record.year === Number(identifier),
     );
   }
-  const rows = await readPublishedRows("magazines");
-  const records = rows ? rows.map(magazineFromRow) : fallbackMagazines;
+  const rows = await queryRows("magazines");
+  const records = rows.map(magazineFromRow);
   return records
     .find(
       (record) =>
@@ -330,14 +343,14 @@ export async function getMagazine(
 
 export async function getExecutivePanels(): Promise<ExecutivePanel[]> {
   if (shouldUseStaticFallback) return orderExecutivePanels([...fallbackExecutivePanels]);
-  const rows = await readPublishedRows("executive_panels");
-  return orderExecutivePanels(rows ? rows.map(executivePanelFromRow) : [...fallbackExecutivePanels]);
+  const rows = await queryRows("executive_panels");
+  return orderExecutivePanels(rows.map(executivePanelFromRow));
 }
 
 export async function getNotifications(): Promise<Notice[]> {
   if (shouldUseStaticFallback) return [];
-  const rows = await readPublishedRows("notifications");
-  return rows ? rows.map(notificationFromRow) : [];
+  const rows = await queryRows("notifications");
+  return rows.map(notificationFromRow);
 }
 
 export function getActiveNotification(
@@ -357,9 +370,15 @@ export function getCurrentPanel(panels: readonly ExecutivePanel[]) {
 }
 
 export function getFeaturedFestivalRecord(festivals: readonly Festival[]) {
-  return festivals.find((festival) => festival.featured) ?? festivals[0];
+  // Local fixtures have no publication status; database records are filtered by RLS
+  // and the explicit published status query before reaching this selector.
+  const published = festivals
+    .filter((festival) => festival.publicationStatus === undefined || festival.publicationStatus === "published")
+    .toSorted((a, b) => b.year - a.year || (b.endDate ?? "").localeCompare(a.endDate ?? "") || a.slug.localeCompare(b.slug));
+  return published.find((festival) => festival.featured) ?? published[0];
 }
 
 export function getFeaturedMagazineRecord(magazines: readonly MagazineIssue[]) {
-  return magazines.find((magazine) => magazine.featured) ?? magazines[0];
+  return magazines.find((magazine) => magazine.featured)
+    ?? magazines.toSorted((a,b) => b.year-a.year || b.volume.localeCompare(a.volume) || a.slug.localeCompare(b.slug))[0];
 }

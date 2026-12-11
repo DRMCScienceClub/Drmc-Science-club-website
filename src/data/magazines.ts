@@ -1,13 +1,6 @@
 import type { MagazineIssue } from "@/types/content";
 
-export const auroraArchive = {
-  totalVolumes: 15,
-  digitisedRange: "Volumes 13–15",
-  awaitingDigitisationRange: "Volumes 1–12",
-  note: "Fifteen Aurora volumes have been published. The three newest prototype records are represented here while earlier covers, publication years, and files await archival verification.",
-} as const;
-
-/** Annual prototype issues of the club magazine, newest first. */
+/** Local development fixtures for magazine page previews. */
 export const magazines: readonly MagazineIssue[] = [
   {
     year: 2026,

@@ -421,6 +421,12 @@ function invalidateResource(resource: CmsResource, slug?: string) {
   revalidatePath(`/admin/${resource.key}`);
   revalidatePath("/admin");
   revalidatePath("/");
+  if (resource.key === "festivals" || resource.key === "magazines" || resource.key === "executives") revalidatePath("/about");
+  if (resource.key === "festivals") revalidatePath("/festivals");
+  if (resource.key === "magazines") revalidatePath("/magazines");
+  if (resource.key === "activities") revalidatePath("/activities");
+  if (resource.key === "achievements") revalidatePath("/achievements");
+  if (resource.key === "executives") revalidatePath("/executives");
   if (resource.publicBasePath) {
     revalidatePath(resource.publicBasePath);
     if (slug) revalidatePath(`${resource.publicBasePath}/${slug}`);
@@ -539,6 +545,11 @@ export async function saveCmsRecordAction(
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : "Festival relationships could not be synchronized." };
     }
+  }
+
+  if (resource.key === "festivals" && Boolean(values.is_featured)) {
+    const { error: featuredError } = await supabase.from("festivals").update({ is_featured: false }).neq("slug", String(values.slug));
+    if (featuredError) return { ok: false, message: "Festival saved, but the featured selection could not be updated. Please retry." };
   }
 
   invalidateResource(resource, String(values.slug));

@@ -29,7 +29,6 @@ export {
   getFestivalBySlug,
 } from "./festivals";
 export {
-  auroraArchive,
   getFeaturedMagazine,
   getMagazineByYear,
   magazines,
@@ -45,6 +44,5 @@ export {
   notices,
   primaryNavigation,
   siteConfig,
-  siteStats,
   socialLinks,
 } from "./site";

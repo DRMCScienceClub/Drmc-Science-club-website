@@ -166,7 +166,7 @@ export default async function ActivityDetailPage({ params }: ActivityPageProps) 
                   </span>
                   <div>
                     <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-teal-700">
-                      Verified from the supplied artwork
+                      Published activity record
                     </p>
                     <h2 className="mt-1 text-xl font-extrabold text-navy-950">Published details</h2>
                   </div>

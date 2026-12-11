@@ -125,22 +125,22 @@ export default async function FestivalDetailPage({
               ))}
             </div>
             <dl className="mt-10 grid gap-px overflow-hidden rounded-3xl border border-surface-border bg-slate-200 shadow-card sm:grid-cols-2">
-              <div className="bg-slate-50 p-6">
+              {festival.theme && <div className="bg-slate-50 p-6">
                 <dt className="text-xs font-extrabold uppercase tracking-[0.12em] text-slate-500">
                   Festival theme
                 </dt>
                 <dd className="mt-2 font-semibold leading-6 text-navy-900">
                   {festival.theme}
                 </dd>
-              </div>
-              <div className="bg-slate-50 p-6">
+              </div>}
+              {festival.venueAddress && <div className="bg-slate-50 p-6">
                 <dt className="text-xs font-extrabold uppercase tracking-[0.12em] text-slate-500">
                   Venue address
                 </dt>
                 <dd className="mt-2 font-semibold leading-6 text-navy-900">
                   {festival.venueAddress}
                 </dd>
-              </div>
+              </div>}
             </dl>
           </article>
 
@@ -165,8 +165,8 @@ export default async function FestivalDetailPage({
             description={
               festival.recordStatus === "poster-verified"
                 ? usesPublishedProgramme
-                  ? "All 44 programme names are transcribed from the contemporaneous event listing; detailed rules are intentionally kept separate from this concise archive."
-                  : "Names are transcribed from the supplied artwork; detailed rules and eligibility have not yet been digitised."
+                  ? `${festival.segments.length} programme ${festival.segments.length === 1 ? "segment is" : "segments are"} listed for this edition.`
+                  : "Programme details and eligibility will appear here when they are published."
                 : "Each segment tests a different scientific habit—from sustained investigation to fast reasoning and collaborative engineering."
             }
           />
@@ -246,7 +246,7 @@ export default async function FestivalDetailPage({
                 }
                 description={
                   festival.recordStatus === "poster-verified"
-                    ? "The supplied artwork does not provide a readable programme list for this archive record."
+                    ? "Programme details have not been published for this archive record."
                     : "Competition categories and eligibility will be published after approval."
                 }
               />
@@ -286,7 +286,7 @@ export default async function FestivalDetailPage({
                 }
                 description={
                   festival.recordStatus === "poster-verified"
-                    ? "A verified day-by-day programme was not supplied with this poster."
+                    ? "A day-by-day programme has not been published for this archive record."
                     : "The full programme will appear here when festival timings are confirmed."
                 }
                 icon="calendar"
@@ -456,7 +456,9 @@ export default async function FestivalDetailPage({
               <p className="mt-4 leading-7 text-slate-600">
                 {festival.recordStatus === "poster-verified"
                   ? "A verified brochure or rulebook was not supplied with this archive record. Approved historical files can be attached here later."
-                  : "Official brochure and rulebook files for this edition are available below."}
+                  : festival.brochure || festival.rulebook
+                    ? "Published festival documents are available below."
+                    : "Festival documents will appear here when published."}
               </p>
             </div>
             <div className="grid gap-4 border-t border-slate-200 bg-white p-7 sm:grid-cols-2 sm:p-10 lg:border-l lg:border-t-0">
@@ -652,7 +654,7 @@ function FestivalHero({ festival }: { festival: Festival }) {
             </div>
             {isArchivePoster ? (
               <figcaption className="mt-4 text-center text-xs font-semibold uppercase tracking-[0.12em] text-science-100">
-                Supplied festival poster · poster-backed archive
+                Festival cover image
               </figcaption>
             ) : (
               <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/90 to-transparent p-6 pt-20 text-xs font-semibold uppercase tracking-[0.12em] text-science-100">

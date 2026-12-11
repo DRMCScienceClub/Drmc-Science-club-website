@@ -18,7 +18,6 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import {
   getExecutiveMemberCount,
   siteConfig,
-  siteStats,
 } from "@/data";
 import {
   getAchievements,
@@ -36,7 +35,7 @@ import { getPublishedHomepageMentors } from "@/lib/content/mentors";
 export const metadata: Metadata = {
   title: { absolute: "DRMC Science Club | Curiosity into Discovery" },
   description:
-    "Explore verified DRMC Science Club activities, achievements, National Science Carnival records, the annual magazine, and executive panels.",
+    "Explore DRMC Science Club activities, achievements, science festivals, the annual magazine, and executive panels.",
   alternates: { canonical: "/" },
 };
 
@@ -61,6 +60,12 @@ export default async function HomePage() {
   const panel = getCurrentPanel(panels);
   const panelMembers = panel?.departments.flatMap((department) => department.members).slice(0, 3) ?? [];
   const panelMemberCount = panel ? getExecutiveMemberCount(panel) : 0;
+  const stats = [
+    { label: "festival editions", value: allFestivals.length, description: "Published festival records." },
+    { label: "activities", value: allActivities.length, description: "Published club activities." },
+    { label: "achievement records", value: allAchievements.length, description: "Published student achievements." },
+    { label: "magazines available online", value: magazines.filter(issue => [issue.readOnline?.href, issue.downloadPdf?.href].some(href => typeof href === "string" && /^https?:\/\//i.test(href) || typeof href === "string" && href.startsWith("/") && href !== "#reader")).length, description: "Published issues with an online reader or PDF." },
+  ];
 
   return (
     <main>
@@ -141,7 +146,7 @@ export default async function HomePage() {
       <section className="site-surface science-grid border-y border-paper-200 py-12 sm:py-24">
         <Container>
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-            <SectionHeading eyebrow="Latest activities" title="Science is something we do." description="Poster-backed competitions, workshops, and seminars designed for active learning." />
+            <SectionHeading eyebrow="Latest activities" title="Science is something we do." description="Competitions, workshops, and seminars designed for active learning." />
             <ButtonLink href="/activities" variant="outline" className="self-start sm:shrink-0">View all activities</ButtonLink>
           </div>
           {activities.length > 0 ? (
@@ -158,7 +163,7 @@ export default async function HomePage() {
             <SectionHeading
               eyebrow="Latest achievements"
               title="Student work recognized beyond the classroom."
-              description="Poster-backed distinctions in invention, olympiads, robotics, quizzing, and science communication, ordered by the supplied publication sequence."
+              description="Student distinctions in invention, olympiads, robotics, quizzing, and science communication."
             />
             <ButtonLink href="/achievements" variant="outline" className="self-start sm:shrink-0">
               View all achievements
@@ -257,9 +262,9 @@ export default async function HomePage() {
 
       <section className="dark-canvas border-y border-white/10 py-12 text-white sm:py-20">
         <Container>
-          <SectionHeading eyebrow="Documented archive" title="Official artwork, carefully catalogued." align="center" inverse />
+          <SectionHeading eyebrow="Published archive" title="Explore the club's published records." align="center" inverse />
           <dl className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {siteStats.map((stat, index) => (
+            {stats.map((stat, index) => (
               <div data-reveal="scale" key={stat.label} className="glass-panel relative overflow-hidden rounded-2xl p-7 text-center sm:p-8">
                 <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-0.5 ${["bg-teal-300", "bg-gold-300", "bg-violet-300", "bg-science-300"][index % 4]}`} />
                 <dt className="text-xs font-extrabold uppercase tracking-[0.13em] text-slate-400">{stat.label}</dt>

@@ -85,7 +85,7 @@ export function ExecutiveDirectory({ panels }: { panels: readonly ExecutivePanel
                     ? "border-teal-300/30 bg-teal-300/10 text-teal-200"
                     : "border-gold-300/30 bg-gold-300/10 text-gold-200",
                 )}>
-                  {panel.recordStatus === "official-document" ? "Notice-verified" : "Prototype archive"}
+                  {panel.recordStatus === "official-document" ? "Notice-verified" : "Published panel"}
                 </span>
               </div>
               <h2 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.035em] sm:text-4xl">{panel.title}</h2>

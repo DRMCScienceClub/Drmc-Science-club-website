@@ -68,7 +68,7 @@ export function FestivalCard({
         <p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-600">{festival.summary}</p>
         <div className="mt-5 grid gap-2 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-500 sm:grid-cols-2">
           <span className="inline-flex items-center gap-2"><Icon name="calendar" className="size-4 text-science-600" />{festival.dateLabel}</span>
-          <span className="inline-flex items-center gap-2"><Icon name="location" className="size-4 text-science-600" />{festival.venue}</span>
+          {festival.venue && <span className="inline-flex items-center gap-2"><Icon name="location" className="size-4 text-science-600" />{festival.venue}</span>}
         </div>
       </div>
     </article>

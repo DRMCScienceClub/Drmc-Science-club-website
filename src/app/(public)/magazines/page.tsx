@@ -7,7 +7,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { PageHero } from "@/components/ui/page-hero";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { auroraArchive } from "@/data";
 import { getFeaturedMagazineRecord, getMagazines } from "@/lib/content";
 import { formatDate } from "@/lib/utils";
 import type { MagazineIssue } from "@/types/content";
@@ -20,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Aurora · The Annual Magazine of DRMC Science Club",
     description:
-      "Read the latest issue and explore an archive of student-led science communication from DRMC.",
+      "Explore published issues and the archive of student-led science communication from DRMC.",
     url: "/magazines",
     type: "website",
   },
@@ -32,6 +31,7 @@ export default async function MagazinesPage() {
   const archive = magazines.filter(
     (issue) => issue.year !== featuredIssue?.year,
   );
+  const onlineCount = magazines.filter(issue => [issue.readOnline?.href, issue.downloadPdf?.href].some(href => typeof href === "string" && (href.startsWith("/") || /^https?:\/\//i.test(href)) && href !== "#reader")).length;
 
   return (
     <main>
@@ -63,8 +63,8 @@ export default async function MagazinesPage() {
         <section className="site-surface py-18 sm:py-24">
           <Container>
             <EmptyState
-              title="The next magazine is in development"
-              description="The annual issue will appear here after editorial review and publication approval."
+              title="No magazine issues are published yet"
+              description="Published issues will appear here when available."
               icon="book"
             />
           </Container>
@@ -85,15 +85,15 @@ export default async function MagazinesPage() {
             <dl className="grid grid-cols-2 gap-3 sm:min-w-72">
               <div className="surface-card rounded-2xl border border-surface-border px-5 py-4 shadow-card">
                 <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Published volumes
+                  Available online
                 </dt>
                 <dd className="mt-1 font-display text-3xl font-black text-science-700">
-                  {auroraArchive.totalVolumes}
+                  {onlineCount}
                 </dd>
               </div>
               <div className="surface-card rounded-2xl border border-surface-border px-5 py-4 shadow-card">
                 <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Digitised here
+                  Published issues
                 </dt>
                 <dd className="mt-1 font-display text-3xl font-black text-teal-700">
                   {magazines.length}
@@ -111,32 +111,13 @@ export default async function MagazinesPage() {
           ) : (
             <div className="mt-10">
               <EmptyState
-                title="The magazine archive is being prepared"
-                description="Issues will appear here once their covers, publication details, and reading files are ready and approved."
+                title="No other published issues"
+                description="Additional published issues will appear here when available."
                 icon="book"
               />
             </div>
           )}
 
-          <div
-            data-reveal="up"
-            className="mt-8 flex flex-col gap-5 rounded-3xl border border-gold-200 bg-gold-50 p-6 sm:flex-row sm:items-start sm:p-8"
-          >
-            <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white text-gold-600 shadow-sm">
-              <Icon name="book" />
-            </span>
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-gold-600">
-                Full Aurora record · 15 volumes
-              </p>
-              <h3 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.025em] text-navy-950">
-                Earlier volumes are being prepared for the digital shelf.
-              </h3>
-              <p className="mt-3 max-w-3xl leading-7 text-slate-600">
-                The magazines are still being prepared for online publication. Issues will appear here once their publication details, cover artwork, and reading files are ready and approved.
-              </p>
-            </div>
-          </div>
         </Container>
       </section>
 

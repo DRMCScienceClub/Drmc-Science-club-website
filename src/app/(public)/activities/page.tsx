@@ -42,8 +42,8 @@ export default async function ActivitiesPage() {
     <main>
       <PageHero
         eyebrow="Activities"
-        title="A verified record of club programmes."
-        description="Explore DRMC Science Club competitions, olympiads, workshops, and seminars transcribed from the supplied official event artwork."
+        title="Club programmes and activities."
+        description="Explore published DRMC Science Club competitions, workshops, observations, outreach, and seminars."
         icon="flask"
       >
         <dl className="grid grid-cols-2 gap-3 text-center sm:min-w-72">
@@ -95,10 +95,10 @@ export default async function ActivitiesPage() {
             <SectionHeading
               eyebrow="Programme mix"
               title="Different ways to investigate."
-              description="This archive groups each poster-backed programme by its primary published format."
+              description="This archive groups published programmes by their primary format."
             />
             <p className="max-w-md text-sm leading-6 text-slate-500">
-              Counts reflect the official artwork currently available to the archive and will grow as more verified programmes are added.
+              Counts reflect published activities in the archive.
             </p>
           </div>
           <dl className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -122,7 +122,7 @@ export default async function ActivitiesPage() {
           <SectionHeading
             eyebrow="Field notes"
             title="Completed activities"
-            description="Programmes are ordered newest first by their published event date. Each detail page distinguishes printed facts from context inferred from the supplied artwork."
+              description="Programmes are ordered newest first by their published event date."
           />
           {completed.length > 0 ? (
             <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">

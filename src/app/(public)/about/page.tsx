@@ -69,7 +69,7 @@ export default async function AboutPage() {
               “Questioning carefully, building responsibly and sharing what we discover.”
             </blockquote>
             <p className="mt-5 text-sm leading-7 text-slate-600">
-              This public archive connects verified club programmes, annual festivals, student achievements, publications, and executive teams in one place.
+              This public archive connects club programmes, annual festivals, student achievements, publications, and executive teams in one place.
             </p>
           </div>
         </Container>
@@ -99,7 +99,7 @@ export default async function AboutPage() {
               </div>
             </dl>
             <p className="mt-5 text-xs leading-5 text-slate-400">
-              The festival edition is taken from supplied official artwork; unverified historical details remain unpublished.
+              Explore published festival and magazine records from the club archive.
             </p>
           </div>
 
@@ -115,7 +115,7 @@ export default async function AboutPage() {
                 />
               </div>
               <figcaption className="border-t border-white/10 px-6 py-5 text-sm leading-6 text-slate-300">
-                {festival.shortTitle} is the newest poster-verified festival record in the archive.
+                {festival.shortTitle} is the featured festival record in the archive.
               </figcaption>
             </figure>
           )}
@@ -203,9 +203,9 @@ export default async function AboutPage() {
                     <span className="rounded-full border border-white/15 bg-navy-950/75 px-3 py-1.5 text-[0.66rem] font-extrabold uppercase tracking-[0.12em] text-teal-300 backdrop-blur-md">
                       Current panel
                     </span>
-                    <span className="rounded-full border border-white/15 bg-navy-950/75 px-3 py-1.5 text-[0.66rem] font-extrabold uppercase tracking-[0.12em] text-white backdrop-blur-md">
+                    {panel.recordStatus === "official-document" && <span className="rounded-full border border-white/15 bg-navy-950/75 px-3 py-1.5 text-[0.66rem] font-extrabold uppercase tracking-[0.12em] text-white backdrop-blur-md">
                       Notice-verified
-                    </span>
+                    </span>}
                   </div>
                   <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
                     <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-teal-300">

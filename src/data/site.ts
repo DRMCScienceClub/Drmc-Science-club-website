@@ -3,20 +3,15 @@ import type {
   NavigationItem,
   Notice,
   SiteConfig,
-  SiteStat,
   SocialLink,
 } from "@/types/content";
-import { achievements } from "./achievements";
-import { activities } from "./activities";
-import { festivals } from "./festivals";
-import { auroraArchive } from "./magazines";
 
 export const siteConfig: SiteConfig = {
   name: "DRMC Science Club",
   shortName: "DRMCSC",
   description:
     "The student science community of Dhaka Residential Model College—questioning carefully, building responsibly and sharing what we discover.",
-  url: "https://scienceclub.drmc.edu.bd",
+  url: process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://scienceclub.drmc.edu.bd",
   locale: "en_BD",
   established: 2008,
   institution: "Dhaka Residential Model College",
@@ -61,7 +56,7 @@ export const exploreNavigation: readonly NavigationItem[] = [
   {
     label: "Science Festivals",
     href: "/festivals",
-    description: "The latest verified carnival and past editions",
+    description: "Current and past festival editions",
   },
   {
     label: "Annual Magazine",
@@ -100,29 +95,6 @@ export const footerNavigation = [
  * this empty prevents an expired or speculative announcement from appearing.
  */
 export const notices: readonly Notice[] = [];
-
-export const siteStats: readonly SiteStat[] = [
-  {
-    value: String(festivals.length),
-    label: "festival editions",
-    description: "Poster-backed records spanning the 8th through 17th editions.",
-  },
-  {
-    value: String(activities.length),
-    label: "verified activities",
-    description: "Supplied programme artwork preserved in chronological order.",
-  },
-  {
-    value: String(achievements.length),
-    label: "achievement records",
-    description: "Poster-backed student and team distinctions in the archive.",
-  },
-  {
-    value: String(auroraArchive.totalVolumes),
-    label: "magazine volumes",
-    description: "Student science writing, research notes and illustrations.",
-  },
-];
 
 export const contactDetails: ContactDetails = {
   institution: "Dhaka Residential Model College",
