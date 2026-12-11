@@ -17,6 +17,7 @@ import {dhakaIsoOrNull,dhakaLocalInput} from "@/lib/dhaka-time";
 import { normalizeContactPhone } from "@/lib/registration-phone";
 import { approvedRoleContacts, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
 import { googleMapsPlaceIdsMatch, parseGoogleMapsEmbedUrl, parseGoogleMapsLocation } from "@/lib/content/contact-map";
+import { validateAchievementDate } from "@/lib/achievement-date";
 import { randomUUID } from "node:crypto";
 import { canonicalSiteOrigin, invitationDestination, invitationTokenDigest, INVITE_LIFETIME_MINUTES, sendAdministratorInvitation } from "@/lib/auth/admin-invitations";
 
@@ -200,6 +201,9 @@ function publicDataFor(
         award: title,
         competition: String(values.competition ?? ""),
         year: numberOrNull(values.achievement_year) ?? undefined,
+        month: numberOrNull(values.achievement_month) ?? undefined,
+        day: numberOrNull(values.achievement_day) ?? undefined,
+        displayOrder: numberOrNull(values.display_order) ?? undefined,
         details: Array.isArray(data.details) ? data.details : [summary],
         image: imageValue(data.image, coverUrl, title),
         gallery: Array.isArray(data.gallery) ? data.gallery : [],
@@ -307,6 +311,9 @@ function baseRow(
         recipients: String(values.recipients ?? "").split(",").map((name) => name.trim()).filter(Boolean),
         competition: values.competition,
         achievement_year: numberOrNull(values.achievement_year),
+        achievement_month: numberOrNull(values.achievement_month),
+        achievement_day: numberOrNull(values.achievement_day),
+        display_order: numberOrNull(values.display_order),
       });
       break;
     case "magazines":
@@ -434,7 +441,7 @@ async function syncFestivalRelations(
 }
 
 function invalidateResource(resource: CmsResource, slug?: string) {
-  revalidateTag(`content:${resource.table}`, resource.key==="festivals" ? {expire:0} : "max");
+  revalidateTag(`content:${resource.table}`, resource.key === "festivals" || resource.key === "achievements" ? { expire: 0 } : "max");
   revalidatePath(`/admin/${resource.key}`);
   revalidatePath("/admin");
   revalidatePath("/");
@@ -443,6 +450,7 @@ function invalidateResource(resource: CmsResource, slug?: string) {
   if (resource.key === "magazines") revalidatePath("/magazines");
   if (resource.key === "activities") revalidatePath("/activities");
   if (resource.key === "achievements") revalidatePath("/achievements");
+  if (resource.key === "achievements") revalidatePath("/sitemap.xml");
   if (resource.key === "executives") revalidatePath("/executives");
   if (resource.publicBasePath) {
     revalidatePath(resource.publicBasePath);
@@ -468,6 +476,25 @@ export async function saveCmsRecordAction(
   }
 
   const values = validation.data;
+  if (resource.key === "achievements") {
+    const id = String(values.id ?? "");
+    const status = String(values.status);
+    const supabase = await createSupabaseServerClient();
+    const { data: existing, error } = id
+      ? await supabase.from("achievements").select("status,historical_year_unknown").eq("id", id).maybeSingle()
+      : { data: null, error: null };
+    if (error) return { ok: false, message: "The existing achievement could not be checked." };
+    const requireYear = status === "published" && !existing?.historical_year_unknown;
+    const dateErrors = validateAchievementDate(
+      String(values.achievement_year ?? ""), String(values.achievement_month ?? ""),
+      String(values.achievement_day ?? ""), requireYear,
+    );
+    if (Object.keys(dateErrors).length) return { ok: false, message: "Please correct the achievement date.", fieldErrors: dateErrors };
+    const order = String(values.display_order ?? "");
+    if (order && (!Number.isSafeInteger(Number(order)) || Number(order) > 2147483647)) {
+      return { ok: false, message: "Enter a display order from 0 to 2147483647.", fieldErrors: { display_order: ["Enter a whole number from 0 to 2147483647."] } };
+    }
+  }
   if(resource.key==="festivals") {
     const opens=isoOrNull(values.registration_opens_at);
     const closes=isoOrNull(values.registration_closes_at);
@@ -521,15 +548,17 @@ export async function saveCmsRecordAction(
   const id = typeof values.id === "string" && values.id ? values.id : null;
   let existingData: Record<string, unknown> = {};
   let existingPublishedAt: string | null = null;
+  let existingSlug: string | null = null;
   if (id && resource.key !== "notifications") {
     const { data: existing, error } = await supabase
       .from(resource.table)
-      .select("data,published_at")
+      .select("data,published_at,slug")
       .eq("id", id)
       .maybeSingle();
     if (error) return { ok: false, message: `The record could not be loaded: ${error.message}` };
     if (existing?.data && typeof existing.data === "object") existingData = existing.data as Record<string, unknown>;
     if (typeof existing?.published_at === "string") existingPublishedAt = existing.published_at;
+    if (typeof existing?.slug === "string") existingSlug = existing.slug;
   } else if (id) {
     const { data: existing, error } = await supabase
       .from(resource.table)
@@ -577,6 +606,9 @@ export async function saveCmsRecordAction(
   }
 
   invalidateResource(resource, String(values.slug));
+  if (resource.key === "achievements" && existingSlug && existingSlug !== String(values.slug)) {
+    revalidatePath(`/achievements/${existingSlug}`);
+  }
   redirect(`/admin/${resource.key}?saved=1`);
 }
 
@@ -592,6 +624,10 @@ export async function changePublicationStatusAction(formData: FormData) {
   const { data: current, error: readError } = await supabase.from(resource.table)
     .select("*").eq("id", id).single();
   if (readError || !current) throw new Error("The record could not be loaded for publication.");
+  if (resource.key === "achievements" && status.data === "published" &&
+      !current.achievement_year && !current.historical_year_unknown) {
+    throw new Error("Enter a year in the achievement editor before publishing this record.");
+  }
   const mediaValues: Record<string, unknown> = {
     data_json: current.data ? JSON.stringify(current.data) : "",
   };

@@ -265,3 +265,19 @@ Codes expire after 10 minutes and can be used once; verified card access expires
 New festival registrations use a separate confirmation code for each participant. After the registration is saved, the app attempts to email each person a code and a link to `/festival-registration/confirm`; entering that code verifies the person's email and accepts only that person's place. General **Find my registration** codes continue to grant lookup access only. A leader can retry sending pending teammates' emails, but cannot use their codes. The participation deadline remains 24 hours from registration; resending a 10-minute code does not extend it. Existing pending registrations can still be confirmed through the lookup page.
 
 Before using the direct flow in staging, apply `202612090023_registration_confirmation.sql` after `202612090022_registration_contact_phone.sql` and the earlier registration migrations. It adds private confirmation challenges and acceptance timestamps. Keep `NEXT_PUBLIC_SITE_URL` set to the exact site origin used in email links, alongside the three server-only variables above. Test with controlled inboxes before deployment. No new SMTP provider or Supabase Auth configuration is needed.
+
+## Achievement dates and ordering
+
+Achievements are grouped by known year, newest first. Within a year, known
+months and days sort newest first; records with less precise dates follow. The
+optional **Display order** breaks ties (lower values first), then stable record
+ID. Unknown-year historical records always appear last. Editors can enter a
+year alone, year and month, or a full date. New published records require a
+year; pre-existing historical records without one remain valid.
+
+Apply `supabase/migrations/202612120025_achievement_date_precision.sql` after
+`202612120024_admin_invitations.sql` in development and staging before using
+the updated achievement editor. It adds nullable month, day, and display-order
+columns and preserves explicit date values already stored in JSON. It does not
+infer dates from posters, upload times, or creation times. Review and test the
+migration before any production application.

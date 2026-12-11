@@ -535,3 +535,16 @@ backup or archive the specifically reviewed seeded rows.
 
 See [docs/CMS_HANDOVER.md](docs/CMS_HANDOVER.md) for the operational handover
 checklist.
+
+## Achievement date precision migration
+
+Apply `202612120025_achievement_date_precision.sql` after
+`202612120024_admin_invitations.sql` in development and staging first. It adds
+nullable achievement month/day/display-order fields, marks existing records
+whose year is genuinely unknown as historical, and enforces a year for new
+published rows. It backfills only explicit `data.year`, `data.month`,
+`data.day`, and `data.displayOrder` values when valid; no date is guessed from
+media, timestamps, or the current year. Existing full dates remain full dates;
+year-only entries remain year-only, and unknown-year records remain unknown.
+The existing achievement GRANTs, RLS policies, IDs, and content are preserved.
+Do not apply the migration to production as part of local verification.

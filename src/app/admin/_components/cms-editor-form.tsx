@@ -38,9 +38,10 @@ function valueFor(field: CmsField, record: CmsRecord | null) {
   }
 
   if (field.name === "data_json") return JSON.stringify(record.data ?? {}, null, 2);
-  if (field.name === "achievement_month") return String(nestedData(record, "month") ?? "");
-  if (field.name === "achievement_day") return String(nestedData(record, "day") ?? "");
-  if (field.name === "display_order") return String(nestedData(record, "displayOrder") ?? "");
+  if (field.name === "achievement_year") return String(record.achievement_year ?? nestedData(record, "year") ?? "");
+  if (field.name === "achievement_month") return String(record.achievement_month ?? nestedData(record, "month") ?? "");
+  if (field.name === "achievement_day") return String(record.achievement_day ?? nestedData(record, "day") ?? "");
+  if (field.name === "display_order") return String(record.display_order ?? nestedData(record, "displayOrder") ?? "");
   if (field.name === "festival_phase") return String(nestedData(record,"status")??"upcoming");
   if (field.name === "registration_opens_at" || field.name === "registration_closes_at") {
     const registration=nestedData(record,"registration");

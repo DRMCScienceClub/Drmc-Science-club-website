@@ -19,6 +19,8 @@ export default async function AchievementsPage() {
   const recordsWithPrintedYear = achievements.filter(
     (achievement) => achievement.year !== undefined,
   ).length;
+  const groups = [...new Set(achievements.map((achievement) => achievement.year ?? null))]
+    .map((year) => ({ year, records: achievements.filter((achievement) => (achievement.year ?? null) === year) }));
 
   return (
     <main>
@@ -62,10 +64,11 @@ export default async function AchievementsPage() {
             </aside>
           </div>
 
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {achievements.map((achievement) => (
-              <AchievementCard key={achievement.id} achievement={achievement} />
-            ))}
+          <div className="mt-10 space-y-14">
+            {groups.map((group) => <section key={group.year ?? "unknown"} aria-labelledby={`achievements-${group.year ?? "unknown"}`}>
+              <h3 id={`achievements-${group.year ?? "unknown"}`} className="mb-6 border-b border-surface-border pb-3 font-display text-2xl font-extrabold text-navy-950">{group.year ?? "Year unknown"}</h3>
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{group.records.map((achievement) => <AchievementCard key={achievement.id} achievement={achievement} />)}</div>
+            </section>)}
           </div>
         </Container>
       </section>

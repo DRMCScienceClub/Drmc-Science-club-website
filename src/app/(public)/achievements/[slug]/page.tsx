@@ -30,14 +30,16 @@ export async function generateMetadata({
     };
   }
 
+  const description = `${formatAchievementDate(achievementDate(achievement as unknown as Record<string, unknown>, achievement.id))}. ${achievement.summary}`;
+
   return {
     title: achievement.title,
-    description: achievement.summary,
+    description,
     alternates: { canonical: `/achievements/${achievement.slug}` },
     openGraph: {
       type: "article",
       title: achievement.title,
-      description: achievement.summary,
+      description,
       url: `/achievements/${achievement.slug}`,
       images: [{
         url: achievement.image.src,

@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { requireAdmin } from "@/lib/auth";
 import { listCmsRecords, listExecutivePanelOrder } from "@/lib/cms/admin-repository";
 import { getCmsResource } from "@/lib/cms/resources";
+import { achievementDate, formatAchievementDate } from "@/lib/achievement-date";
 
 export const dynamic = "force-dynamic";
 
@@ -130,8 +131,7 @@ export default async function ResourceListPage({ params, searchParams }: Resourc
             <label className="sr-only" htmlFor="content-search">Search {resource.label}</label>
             <input id="content-search" name="q" defaultValue={query.q} placeholder={`Search ${resource.label.toLowerCase()}…`} className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy-950" />
             <AdminSelect name="status" label="Publication state" defaultValue={query.status ?? ""} options={[{ value: "", label: "All states" }, { value: "draft", label: "Draft" }, { value: "published", label: "Published" }, { value: "archived", label: "Archived" }]} />
-            <AdminSelect name="sort" label="Sort by" defaultValue={query.sort ?? "updated_at"} options={[{ value: "updated_at", label: "Last updated" }, { value: "created_at", label: "Created date" }, { value: "published_at", label: "Published date" }, { value: "title", label: "Title" }]} />
-            <AdminSelect name="direction" label="Direction" defaultValue={query.direction ?? "desc"} options={[{ value: "desc", label: "Newest first" }, { value: "asc", label: "Oldest first" }]} />
+            {resource.key === "achievements" ? <p className="self-center text-sm font-semibold text-slate-600 md:col-span-2">Sorted by achievement date, newest year first. Unknown years appear last.</p> : <><AdminSelect name="sort" label="Sort by" defaultValue={query.sort ?? "updated_at"} options={[{ value: "updated_at", label: "Last updated" }, { value: "created_at", label: "Created date" }, { value: "published_at", label: "Published date" }, { value: "title", label: "Title" }]} /><AdminSelect name="direction" label="Direction" defaultValue={query.direction ?? "desc"} options={[{ value: "desc", label: "Newest first" }, { value: "asc", label: "Oldest first" }]} /></>}
             <button className="inline-flex min-h-11 items-center justify-center rounded-xl bg-navy-950 px-5 text-sm font-extrabold text-white hover:bg-navy-800">Apply</button>
           </form>
         </section>
@@ -145,7 +145,7 @@ export default async function ResourceListPage({ params, searchParams }: Resourc
             <div className="max-h-[31rem] overflow-auto overscroll-contain" tabIndex={result.records.length > 5 ? 0 : undefined}>
               <table className="w-full min-w-[820px] border-collapse text-left">
                 <thead className="sticky top-0 z-10"><tr className="border-b border-slate-200 bg-slate-50 text-[0.68rem] font-extrabold uppercase tracking-[0.14em] text-slate-500 shadow-[0_1px_0_rgba(15,23,42,0.06)]">
-                  <th className="px-6 py-3.5">Title</th><th className="px-4 py-3.5">State</th><th className="px-4 py-3.5">Featured</th><th className="px-4 py-3.5">Updated</th><th className="px-6 py-3.5 text-right">Actions</th>
+                  <th className="px-6 py-3.5">Title</th><th className="px-4 py-3.5">State</th><th className="px-4 py-3.5">Featured</th>{resource.key === "achievements" && <th className="px-4 py-3.5">Achievement date</th>}<th className="px-4 py-3.5">Updated</th><th className="px-6 py-3.5 text-right">Actions</th>
                 </tr></thead>
                 <tbody>
                   {result.records.map((record) => (
@@ -153,6 +153,7 @@ export default async function ResourceListPage({ params, searchParams }: Resourc
                       <td className="px-6 py-4"><p className="font-extrabold text-navy-950">{record.title}</p><p className="mt-1 font-mono text-xs text-slate-500">/{record.slug}</p></td>
                       <td className="px-4 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-extrabold capitalize ring-1 ring-inset ${statusClasses(record.status)}`}>{record.status}</span></td>
                       <td className="px-4 py-4 text-sm font-semibold text-slate-600">{record.is_featured ? "Yes" : "No"}</td>
+                      {resource.key === "achievements" && <td className="px-4 py-4 text-sm font-semibold text-slate-600">{formatAchievementDate(achievementDate({ ...(record.data ?? {}), ...record }, record.id))}</td>}
                       <td className="px-4 py-4 text-xs font-semibold text-slate-500">{record.updated_at ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(record.updated_at)) : "—"}</td>
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap justify-end gap-2">

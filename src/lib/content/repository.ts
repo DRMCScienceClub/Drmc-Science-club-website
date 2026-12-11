@@ -162,7 +162,13 @@ function activityFromRow(row: ContentRow): Activity {
 
 function achievementFromRow(row: ContentRow): PublicAchievement {
   const data = (row.data ?? {}) as unknown as Achievement;
-  const date = achievementDate({ ...data, achievement_year: row.achievement_year }, row.id);
+  const date = achievementDate({
+    ...data,
+    achievement_year: row.achievement_year,
+    achievement_month: row.achievement_month,
+    achievement_day: row.achievement_day,
+    display_order: row.display_order,
+  }, row.id);
   return {
     ...data,
     year: date.year,

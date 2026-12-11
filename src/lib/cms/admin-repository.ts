@@ -2,6 +2,7 @@ import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { publicationStatuses, type CmsResource, type PublicationStatus } from "@/lib/cms/resources";
+import { achievementDate, compareAchievements } from "@/lib/achievement-date";
 
 export type CmsRecord = Record<string, unknown> & {
   id: string;
@@ -70,6 +71,28 @@ export async function listCmsRecords(
   const supabase = await createSupabaseServerClient();
   const pageSize = Math.min(Math.max(options.pageSize ?? 12, 1), 50);
   const page = Math.max(options.page ?? 1, 1);
+  if (resource.key === "achievements") {
+    const search = cleanSearch(options.search ?? "");
+    const records: CmsRecord[] = [];
+    const batchSize = 500;
+    let offset = 0;
+    while (true) {
+      let query = supabase.from("achievements").select("*");
+      if (search) query = query.ilike("title", `%${search}%`);
+      if (options.status && ["draft", "published", "archived"].includes(options.status)) query = query.eq("status", options.status);
+      const { data, error } = await query.order("id").range(offset, offset + batchSize - 1);
+      if (error) throw new Error(`Unable to load achievements: ${error.message}`);
+      records.push(...(data ?? []) as CmsRecord[]);
+      if (!data || data.length < batchSize) break;
+      offset += data.length;
+    }
+    records.sort((a, b) => compareAchievements(
+      achievementDate({ ...(a.data ?? {}), ...a }, a.id),
+      achievementDate({ ...(b.data ?? {}), ...b }, b.id),
+    ));
+    return { records: records.slice((page - 1) * pageSize, page * pageSize), count: records.length,
+      page, pageSize, totalPages: Math.max(1, Math.ceil(records.length / pageSize)) };
+  }
   const start = (page - 1) * pageSize;
   const allowedSorts = new Set(["updated_at", "created_at", "title", "published_at"]);
   const sort = allowedSorts.has(options.sort ?? "") ? options.sort! : "updated_at";
