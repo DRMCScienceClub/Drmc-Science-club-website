@@ -6,7 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { completeInvitation, pendingInvitation } from "@/lib/auth/admin-invitations";
 
 const passwordSchema = z.object({
-  password: z.string().min(12, "Use at least 12 characters.").max(128),
+  password: z.string().min(8, "Use at least 8 characters.").max(128),
   confirm_password: z.string(),
 }).refine((value) => value.password === value.confirm_password, {
   message: "The passwords do not match.",

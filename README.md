@@ -48,7 +48,7 @@ telephone, office hours, map URL, and official social profiles from
 `public_contact` setting and retain reviewed fallback values during setup.
 
 Super administrators can invite additional administrators from `/admin/users`.
-The invitation is sent through the server's Gmail SMTP settings and opens the
+The invitation is sent by Supabase Auth through its configured SMTP and opens the
 public website's `/auth/confirm` route. New invitees set a password before
 their selected role activates; existing Supabase Auth users accept the link
 without changing their password. Pending, accepted, expired, and revoked
@@ -57,6 +57,10 @@ invitations are listed on the same page. Administrators sign in at
 Website administrators do not need Vercel or Supabase dashboard accounts.
 Apply migration `202612120024_admin_invitations.sql` and follow the Auth URL,
 SMTP, and deployment-protection checklist in `SUPABASE_SETUP.md` before use.
+Paste the three branded Supabase Auth templates from
+`docs/ADMIN_AUTH_EMAIL_TEMPLATES.md` into the matching dashboard template
+sections. Participant registration emails continue using the application's
+separate Gmail SMTP settings.
 
 Admin pages, actions, and the media API check the current Supabase Auth user
 and active profile on the server. The dashboard has **Log out** controls on

@@ -2,6 +2,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { completeInvitation, invitationTokenMatches, pendingInvitation } from "@/lib/auth/admin-invitations";
+import { recoveryCookie, recoveryMarker } from "@/lib/auth/recovery-marker";
 
 export const dynamic = "force-dynamic";
 
@@ -9,15 +10,20 @@ export async function GET(request: NextRequest) {
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
   const type = request.nextUrl.searchParams.get("type") as EmailOtpType | null;
   const invitationId = request.nextUrl.searchParams.get("invitation");
+  const nonce = request.nextUrl.searchParams.get("nonce");
   const destination = request.nextUrl.clone();
   destination.search = "";
 
   if (tokenHash && type === "recovery") {
     const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
-    if (!error) {
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+    if (!error && data.user) {
       destination.pathname = "/auth/reset-password";
-      return NextResponse.redirect(destination);
+      const response = NextResponse.redirect(destination);
+      response.cookies.set(recoveryCookie, recoveryMarker(data.user.id), {
+        httpOnly: true, secure: destination.protocol === "https:", sameSite: "lax", path: "/", maxAge: 600,
+      });
+      return response;
     }
     destination.pathname = "/admin/login";
     destination.searchParams.set("reset", "invalid");
@@ -25,7 +31,7 @@ export async function GET(request: NextRequest) {
   }
 
   const pending = invitationId ? await pendingInvitation(invitationId) : null;
-  if (tokenHash && invitationId && pending && invitationTokenMatches(pending.token_digest, tokenHash) &&
+  if (tokenHash && nonce && invitationId && pending && invitationTokenMatches(pending.token_digest, nonce) &&
       type === (pending.kind === "new" ? "invite" : "magiclink")) {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });

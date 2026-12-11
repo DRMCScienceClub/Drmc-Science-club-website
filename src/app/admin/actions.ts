@@ -18,8 +18,8 @@ import { normalizeContactPhone } from "@/lib/registration-phone";
 import { approvedRoleContacts, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
 import { googleMapsPlaceIdsMatch, parseGoogleMapsEmbedUrl, parseGoogleMapsLocation } from "@/lib/content/contact-map";
 import { validateAchievementDate } from "@/lib/achievement-date";
-import { randomUUID } from "node:crypto";
-import { canonicalSiteOrigin, invitationDestination, invitationTokenDigest, INVITE_LIFETIME_MINUTES, sendAdministratorInvitation } from "@/lib/auth/admin-invitations";
+import { randomBytes, randomUUID } from "node:crypto";
+import { canonicalSiteOrigin, invitationDestination, invitationTokenDigest, INVITE_LIFETIME_MINUTES } from "@/lib/auth/admin-invitations";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
 
@@ -867,9 +867,10 @@ export async function inviteAdministratorAction(
 
   let confirmationUrl: string;
   const invitationId = randomUUID();
+  const nonce = randomBytes(24).toString("base64url");
   try {
     canonicalSiteOrigin();
-    confirmationUrl = invitationDestination(invitationId);
+    confirmationUrl = invitationDestination();
   } catch {
     return { message: "Set NEXT_PUBLIC_SITE_URL to the public HTTPS production origin (or localhost for local testing)." };
   }
@@ -885,41 +886,64 @@ export async function inviteAdministratorAction(
     .eq("email", parsed.data.email).maybeSingle();
   if (knownProfile?.is_active) return { message: "This email already has active administrator access. Change its role in the list below." };
   const kind = knownProfile ? "existing" : "new";
-  const { data, error } = await adminClient.auth.admin.generateLink({
-    type: kind === "existing" ? "magiclink" : "invite",
-    email: parsed.data.email,
-    options: { data: kind === "new" ? { full_name: parsed.data.display_name } : undefined, redirectTo: confirmationUrl },
-  });
-  if (error || !data.user || !data.properties.hashed_token) {
-    console.error("Administrator invitation link generation failed", { code: error?.code ?? "missing_link" });
-    return { message: "The invitation could not be prepared. Check the Auth configuration and try again." };
-  }
   const expiresAt = new Date(Date.now() + INVITE_LIFETIME_MINUTES * 60_000);
-  const { error: recordError } = await adminClient.from("admin_invitations").insert({
-    id: invitationId, auth_user_id: data.user.id, email: parsed.data.email,
-    display_name: parsed.data.display_name, role: parsed.data.role,
-    invited_by: current.id, invited_by_name: current.displayName || current.email || "A super administrator",
-    kind, token_digest: invitationTokenDigest(data.properties.hashed_token), expires_at: expiresAt.toISOString(),
-  });
-  if (recordError) {
-    console.error("Administrator invitation record failed", { code: recordError.code });
-    return { message: "The invitation could not be recorded. Apply the admin invitations migration and try again." };
-  }
-  const link = new URL("/auth/confirm", canonicalSiteOrigin());
-  link.searchParams.set("invitation", invitationId);
-  link.searchParams.set("token_hash", data.properties.hashed_token);
-  link.searchParams.set("type", kind === "existing" ? "magiclink" : "invite");
-  try {
-    await sendAdministratorInvitation({ email: parsed.data.email, name: parsed.data.display_name,
-      inviter: current.displayName || current.email || "A super administrator", role: parsed.data.role,
-      link: link.toString(), expiresAt });
-  } catch (deliveryError) {
-    await adminClient.from("admin_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", invitationId);
-    console.error("Administrator invitation delivery failed", { type: deliveryError instanceof Error ? deliveryError.name : "unknown" });
-    return { message: "Gmail did not accept the invitation. No administrator access was granted. Check SMTP settings and retry." };
+  const inviterName = current.displayName || current.email || "A super administrator";
+  const roleAccess = {
+    contributor: "create and edit draft website content",
+    editor: "edit and publish website content",
+    super_admin: "manage website content and administrator access",
+  }[parsed.data.role];
+  const metadata = { full_name: parsed.data.display_name, inviter_name: inviterName,
+    intended_role: parsed.data.role.replace("_", " "), role_access: roleAccess,
+    expires_label: `${expiresAt.toLocaleString("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" })} (Dhaka time)`,
+    invitation_id: invitationId, invitation_nonce: nonce };
+  let invitedUserId: string;
+  if (knownProfile) {
+    invitedUserId = knownProfile.id;
+    const { data: authUser, error: readError } = await adminClient.auth.admin.getUserById(invitedUserId);
+    if (readError || !authUser.user || authUser.user.email?.toLowerCase() !== parsed.data.email) {
+      return { message: "The existing Auth account could not be verified for this invitation." };
+    }
+    const { error: metadataError } = await adminClient.auth.admin.updateUserById(invitedUserId, {
+      user_metadata: { ...authUser.user.user_metadata, ...metadata },
+    });
+    if (metadataError) return { message: "The existing Auth account could not be prepared for invitation." };
+    const { error: recordError } = await adminClient.from("admin_invitations").insert({
+      id: invitationId, auth_user_id: invitedUserId, email: parsed.data.email,
+      display_name: parsed.data.display_name, role: parsed.data.role,
+      invited_by: current.id, invited_by_name: inviterName,
+      kind, token_digest: invitationTokenDigest(nonce), expires_at: expiresAt.toISOString(),
+    });
+    if (recordError) return { message: "The invitation could not be recorded. Apply the admin invitations migration and try again." };
+    const { error: emailError } = await adminClient.auth.signInWithOtp({ email: parsed.data.email,
+      options: { shouldCreateUser: false, emailRedirectTo: confirmationUrl } });
+    if (emailError) {
+      await adminClient.from("admin_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", invitationId);
+      console.error("Existing administrator invitation delivery failed", { code: emailError.code });
+      return { message: "Supabase could not send the invitation email. Check its Auth SMTP settings and try again." };
+    }
+  } else {
+    const { data, error } = await adminClient.auth.admin.inviteUserByEmail(parsed.data.email, {
+      data: metadata, redirectTo: confirmationUrl,
+    });
+    if (error || !data.user) {
+      console.error("Administrator invitation delivery failed", { code: error?.code ?? "missing_user" });
+      return { message: "Supabase could not send the invitation email. Check its Auth SMTP settings and try again." };
+    }
+    invitedUserId = data.user.id;
+    const { error: recordError } = await adminClient.from("admin_invitations").insert({
+      id: invitationId, auth_user_id: invitedUserId, email: parsed.data.email,
+      display_name: parsed.data.display_name, role: parsed.data.role,
+      invited_by: current.id, invited_by_name: inviterName,
+      kind, token_digest: invitationTokenDigest(nonce), expires_at: expiresAt.toISOString(),
+    });
+    if (recordError) {
+      console.error("Administrator invitation record failed after Supabase accepted email", { code: recordError.code });
+      return { message: "Supabase accepted the email, but the invitation could not be recorded. The link will not grant access. Apply the migration and resend." };
+    }
   }
   await adminClient.from("admin_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() })
-    .eq("auth_user_id", data.user.id).eq("status", "pending").neq("id", invitationId);
+    .eq("auth_user_id", invitedUserId).eq("status", "pending").neq("id", invitationId);
 
   revalidatePath("/admin/users");
   return { ok: true, message: `Invitation sent to ${parsed.data.email}. It expires in ${INVITE_LIFETIME_MINUTES} minutes.` };

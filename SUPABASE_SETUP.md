@@ -301,8 +301,8 @@ invitation and select its intended role. The role activates only after the
 invited Auth identity accepts the one-time link. New invitees create a password
 at `/auth/set-password`; an existing Auth user keeps their password. Both sign
 in at `/admin/login`. The running environment needs
-`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`,
-`REGISTRATION_SMTP_USER`, and `REGISTRATION_SMTP_APP_PASSWORD`.
+`SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_SITE_URL`; Supabase Auth SMTP is
+configured in its dashboard, separately from participant email variables.
 
 For the first account only, set temporary local values:
 
@@ -370,34 +370,33 @@ invitations. The application builds its `/auth/confirm` link from this value,
 not from an incoming Host header. The production domain must be reachable
 without Vercel Deployment Protection. Do not invite people to a protected
 Preview deployment; use a deliberately accessible staging origin and test
-accounts for staging. The app uses `REGISTRATION_SMTP_USER` and
-`REGISTRATION_SMTP_APP_PASSWORD` to send exactly one branded invitation email
-through Gmail SMTP. These are server-only Vercel environment variables; the
-Supabase Dashboard SMTP settings are separate. The invitation record and role
+accounts for staging. Supabase Auth sends one invitation email using the SMTP
+provider configured under **Authentication → Emails → SMTP Settings**.
+The application's `REGISTRATION_SMTP_*` values are only for participant mail.
+The invitation record and role
 activation remain server-only. Set Supabase Email OTP Expiration to **at least
 3600 seconds** to match the website's 60-minute invitation window.
 
-Password reset uses Supabase Auth's reset email delivery, so configure its
-SMTP in **Authentication → Emails → SMTP Settings**. The reset redirect must
-return to `https://YOUR_DOMAIN/auth/reset-password`. Supabase's default
-recovery template can use `{{ .ConfirmationURL }}`; if you customize it to use
-the site's server callback, use
-`{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`.
-Do not use the invite template for password recovery. Resetting a password
-never activates an administrator role.
+Password reset also uses Supabase Auth SMTP. Set the Invite user, Magic link or
+OTP, and Reset password templates exactly as described in
+[docs/ADMIN_AUTH_EMAIL_TEMPLATES.md](docs/ADMIN_AUTH_EMAIL_TEMPLATES.md).
+The custom recovery template calls the site's server callback; the default
+Supabase recovery link is also accepted through the browser session path.
+Resetting a password never activates an administrator role.
 
 In **Authentication → URL Configuration** set:
 
 - local site URL: `http://localhost:3000`;
-- local redirect: `http://localhost:3000/auth/invite`;
+- local redirect: `http://localhost:3000/auth/confirm`;
 - production site URL: the canonical HTTPS domain; and
-- production redirect: `https://YOUR_DOMAIN/auth/invite`.
+- production redirect: `https://YOUR_DOMAIN/auth/confirm`.
 
 Add staging separately. Never use a wildcard broader than the deployment
 provider requires.
 
-The current admin invitation action sends its own branded email using Gmail
-SMTP. Supabase's Invite user template is therefore not used by this action.
+The current admin invitation action uses Supabase's Invite user template for
+new Auth users and its Magic link template for existing Auth users. It does not
+send a second email through the website's Gmail SMTP configuration.
 The older `/auth/invite` route cannot activate an administrator; recipients of
 older links should request a new invitation.
 
