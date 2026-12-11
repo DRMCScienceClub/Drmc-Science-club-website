@@ -3,9 +3,17 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import test from "node:test";
 import {safeAdminReturnPath} from "../src/lib/auth/safe-return-path";
+import {isPublicAdminPath} from "../src/lib/auth/public-admin-path";
 
 const root=process.cwd();
 const source=(path:string)=>readFileSync(join(root,path),"utf8");
+
+test("forgot password is reachable before login without opening other admin routes",()=>{
+  assert.equal(isPublicAdminPath("/admin/login"),true);
+  assert.equal(isPublicAdminPath("/admin/forgot-password"),true);
+  for(const path of ["/admin", "/admin/users", "/admin/forgot-password/anything", "/admin/login/anything"])
+    assert.equal(isPublicAdminPath(path),false,path);
+});
 
 test("post-login return paths stay inside protected admin routes",()=>{
   assert.equal(safeAdminReturnPath("/admin"),"/admin");

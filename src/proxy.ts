@@ -1,14 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { refreshSupabaseSession } from "@/lib/supabase/proxy";
 import { safeAdminReturnPath } from "@/lib/auth/safe-return-path";
+import { isPublicAdminPath } from "@/lib/auth/public-admin-path";
 
 export async function proxy(request: NextRequest) {
   const { response, isAuthenticated, configured } =
     await refreshSupabaseSession(request);
   const pathname = request.nextUrl.pathname;
-  const isLogin = pathname === "/admin/login";
-
-  if (pathname.startsWith("/admin") && !isLogin && !isAuthenticated) {
+  if (pathname.startsWith("/admin") && !isPublicAdminPath(pathname) && !isAuthenticated) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/admin/login";
     loginUrl.search = "";
