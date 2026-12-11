@@ -16,7 +16,7 @@ import { festivalPhaseForSave,registrationRules } from "@/lib/segment-registrati
 import {dhakaIsoOrNull,dhakaLocalInput} from "@/lib/dhaka-time";
 import { normalizeContactPhone } from "@/lib/registration-phone";
 import { approvedRoleContacts, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
-import { parseGoogleMapsLocation } from "@/lib/content/contact-map";
+import { googleMapsPlaceIdsMatch, parseGoogleMapsEmbedUrl, parseGoogleMapsLocation } from "@/lib/content/contact-map";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
 
@@ -45,10 +45,15 @@ const publicContactSchema = z.object({
   webDevelopmentSecretaryShowPublicly: z.boolean(),
   officeHours: z.string().trim().min(2).max(180),
   mapUrl: z.string().trim().max(1000).refine((value) => !value || Boolean(parseGoogleMapsLocation(value)), "Enter a secure Google Maps URL, or leave this blank."),
+  mapEmbedUrl: z.string().trim().max(6000).refine((value) => !value || Boolean(parseGoogleMapsEmbedUrl(value)), "Paste a Google Maps ‘Share → Embed a map’ URL, not iframe HTML."),
   facebookUrl: z.url().max(1000),
   facebookHandle: z.string().trim().min(1).max(100),
   instagramUrl: z.url().max(1000),
   instagramHandle: z.string().trim().min(1).max(100),
+}).superRefine((settings, context) => {
+  if (settings.mapUrl && settings.mapEmbedUrl && googleMapsPlaceIdsMatch(settings.mapUrl, settings.mapEmbedUrl) === false) {
+    context.addIssue({ code: "custom", path: ["mapEmbedUrl"], message: "The embed and external link identify different Google Maps places. Copy both from the same listing." });
+  }
 });
 
 export type ContactSettingsFormResult = {
@@ -870,7 +875,7 @@ export async function savePublicContactSettingsAction(
   const identity = await requireRole(["super_admin", "editor"], "/admin/settings/contact");
   const raw: Record<string, unknown> = Object.fromEntries([
     "institution", "clubName", "addressLine1", "addressLine2", "addressLine3",
-    "email", "officeHours", "mapUrl", "facebookUrl",
+    "email", "officeHours", "mapUrl", "mapEmbedUrl", "facebookUrl",
     "facebookHandle", "instagramUrl", "instagramHandle",
     ...roleContactDefinitions.map(({ key }) => `${key}Phone`),
   ].map((key) => [key, formData.get(key)]));
@@ -894,6 +899,7 @@ export async function savePublicContactSettingsAction(
     email: settings.email,
     officeHours: settings.officeHours,
     mapUrl: settings.mapUrl,
+    mapEmbedUrl: settings.mapEmbedUrl,
     facebookUrl: settings.facebookUrl,
     facebookHandle: settings.facebookHandle,
     instagramUrl: settings.instagramUrl,

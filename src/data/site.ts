@@ -107,7 +107,7 @@ export const contactDetails: ContactDetails = {
   email: "scienceclub@drmc.edu.bd",
   phone: "+880 2 5815 3780",
   officeHours: "Sunday–Thursday, 10:00–16:00 (during college terms)",
-  mapUrl: "https://maps.google.com/?q=Dhaka+Residential+Model+College",
+  mapUrl: "https://www.google.com/maps/place/DRMC+SCIENCE+CLUB/@23.764378,90.3670071,17z/data=!3m1!4b1!4m6!3m5!1s0x3755c1b71e5e3923:0x129c16a81465aa19!8m2!3d23.764378!4d90.3695874!16s%2Fg%2F11r_cnv_rh",
 };
 
 export const socialLinks: readonly SocialLink[] = [

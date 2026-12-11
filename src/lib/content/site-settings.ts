@@ -4,10 +4,12 @@ import { contactDetails, socialLinks } from "@/data";
 import type { ContactDetails, SocialLink } from "@/types/content";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import { parsePublicRoleContacts, type PublicRoleContact } from "@/lib/content/contact-phones";
+import { defaultContactMapEmbedUrl, parseGoogleMapsEmbedUrl } from "@/lib/content/contact-map";
 
 export type PublicContactSettings = ContactDetails & {
   socialLinks: readonly SocialLink[];
   rolePhones: readonly PublicRoleContact[];
+  mapEmbedUrl: string;
 };
 
 type SettingsRow = { value?: Record<string, unknown> };
@@ -61,6 +63,7 @@ export async function getPublicContactSettings(): Promise<PublicContactSettings>
     rolePhones: parsePublicRoleContacts(value.rolePhones),
     officeHours: text(value.officeHours, contactDetails.officeHours),
     mapUrl: typeof value.mapUrl === "string" ? value.mapUrl.trim() : contactDetails.mapUrl,
+    mapEmbedUrl: typeof value.mapEmbedUrl === "string" ? parseGoogleMapsEmbedUrl(value.mapEmbedUrl.trim()) ?? "" : defaultContactMapEmbedUrl,
     socialLinks: [facebook, instagram],
   };
 }

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { roleContactDefinitions, type PrivateRoleContacts, type RoleContactKey } from "@/lib/content/contact-phones";
+import { googleMapsPlaceIdsMatch, parseGoogleMapsEmbedUrl, parseGoogleMapsLocation } from "@/lib/content/contact-map";
 import {
   savePublicContactSettingsAction,
   type ContactSettingsFormResult,
@@ -46,6 +47,35 @@ function RolePhoneEditor({ roleKey, label, initial, errors }: { roleKey: RoleCon
   </div>;
 }
 
+function MapSettingsEditor({ values, errors }: { values: Values; errors?: ContactSettingsFormResult["fieldErrors"] }) {
+  const [placeUrl, setPlaceUrl] = useState(values.mapUrl);
+  const [embedInput, setEmbedInput] = useState(values.mapEmbedUrl);
+  const place = parseGoogleMapsLocation(placeUrl.trim());
+  const embed = parseGoogleMapsEmbedUrl(embedInput.trim());
+  const match = place && embed ? googleMapsPlaceIdsMatch(placeUrl, embedInput) : null;
+  return <div className="sm:col-span-2">
+    <div className="grid gap-5 sm:grid-cols-2">
+      <label className="min-w-0 text-sm font-extrabold text-navy-900">Google Maps place URL <span className="text-xs font-normal text-slate-500">(optional)</span>
+        <input name="mapUrl" type="url" value={placeUrl} onChange={(event) => setPlaceUrl(event.target.value)} aria-invalid={Boolean(errors?.mapUrl?.length)} className={inputClass} />
+        <span className="mt-1.5 block text-xs font-normal leading-5 text-slate-500">Copy the DRMC SCIENCE CLUB listing link for the external button.</span>
+        {errors?.mapUrl?.map((error) => <span key={error} className="mt-1.5 block text-xs text-red-700">{error}</span>)}
+      </label>
+      <label className="min-w-0 text-sm font-extrabold text-navy-900">Google Maps embed URL <span className="text-xs font-normal text-slate-500">(optional)</span>
+        <input name="mapEmbedUrl" type="url" value={embedInput} onChange={(event) => setEmbedInput(event.target.value)} aria-invalid={Boolean(errors?.mapEmbedUrl?.length)} className={inputClass} />
+        <span className="mt-1.5 block text-xs font-normal leading-5 text-slate-500">From the same listing, choose Share → Embed a map and paste only the iframe’s src URL. Clear this field to hide the map.</span>
+        {errors?.mapEmbedUrl?.map((error) => <span key={error} className="mt-1.5 block text-xs text-red-700">{error}</span>)}
+      </label>
+    </div>
+    <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+      <p className="text-sm font-extrabold text-navy-950">Location preview <span className="font-normal text-slate-500">— unsaved changes</span></p>
+      <p className="mt-1 text-xs leading-5 text-slate-600">Check that the map marker and external link identify the same DRMC SCIENCE CLUB listing before saving.</p>
+      {match === false && <p role="alert" className="mt-3 text-sm font-bold text-red-700">These URLs contain different Google Maps place IDs. Copy both from the same listing.</p>}
+      {embed && match !== false ? <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white"><iframe title="Unsaved club map preview" src={embed} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" className="block h-56 w-full border-0 sm:h-64" /></div> : <p className="mt-4 rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">Add a valid Google Maps embed URL to preview the map.</p>}
+      {place ? <a href={place.link} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 items-center rounded-lg text-sm font-bold text-science-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-600">Preview “Open in Google Maps”</a> : <p className="mt-3 text-sm text-slate-600">Add a valid Google Maps place URL to preview the external link.</p>}
+    </div>
+  </div>;
+}
+
 export function ContactSettingsForm({ values, roleContacts }: { values: Values; roleContacts: PrivateRoleContacts }) {
   const [state, action, pending] = useActionState(savePublicContactSettingsAction, initialState);
   return (
@@ -58,7 +88,7 @@ export function ContactSettingsForm({ values, roleContacts }: { values: Values; 
           <Field name="addressLine1" label="Address line 1" value={values.addressLine1} errors={state.fieldErrors?.addressLine1} full help="Use “Academic Building 3, Dhaka Residential Model College” for the club location." />
           <Field name="addressLine2" label="Address line 2" value={values.addressLine2} errors={state.fieldErrors?.addressLine2} />
           <Field name="addressLine3" label="Address line 3" value={values.addressLine3} errors={state.fieldErrors?.addressLine3} />
-          <Field name="mapUrl" label="Google Maps URL" value={values.mapUrl} type="url" required={false} errors={state.fieldErrors?.mapUrl} full help="Use a Google Maps location link with a search query to display an embedded map. Short links still work for the external button. Leave blank to link using the address above without showing an embed." />
+          <MapSettingsEditor values={values} errors={state.fieldErrors} />
         </div>
       </section>
 

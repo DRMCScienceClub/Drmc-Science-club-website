@@ -6,6 +6,7 @@ import { contactDetails, socialLinks } from "@/data";
 import { requireAdmin } from "@/lib/auth";
 import { getPrivateRoleContactSetting, getPublicContactSetting } from "@/lib/cms/admin-repository";
 import { parsePrivateRoleContacts } from "@/lib/content/contact-phones";
+import { defaultContactMapEmbedUrl } from "@/lib/content/contact-map";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export default async function ContactSettingsPage() {
     email: text(setting.email, contactDetails.email),
     officeHours: text(setting.officeHours, contactDetails.officeHours),
     mapUrl: typeof setting.mapUrl === "string" ? setting.mapUrl : contactDetails.mapUrl,
+    mapEmbedUrl: typeof setting.mapEmbedUrl === "string" ? setting.mapEmbedUrl : defaultContactMapEmbedUrl,
     facebookUrl: text(setting.facebookUrl, facebook.href),
     facebookHandle: text(setting.facebookHandle, facebook.handle),
     instagramUrl: text(setting.instagramUrl, instagram.href),
