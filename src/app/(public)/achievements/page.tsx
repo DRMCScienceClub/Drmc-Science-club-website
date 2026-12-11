@@ -56,7 +56,7 @@ export default async function AchievementsPage() {
               <p className="flex items-start gap-3">
                 <Icon name="shield" className="mt-0.5 size-5 shrink-0 text-science-600" />
                 <span>
-                  Records are ordered by their supplied archive order. A year appears only when it is known; otherwise the date is unavailable.
+                  Records are grouped by known year, newest first. Records without a known year appear last.
                 </span>
               </p>
             </aside>

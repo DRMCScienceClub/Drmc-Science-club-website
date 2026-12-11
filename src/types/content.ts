@@ -197,6 +197,9 @@ export interface Achievement {
   award: string;
   competition: string;
   year?: number;
+  month?: number;
+  day?: number;
+  displayOrder?: number;
   organizer?: string;
   location?: string;
   details: string[];
@@ -209,7 +212,7 @@ export interface Achievement {
    * The numeric publication identifier from the supplied source artwork.
    * It provides a stable newest-first order when an exact event date is absent.
    */
-  sourceOrder: number;
+  sourceOrder?: number;
 }
 
 export interface MagazineIssue {

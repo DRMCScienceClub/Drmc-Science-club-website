@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getAchievement, getAchievements } from "@/lib/content";
+import { achievementDate, formatAchievementDate } from "@/lib/achievement-date";
 
 type AchievementPageProps = {
   params: Promise<{ slug: string }>;
@@ -53,6 +54,7 @@ export default async function AchievementDetailPage({
 }: AchievementPageProps) {
   const achievement = await getAchievement((await params).slug);
   if (!achievement) notFound();
+  const date = achievementDate(achievement as unknown as Record<string, unknown>, achievement.id);
 
   const related = (await getAchievements())
     .filter((item) => item.slug !== achievement.slug)
@@ -73,8 +75,8 @@ export default async function AchievementDetailPage({
 
             <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_.72fr] lg:items-center lg:gap-16">
               <div>
-                <StatusBadge tone={achievement.year ? "blue" : "slate"}>
-                  {achievement.year ?? "Date unavailable"}
+                <StatusBadge tone={date.year ? "blue" : "slate"}>
+                  {formatAchievementDate(date)}
                 </StatusBadge>
                 <p className="mt-6 text-xs font-extrabold uppercase tracking-[0.14em] text-teal-300">{achievement.award}</p>
                 <h1 className="mt-3 text-balance font-display text-4xl font-extrabold tracking-[-0.045em] sm:text-5xl lg:text-6xl">

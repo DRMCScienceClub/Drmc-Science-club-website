@@ -17,6 +17,7 @@ import type {
   Notice,
 } from "@/types/content";
 import { festivalDurationDays } from "@/lib/festival-duration";
+import { achievementDate, compareAchievements } from "@/lib/achievement-date";
 
 type ContentTable =
   | "festivals"
@@ -161,8 +162,13 @@ function activityFromRow(row: ContentRow): Activity {
 
 function achievementFromRow(row: ContentRow): PublicAchievement {
   const data = (row.data ?? {}) as unknown as Achievement;
+  const date = achievementDate({ ...data, achievement_year: row.achievement_year }, row.id);
   return {
     ...data,
+    year: date.year,
+    month: date.month,
+    day: date.day,
+    displayOrder: date.displayOrder,
     id: row.id,
     slug: row.slug,
     title: row.title,
@@ -299,10 +305,10 @@ export async function getActivity(slug: string): Promise<Activity | undefined> {
 
 export async function getAchievements(): Promise<PublicAchievement[]> {
   if (shouldUseStaticFallback) {
-    return fallbackAchievements.map(fallbackAchievement);
+    return fallbackAchievements.map(fallbackAchievement).sort((a, b) => compareAchievements(achievementDate(a as unknown as Record<string, unknown>, a.id), achievementDate(b as unknown as Record<string, unknown>, b.id)));
   }
   const rows = await queryRows("achievements");
-  return rows.map(achievementFromRow);
+  return rows.map(achievementFromRow).sort((a, b) => compareAchievements(achievementDate(a as unknown as Record<string, unknown>, a.id), achievementDate(b as unknown as Record<string, unknown>, b.id)));
 }
 
 export async function getAchievement(

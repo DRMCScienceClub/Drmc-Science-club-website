@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { Achievement } from "@/types/content";
+import { achievementDate, formatAchievementDate } from "@/lib/achievement-date";
 
 function recipientLabel(recipients: string[]) {
   return recipients.join(" & ");
@@ -12,6 +13,7 @@ export function AchievementCard({ achievement }: { achievement: Achievement & { 
   const recipients = recipientLabel(achievement.recipients);
   const isPoster = /poster|artwork|certificate/i.test(achievement.image.alt);
   const hasMetadata = Boolean(achievement.organizer || achievement.location);
+  const date = achievementDate(achievement as unknown as Record<string, unknown>, achievement.id);
 
   return (
     <article
@@ -28,8 +30,8 @@ export function AchievementCard({ achievement }: { achievement: Achievement & { 
           className={isPoster ? "object-contain p-3 transition-transform duration-500 group-hover:scale-[1.015]" : "object-cover transition-transform duration-500 group-hover:scale-[1.015]"}
         />
         <div className="absolute left-4 top-4">
-          <StatusBadge tone={achievement.year ? "blue" : "slate"}>
-            {achievement.year ?? "Date unavailable"}
+          <StatusBadge tone={date.year ? "blue" : "slate"}>
+            {formatAchievementDate(date)}
           </StatusBadge>
         </div>
       </div>

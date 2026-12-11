@@ -1,4 +1,5 @@
 import type { Achievement } from "@/types/content";
+import { achievementDate, compareAchievements } from "@/lib/achievement-date";
 
 /**
  * Poster-backed distinctions supplied by DRMC Science Club.
@@ -246,7 +247,7 @@ const achievementRecords: Achievement[] = [
 ];
 
 export const achievements = [...achievementRecords].sort(
-  (first, second) => second.sourceOrder - first.sourceOrder,
+  (first, second) => compareAchievements(achievementDate(first as unknown as Record<string, unknown>, first.id), achievementDate(second as unknown as Record<string, unknown>, second.id)),
 );
 
 export const achievementIds = achievements.map((achievement) => achievement.id);
