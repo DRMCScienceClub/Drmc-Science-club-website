@@ -6,6 +6,7 @@ import { PageHero } from "@/components/ui/page-hero";
 import { ContactSubmissionForm } from "@/app/(public)/_components/public-submission-form";
 import { getPublicContactSettings } from "@/lib/content";
 import { JoinClubSection } from "@/components/features/join-club-section";
+import { addressMapLink, parseGoogleMapsLocation } from "@/lib/content/contact-map";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -15,6 +16,8 @@ export const metadata: Metadata = {
 
 export default async function ContactPage() {
   const contactDetails = await getPublicContactSettings();
+  const configuredMap = parseGoogleMapsLocation(contactDetails.mapUrl);
+  const mapLink = configuredMap?.link ?? addressMapLink(contactDetails.addressLines);
   const contactMethods: Array<{ label: string; value: string; href: string; icon: IconName; note: string }> = [
     { label: "Email", value: contactDetails.email, href: `mailto:${contactDetails.email}`, icon: "mail", note: "Best for official and programme enquiries" },
     ...(contactDetails.phone ? [{ label: "Telephone", value: contactDetails.phone, href: `tel:${contactDetails.phone.replace(/\s/g, "")}`, icon: "phone" as const, note: "Call during published college hours" }] : []),
@@ -75,7 +78,7 @@ export default async function ContactPage() {
             <div aria-hidden="true" className="absolute -right-20 -top-20 size-72 rounded-full border border-science-300/15" />
             <div aria-hidden="true" className="absolute bottom-16 right-16 size-4 rounded-full bg-teal-300 shadow-[0_0_32px_rgba(112,222,207,.8)]" />
             <div aria-hidden="true" className="absolute bottom-12 right-12 h-px w-48 -rotate-12 bg-gradient-to-r from-transparent via-science-300/50 to-transparent" />
-            <div className="relative flex h-full flex-col justify-between">
+            <div className="relative flex h-full flex-col">
               <div>
                 <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-teal-400 text-navy-950"><Icon name="location" /></span>
                 <p className="mt-6 text-xs font-extrabold uppercase tracking-[0.14em] text-teal-300">Visit the club</p>
@@ -84,7 +87,10 @@ export default async function ContactPage() {
               <address className="mt-10 max-w-md not-italic text-base leading-8 text-slate-300">
                 {contactDetails.addressLines.map((line) => <span key={line} className="block">{line}</span>)}
               </address>
-              <ButtonLink href={contactDetails.mapUrl} external variant="light" icon="external" className="mt-7 self-start">Open in Google Maps</ButtonLink>
+              {configuredMap?.embed && <div className="mt-7 overflow-hidden rounded-2xl border border-white/20 bg-slate-100 shadow-lg">
+                <iframe title={`Map showing ${contactDetails.clubName} at ${contactDetails.addressLines.join(", ")}`} src={configuredMap.embed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="block h-52 w-full border-0 pointer-events-none sm:h-64 sm:pointer-events-auto" />
+              </div>}
+              <ButtonLink href={mapLink} external variant="light" icon="external" className="mt-7 self-start">Open in Google Maps</ButtonLink>
             </div>
           </div>
 

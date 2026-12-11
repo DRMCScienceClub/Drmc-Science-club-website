@@ -60,7 +60,7 @@ export async function getPublicContactSettings(): Promise<PublicContactSettings>
     phone: typeof value.phone === "string" ? value.phone.trim() : contactDetails.phone,
     rolePhones: parsePublicRoleContacts(value.rolePhones),
     officeHours: text(value.officeHours, contactDetails.officeHours),
-    mapUrl: text(value.mapUrl, contactDetails.mapUrl),
+    mapUrl: typeof value.mapUrl === "string" ? value.mapUrl.trim() : contactDetails.mapUrl,
     socialLinks: [facebook, instagram],
   };
 }

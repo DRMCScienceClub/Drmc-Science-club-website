@@ -29,7 +29,7 @@ export default async function ContactSettingsPage() {
     email: text(setting.email, contactDetails.email),
     phone: typeof setting.phone === "string" ? setting.phone : contactDetails.phone,
     officeHours: text(setting.officeHours, contactDetails.officeHours),
-    mapUrl: text(setting.mapUrl, contactDetails.mapUrl),
+    mapUrl: typeof setting.mapUrl === "string" ? setting.mapUrl : contactDetails.mapUrl,
     facebookUrl: text(setting.facebookUrl, facebook.href),
     facebookHandle: text(setting.facebookHandle, facebook.handle),
     instagramUrl: text(setting.instagramUrl, instagram.href),

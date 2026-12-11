@@ -16,6 +16,7 @@ import { festivalPhaseForSave,registrationRules } from "@/lib/segment-registrati
 import {dhakaIsoOrNull,dhakaLocalInput} from "@/lib/dhaka-time";
 import { normalizeContactPhone } from "@/lib/registration-phone";
 import { approvedRoleContacts, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
+import { parseGoogleMapsLocation } from "@/lib/content/contact-map";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
 
@@ -44,7 +45,7 @@ const publicContactSchema = z.object({
   webDevelopmentSecretaryPhone: z.string().trim().max(40).refine((value) => !value || Boolean(normalizeContactPhone(value)), "Enter a Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX)."),
   webDevelopmentSecretaryShowPublicly: z.boolean(),
   officeHours: z.string().trim().min(2).max(180),
-  mapUrl: z.url().max(1000),
+  mapUrl: z.string().trim().max(1000).refine((value) => !value || Boolean(parseGoogleMapsLocation(value)), "Enter a secure Google Maps URL, or leave this blank."),
   facebookUrl: z.url().max(1000),
   facebookHandle: z.string().trim().min(1).max(100),
   instagramUrl: z.url().max(1000),

@@ -45,7 +45,7 @@ export function ContactSettingsForm({ values, roleContacts }: { values: Values; 
           <Field name="addressLine1" label="Address line 1" value={values.addressLine1} errors={state.fieldErrors?.addressLine1} full help="Use “Academic Building 3, Dhaka Residential Model College” for the club location." />
           <Field name="addressLine2" label="Address line 2" value={values.addressLine2} errors={state.fieldErrors?.addressLine2} />
           <Field name="addressLine3" label="Address line 3" value={values.addressLine3} errors={state.fieldErrors?.addressLine3} />
-          <Field name="mapUrl" label="Google Maps URL" value={values.mapUrl} type="url" errors={state.fieldErrors?.mapUrl} full />
+          <Field name="mapUrl" label="Google Maps URL" value={values.mapUrl} type="url" required={false} errors={state.fieldErrors?.mapUrl} full help="Use a Google Maps location link with a search query to display an embedded map. Short links still work for the external button. Leave blank to link using the address above without showing an embed." />
         </div>
       </section>
 
