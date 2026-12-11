@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { Icon, type IconName } from "@/components/ui/icon";
+import { Icon } from "@/components/ui/icon";
 import { PageHero } from "@/components/ui/page-hero";
 import { ContactSubmissionForm } from "@/app/(public)/_components/public-submission-form";
 import { getPublicContactSettings } from "@/lib/content";
 import { JoinClubSection } from "@/components/features/join-club-section";
 import { addressMapLink, parseGoogleMapsLocation } from "@/lib/content/contact-map";
+import { publicPhoneList } from "@/lib/content/contact-phone-list";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -18,11 +19,7 @@ export default async function ContactPage() {
   const contactDetails = await getPublicContactSettings();
   const configuredMap = parseGoogleMapsLocation(contactDetails.mapUrl);
   const mapLink = configuredMap?.link ?? addressMapLink(contactDetails.addressLines);
-  const contactMethods: Array<{ label: string; value: string; href: string; icon: IconName; note: string }> = [
-    { label: "Email", value: contactDetails.email, href: `mailto:${contactDetails.email}`, icon: "mail", note: "Best for official and programme enquiries" },
-    ...(contactDetails.phone ? [{ label: "Telephone", value: contactDetails.phone, href: `tel:${contactDetails.phone.replace(/\s/g, "")}`, icon: "phone" as const, note: "Call during published college hours" }] : []),
-    { label: "Office hours", value: contactDetails.officeHours, href: "#visit", icon: "clock", note: "Hours may vary during holidays and examinations" },
-  ];
+  const phones = publicPhoneList(contactDetails.phone, contactDetails.rolePhones);
   return (
     <main>
       <PageHero eyebrow="Contact" title="Let’s talk science." description="Reach the club for festival coordination, institutional invitations, publication questions, or information about student programmes." icon="mail" />
@@ -30,30 +27,31 @@ export default async function ContactPage() {
       <section className="site-surface py-12 sm:py-20">
         <Container>
           <div className="grid gap-5 lg:grid-cols-3">
-            {contactMethods.map((method) => (
-              <a key={method.label} href={method.href} className="surface-card group min-w-0 rounded-3xl border border-surface-border p-6 shadow-card transition-transform hover:-translate-y-0.5">
-                <span className="inline-flex size-11 items-center justify-center rounded-xl bg-science-50 text-science-700"><Icon name={method.icon} /></span>
-                <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.13em] text-slate-500">{method.label}</p>
-                <p className="mt-2 break-words font-display text-lg font-extrabold text-navy-950 group-hover:text-science-700">{method.value}</p>
-                <p className="mt-3 text-sm leading-6 text-slate-600">{method.note}</p>
-              </a>
-            ))}
+            <a href={`mailto:${contactDetails.email}`} className="surface-card group min-w-0 rounded-3xl border border-surface-border p-6 shadow-card transition-transform hover:-translate-y-0.5">
+              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-science-50 text-science-700"><Icon name="mail" /></span>
+              <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.13em] text-slate-500">Email</p>
+              <p className="mt-2 break-words font-display text-lg font-extrabold text-navy-950 group-hover:text-science-700">{contactDetails.email}</p>
+              <p className="mt-3 text-sm leading-6 text-slate-600">Best for official and programme enquiries</p>
+            </a>
+            <article className="surface-card min-w-0 rounded-3xl border border-surface-border p-6 shadow-card">
+              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-science-50 text-science-700"><Icon name="phone" /></span>
+              <h2 className="mt-5 text-xs font-extrabold uppercase tracking-[0.13em] text-slate-500">Telephone</h2>
+              {phones.length ? <ul className="mt-3 space-y-3">
+                {phones.map((item) => <li key={item.label} className="min-w-0 border-t border-surface-border pt-3 first:border-0 first:pt-0">
+                  <span className="block text-sm font-semibold text-slate-600">{item.label}</span>
+                  <a href={item.href} aria-label={`Call ${item.label} at ${item.display}`} className="mt-1 inline-flex min-h-9 max-w-full items-center break-all font-display text-lg font-extrabold text-science-700 underline decoration-science-300 underline-offset-4 hover:text-science-800 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-600">{item.display}</a>
+                </li>)}
+              </ul> : <p className="mt-3 text-sm leading-6 text-slate-600">No public phone number is available. Please email the club.</p>}
+            </article>
+            <a href="#visit" className="surface-card group min-w-0 rounded-3xl border border-surface-border p-6 shadow-card transition-transform hover:-translate-y-0.5">
+              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-science-50 text-science-700"><Icon name="clock" /></span>
+              <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.13em] text-slate-500">Office hours</p>
+              <p className="mt-2 break-words font-display text-lg font-extrabold text-navy-950 group-hover:text-science-700">{contactDetails.officeHours}</p>
+              <p className="mt-3 text-sm leading-6 text-slate-600">Hours may vary during holidays and examinations</p>
+            </a>
           </div>
         </Container>
       </section>
-
-      {contactDetails.rolePhones.length > 0 && <section className="site-surface pb-12 sm:pb-20" aria-labelledby="role-phone-heading">
-        <Container>
-          <div className="mb-6"><span className="eyebrow">Direct contacts</span><h2 id="role-phone-heading" className="mt-3 font-display text-2xl font-extrabold text-navy-950 sm:text-3xl">Call the right person</h2></div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {contactDetails.rolePhones.map((item) => <article key={item.role} className="surface-card min-w-0 rounded-2xl border border-surface-border p-5 shadow-card sm:p-6">
-              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-teal-100 text-teal-700"><Icon name="phone" className="size-5" /></span>
-              <h3 className="mt-4 text-sm font-extrabold text-navy-950">{item.label}</h3>
-              <a href={`tel:${item.phone}`} aria-label={`Call the ${item.label} at ${item.displayPhone}`} className="mt-2 inline-flex min-h-11 items-center rounded-lg text-lg font-bold text-science-700 underline decoration-science-300 underline-offset-4 hover:text-science-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-600">{item.displayPhone}</a>
-            </article>)}
-          </div>
-        </Container>
-      </section>}
 
       <section className="science-grid border-y border-slate-200 bg-slate-50 py-12 sm:py-20">
         <Container className="grid gap-8 lg:grid-cols-[.72fr_1.28fr] lg:items-start">
