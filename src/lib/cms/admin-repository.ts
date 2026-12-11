@@ -213,6 +213,19 @@ export async function getPublicContactSetting() {
     : {};
 }
 
+export async function getPrivateRoleContactSetting() {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("value")
+    .eq("key", "contact_role_phones")
+    .maybeSingle();
+  if (error) throw new Error(`Unable to load role contact settings: ${error.message}`);
+  return data?.value && typeof data.value === "object"
+    ? data.value as Record<string, unknown>
+    : {};
+}
+
 export async function listAuditLogs() {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase

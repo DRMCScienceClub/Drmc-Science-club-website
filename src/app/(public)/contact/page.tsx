@@ -17,7 +17,7 @@ export default async function ContactPage() {
   const contactDetails = await getPublicContactSettings();
   const contactMethods: Array<{ label: string; value: string; href: string; icon: IconName; note: string }> = [
     { label: "Email", value: contactDetails.email, href: `mailto:${contactDetails.email}`, icon: "mail", note: "Best for official and programme enquiries" },
-    { label: "Telephone", value: contactDetails.phone, href: `tel:${contactDetails.phone.replace(/\s/g, "")}`, icon: "phone", note: "Call during published college hours" },
+    ...(contactDetails.phone ? [{ label: "Telephone", value: contactDetails.phone, href: `tel:${contactDetails.phone.replace(/\s/g, "")}`, icon: "phone" as const, note: "Call during published college hours" }] : []),
     { label: "Office hours", value: contactDetails.officeHours, href: "#visit", icon: "clock", note: "Hours may vary during holidays and examinations" },
   ];
   return (
@@ -38,6 +38,19 @@ export default async function ContactPage() {
           </div>
         </Container>
       </section>
+
+      {contactDetails.rolePhones.length > 0 && <section className="site-surface pb-12 sm:pb-20" aria-labelledby="role-phone-heading">
+        <Container>
+          <div className="mb-6"><span className="eyebrow">Direct contacts</span><h2 id="role-phone-heading" className="mt-3 font-display text-2xl font-extrabold text-navy-950 sm:text-3xl">Call the right person</h2></div>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {contactDetails.rolePhones.map((item) => <article key={item.role} className="surface-card min-w-0 rounded-2xl border border-surface-border p-5 shadow-card sm:p-6">
+              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-teal-100 text-teal-700"><Icon name="phone" className="size-5" /></span>
+              <h3 className="mt-4 text-sm font-extrabold text-navy-950">{item.label}</h3>
+              <a href={`tel:${item.phone}`} aria-label={`Call the ${item.label} at ${item.displayPhone}`} className="mt-2 inline-flex min-h-11 items-center rounded-lg text-lg font-bold text-science-700 underline decoration-science-300 underline-offset-4 hover:text-science-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-600">{item.displayPhone}</a>
+            </article>)}
+          </div>
+        </Container>
+      </section>}
 
       <section className="science-grid border-y border-slate-200 bg-slate-50 py-12 sm:py-20">
         <Container className="grid gap-8 lg:grid-cols-[.72fr_1.28fr] lg:items-start">

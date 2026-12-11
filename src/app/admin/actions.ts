@@ -14,6 +14,8 @@ import { safeOriginalName, validateMediaBytes } from "@/lib/media/validation";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
 import { festivalPhaseForSave,registrationRules } from "@/lib/segment-registration";
 import {dhakaIsoOrNull,dhakaLocalInput} from "@/lib/dhaka-time";
+import { normalizeContactPhone } from "@/lib/registration-phone";
+import { approvedRoleContacts, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
 
@@ -34,7 +36,13 @@ const publicContactSchema = z.object({
   addressLine2: z.string().trim().max(180),
   addressLine3: z.string().trim().max(180),
   email: z.string().trim().email().max(254),
-  phone: z.string().trim().min(3).max(40),
+  phone: z.string().trim().max(40),
+  clubModeratorPhone: z.string().trim().max(40).refine((value) => !value || Boolean(normalizeContactPhone(value)), "Enter a Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX)."),
+  clubModeratorShowPublicly: z.boolean(),
+  clubPresidentPhone: z.string().trim().max(40).refine((value) => !value || Boolean(normalizeContactPhone(value)), "Enter a Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX)."),
+  clubPresidentShowPublicly: z.boolean(),
+  webDevelopmentSecretaryPhone: z.string().trim().max(40).refine((value) => !value || Boolean(normalizeContactPhone(value)), "Enter a Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX)."),
+  webDevelopmentSecretaryShowPublicly: z.boolean(),
   officeHours: z.string().trim().min(2).max(180),
   mapUrl: z.url().max(1000),
   facebookUrl: z.url().max(1000),
@@ -860,11 +868,13 @@ export async function savePublicContactSettingsAction(
   formData: FormData,
 ): Promise<ContactSettingsFormResult> {
   const identity = await requireRole(["super_admin", "editor"], "/admin/settings/contact");
-  const raw = Object.fromEntries([
+  const raw: Record<string, unknown> = Object.fromEntries([
     "institution", "clubName", "addressLine1", "addressLine2", "addressLine3",
     "email", "phone", "officeHours", "mapUrl", "facebookUrl",
     "facebookHandle", "instagramUrl", "instagramHandle",
+    ...roleContactDefinitions.map(({ key }) => `${key}Phone`),
   ].map((key) => [key, formData.get(key)]));
+  for (const { key } of roleContactDefinitions) raw[`${key}ShowPublicly`] = formData.get(`${key}ShowPublicly`) === "on";
   const parsed = publicContactSchema.safeParse(raw);
   if (!parsed.success) {
     return {
@@ -874,20 +884,46 @@ export async function savePublicContactSettingsAction(
   }
 
   const { addressLine1, addressLine2, addressLine3, ...settings } = parsed.data;
+  const roleContacts = Object.fromEntries(roleContactDefinitions.map(({ key }) => {
+    const phone = normalizeContactPhone(parsed.data[`${key}Phone` as keyof typeof parsed.data] as string) ?? "";
+    return [key, { phone, showPublicly: Boolean(phone && parsed.data[`${key}ShowPublicly` as keyof typeof parsed.data]) }];
+  })) as PrivateRoleContacts;
   const value = {
-    ...settings,
+    institution: settings.institution,
+    clubName: settings.clubName,
+    email: settings.email,
+    phone: settings.phone,
+    officeHours: settings.officeHours,
+    mapUrl: settings.mapUrl,
+    facebookUrl: settings.facebookUrl,
+    facebookHandle: settings.facebookHandle,
+    instagramUrl: settings.instagramUrl,
+    instagramHandle: settings.instagramHandle,
     addressLines: [addressLine1, addressLine2, addressLine3].filter(Boolean),
+    rolePhones: approvedRoleContacts(roleContacts).map(({ role, phone }) => ({ role, phone })),
   };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("site_settings").upsert({
     key: "public_contact",
     value,
-    description: "Public contact, location, office hours, map, and social links.",
+    description: "Public contact, approved role phone numbers, location, office hours, map, and social links.",
     updated_by: identity.id,
   }, { onConflict: "key" });
   if (error) return { message: `Contact settings could not be saved: ${error.message}` };
+  const { error: privateError } = await supabase.from("site_settings").upsert({
+    key: "contact_role_phones",
+    value: roleContacts,
+    description: "Private role contact numbers and individual public-display approvals.",
+    updated_by: identity.id,
+  }, { onConflict: "key" });
+  if (privateError) {
+    revalidateTag("settings:public_contact", { expire: 0 });
+    revalidatePath("/contact");
+    revalidatePath("/", "layout");
+    return { message: `Public contact settings were saved, but private role settings could not be saved: ${privateError.message}. Please retry.` };
+  }
 
-  revalidateTag("settings:public_contact", "max");
+  revalidateTag("settings:public_contact", { expire: 0 });
   revalidatePath("/contact");
   revalidatePath("/", "layout");
   revalidatePath("/admin/settings/contact");

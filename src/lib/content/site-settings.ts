@@ -3,9 +3,11 @@ import "server-only";
 import { contactDetails, socialLinks } from "@/data";
 import type { ContactDetails, SocialLink } from "@/types/content";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
+import { parsePublicRoleContacts, type PublicRoleContact } from "@/lib/content/contact-phones";
 
 export type PublicContactSettings = ContactDetails & {
   socialLinks: readonly SocialLink[];
+  rolePhones: readonly PublicRoleContact[];
 };
 
 type SettingsRow = { value?: Record<string, unknown> };
@@ -55,7 +57,8 @@ export async function getPublicContactSettings(): Promise<PublicContactSettings>
     clubName: text(value.clubName, contactDetails.clubName),
     addressLines: addressLines(value.addressLines),
     email: text(value.email, contactDetails.email),
-    phone: text(value.phone, contactDetails.phone),
+    phone: typeof value.phone === "string" ? value.phone.trim() : contactDetails.phone,
+    rolePhones: parsePublicRoleContacts(value.rolePhones),
     officeHours: text(value.officeHours, contactDetails.officeHours),
     mapUrl: text(value.mapUrl, contactDetails.mapUrl),
     socialLinks: [facebook, instagram],

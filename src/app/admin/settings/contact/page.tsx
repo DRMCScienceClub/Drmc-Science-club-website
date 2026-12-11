@@ -4,7 +4,8 @@ import { ContactSettingsForm } from "@/app/admin/_components/contact-settings-fo
 import { NotAuthorized } from "@/app/admin/_components/not-authorized";
 import { contactDetails, socialLinks } from "@/data";
 import { requireAdmin } from "@/lib/auth";
-import { getPublicContactSetting } from "@/lib/cms/admin-repository";
+import { getPrivateRoleContactSetting, getPublicContactSetting } from "@/lib/cms/admin-repository";
+import { parsePrivateRoleContacts } from "@/lib/content/contact-phones";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ function text(value: unknown, fallback: string) {
 export default async function ContactSettingsPage() {
   const identity = await requireAdmin("/admin/settings/contact");
   if (identity.role === "contributor") return <AdminShell identity={identity} active="settings"><NotAuthorized /></AdminShell>;
-  const setting = await getPublicContactSetting();
+  const [setting, privateRoleContacts] = await Promise.all([getPublicContactSetting(), getPrivateRoleContactSetting()]);
   const lines = Array.isArray(setting.addressLines) ? setting.addressLines : contactDetails.addressLines;
   const facebook = socialLinks.find((item) => item.platform === "Facebook")!;
   const instagram = socialLinks.find((item) => item.platform === "Instagram")!;
@@ -26,7 +27,7 @@ export default async function ContactSettingsPage() {
     addressLine2: text(lines[1], contactDetails.addressLines[1]),
     addressLine3: text(lines[2], contactDetails.addressLines[2]),
     email: text(setting.email, contactDetails.email),
-    phone: text(setting.phone, contactDetails.phone),
+    phone: typeof setting.phone === "string" ? setting.phone : contactDetails.phone,
     officeHours: text(setting.officeHours, contactDetails.officeHours),
     mapUrl: text(setting.mapUrl, contactDetails.mapUrl),
     facebookUrl: text(setting.facebookUrl, facebook.href),
@@ -39,7 +40,7 @@ export default async function ContactSettingsPage() {
     <AdminShell identity={identity} active="settings">
       <div className="mx-auto max-w-[1080px]">
         <AdminPageHeader title="Contact settings" description="Edit the public club location, contact channels, office hours, map link, and official social profiles." />
-        <ContactSettingsForm values={values} />
+        <ContactSettingsForm values={values} roleContacts={parsePrivateRoleContacts(privateRoleContacts)} />
       </div>
     </AdminShell>
   );
