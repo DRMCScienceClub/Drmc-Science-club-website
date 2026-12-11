@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { publicPhoneList } from "../src/lib/content/contact-phone-list";
 import { parsePublicRoleContacts } from "../src/lib/content/contact-phones";
+import { normalizeGeneralContactPhone } from "../src/lib/content/contact-phones";
 
 const roles = parsePublicRoleContacts([
   { role: "clubModerator", phone: "+8801711111111" },
@@ -21,5 +22,13 @@ test("general number appears once and role numbers are tap-to-call links", () =>
   assert.equal(duplicate[0].href, "tel:+8801711111111");
   const distinct = publicPhoneList("01644 444444", roles);
   assert.equal(distinct.length, 4);
-  assert.equal(distinct[3].label, "General enquiries");
+  assert.equal(distinct[0].label, "General enquiries");
+});
+
+test("general mobile input normalizes both formats and rejects invalid numbers", () => {
+  assert.equal(normalizeGeneralContactPhone(""), "");
+  assert.equal(normalizeGeneralContactPhone("01711 111111"), "+8801711111111");
+  assert.equal(normalizeGeneralContactPhone("+88017-11111111"), "+8801711111111");
+  assert.equal(normalizeGeneralContactPhone("+880 2 5815 3780"), "+880 2 5815 3780");
+  assert.equal(normalizeGeneralContactPhone("12345"), null);
 });

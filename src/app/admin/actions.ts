@@ -15,7 +15,7 @@ import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
 import { festivalPhaseForSave,registrationRules } from "@/lib/segment-registration";
 import {dhakaIsoOrNull,dhakaLocalInput} from "@/lib/dhaka-time";
 import { normalizeContactPhone } from "@/lib/registration-phone";
-import { approvedRoleContacts, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
+import { approvedRoleContacts, normalizeGeneralContactPhone, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
 import { parseGoogleMapsLocation } from "@/lib/content/contact-map";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
@@ -37,7 +37,7 @@ const publicContactSchema = z.object({
   addressLine2: z.string().trim().max(180),
   addressLine3: z.string().trim().max(180),
   email: z.string().trim().email().max(254),
-  phone: z.string().trim().max(40),
+  phone: z.string().trim().max(40).refine((value) => normalizeGeneralContactPhone(value) !== null, "Enter a Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX), or the existing club landline format."),
   clubModeratorPhone: z.string().trim().max(40).refine((value) => !value || Boolean(normalizeContactPhone(value)), "Enter a Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX)."),
   clubModeratorShowPublicly: z.boolean(),
   clubPresidentPhone: z.string().trim().max(40).refine((value) => !value || Boolean(normalizeContactPhone(value)), "Enter a Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX)."),
@@ -893,7 +893,7 @@ export async function savePublicContactSettingsAction(
     institution: settings.institution,
     clubName: settings.clubName,
     email: settings.email,
-    phone: settings.phone,
+    phone: normalizeGeneralContactPhone(settings.phone) ?? "",
     officeHours: settings.officeHours,
     mapUrl: settings.mapUrl,
     facebookUrl: settings.facebookUrl,
@@ -903,31 +903,64 @@ export async function savePublicContactSettingsAction(
     addressLines: [addressLine1, addressLine2, addressLine3].filter(Boolean),
     rolePhones: approvedRoleContacts(roleContacts).map(({ role, phone }) => ({ role, phone })),
   };
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("site_settings").upsert({
+  let supabase;
+  try {
+    supabase = await createSupabaseServerClient();
+  } catch {
+    console.error("Contact settings save: database client unavailable");
+    return { message: "Could not connect to contact settings. Please try again." };
+  }
+  let publicWrite;
+  try {
+    publicWrite = await supabase.from("site_settings").upsert({
     key: "public_contact",
     value,
     description: "Public contact, approved role phone numbers, location, office hours, map, and social links.",
     updated_by: identity.id,
-  }, { onConflict: "key" });
-  if (error) return { message: `Contact settings could not be saved: ${error.message}` };
-  const { error: privateError } = await supabase.from("site_settings").upsert({
+    }, { onConflict: "key" });
+  } catch {
+    console.error("Contact settings save: public write request failed");
+    return { message: "Could not save public contact settings because the database request failed. Please try again." };
+  }
+  const { error } = publicWrite;
+  if (error) {
+    console.error("Contact settings save: public row failed", { code: error.code });
+    return { message: error.code === "42501" ? "You do not have permission to save public contact settings." : `Public contact settings could not be saved (database error ${error.code || "unknown"}). Please try again.` };
+  }
+  let privateWrite;
+  try {
+    privateWrite = await supabase.from("site_settings").upsert({
     key: "contact_role_phones",
     value: roleContacts,
     description: "Private role contact numbers and individual public-display approvals.",
     updated_by: identity.id,
-  }, { onConflict: "key" });
+    }, { onConflict: "key" });
+  } catch {
+    console.error("Contact settings save: private role write request failed");
+    return { message: "Public contact details were saved, but role phone settings could not be saved. Please try again." };
+  }
+  const { error: privateError } = privateWrite;
   if (privateError) {
+    console.error("Contact settings save: private role row failed", { code: privateError.code });
+    try {
+      revalidateTag("settings:public_contact", { expire: 0 });
+      revalidatePath("/contact");
+      revalidatePath("/", "layout");
+    } catch {
+      console.error("Contact settings save: cache invalidation after partial write failed");
+    }
+    return { message: `Public contact details were saved, but role phone settings were not (database error ${privateError.code || "unknown"}). Please retry or contact an administrator.` };
+  }
+
+  try {
     revalidateTag("settings:public_contact", { expire: 0 });
     revalidatePath("/contact");
     revalidatePath("/", "layout");
-    return { message: `Public contact settings were saved, but private role settings could not be saved: ${privateError.message}. Please retry.` };
+    revalidatePath("/admin/settings/contact");
+  } catch {
+    console.error("Contact settings save: cache invalidation failed");
+    return { ok: true, message: "Contact settings were saved, but the public page may take a few minutes to update. Please refresh and check again." };
   }
-
-  revalidateTag("settings:public_contact", { expire: 0 });
-  revalidatePath("/contact");
-  revalidatePath("/", "layout");
-  revalidatePath("/admin/settings/contact");
   return { ok: true, message: "Contact settings saved and published." };
 }
 
