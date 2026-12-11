@@ -7,6 +7,7 @@ import {
 } from "@/lib/media/validation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -24,6 +25,27 @@ function positiveDimension(value: FormDataEntryValue | null) {
 
 function jsonError(message: string, status: number) {
   return Response.json({ ok: false, message }, { status, headers: {"Cache-Control":"private, no-store"} });
+}
+
+export async function GET(request: Request) {
+  const identity = await getAdminIdentity();
+  if (!identity) return jsonError("Administrator sign-in is required.", 401);
+  const id = new URL(request.url).searchParams.get("id");
+  if (!z.uuid().safeParse(id).success) return jsonError("Invalid media reference.", 400);
+  const supabase = await createSupabaseServerClient();
+  const { data: asset, error } = await supabase.from("media_assets")
+    .select("id,bucket,object_path,original_name,mime_type,status,public_url,width,height,alt_text")
+    .eq("id", id).maybeSingle();
+  if (error || !asset) return jsonError("Media is unavailable.", 404);
+  let url = asset.public_url;
+  if (asset.bucket === "cms-staging") {
+    const { data, error: signedError } = await supabase.storage.from("cms-staging").createSignedUrl(asset.object_path, 3600);
+    if (signedError || !data) return jsonError("Media preview is unavailable.", 503);
+    url = data.signedUrl;
+  }
+  return Response.json({ ok: true, id: asset.id, url, name: asset.original_name,
+    mimeType: asset.mime_type, width: asset.width, height: asset.height, altText: asset.alt_text,
+    status: asset.status }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request) {
@@ -53,6 +75,9 @@ export async function POST(request: Request) {
 
     const bytes = new Uint8Array(await file.arrayBuffer());
     const validated = validateMediaBytes(bytes, file.type || null);
+    const kind = textValue(formData, "kind", 12);
+    if (kind === "image" && !validated.isImage) return jsonError("This field needs an image.", 400);
+    if (kind === "document" && validated.mimeType !== "application/pdf") return jsonError("This field needs a PDF.", 400);
     const altText = textValue(formData, "alt_text", 240);
     if (validated.isImage && altText.length < 3) {
       return jsonError("Add useful alternative text for this image.", 400);
@@ -101,12 +126,18 @@ export async function POST(request: Request) {
       return jsonError(`Media metadata could not be saved: ${metadataError.message}`, 400);
     }
 
+    const { data: preview } = await supabase.storage.from("cms-staging").createSignedUrl(objectPath, 3600);
     revalidatePath("/admin/media");
     return Response.json({
       ok: true,
       id: asset.id,
-      message: "Upload complete. An editor can now publish it.",
-    }, { status: 201 });
+      url: preview?.signedUrl ?? null,
+      name: safeOriginalName(file.name),
+      mimeType: validated.mimeType,
+      width,
+      height,
+      message: "Upload complete. Save the record to attach this file.",
+    }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return jsonError(
       error instanceof Error ? error.message : "The upload could not be processed.",

@@ -7,8 +7,8 @@ const optionalUrl = z
   .trim()
   .max(2048)
   .refine(
-    (value) => !value || value.startsWith("/") || /^https?:\/\//i.test(value),
-    "Use an https:// URL or a site-relative /path.",
+    (value) => !value || value.startsWith("/") || /^https?:\/\//i.test(value) || /^media:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value),
+    "Use an approved URL, site-relative /path, or uploaded media reference.",
   );
 
 const optionalDate = z

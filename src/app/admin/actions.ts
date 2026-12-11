@@ -9,6 +9,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getCmsResource, slugify, type CmsResource, type PublicationStatus } from "@/lib/cms/resources";
 import { orderExecutivePanelItems, type ExecutivePanelOrderItem } from "@/lib/cms/admin-repository";
 import { parseJsonField, validateCmsForm, type CmsFormResult } from "@/lib/cms/validation";
+import { resolveInlineMediaValues } from "@/lib/media/inline-reference";
 import { safeOriginalName, validateMediaBytes } from "@/lib/media/validation";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
 import { festivalPhaseForSave,registrationRules } from "@/lib/segment-registration";
@@ -78,7 +79,8 @@ function imageValue(current: unknown, url: unknown, title: string) {
   const existing = current && typeof current === "object" ? current as Record<string, unknown> : {};
   return {
     ...existing,
-    src: nullable(url) ?? existing.src ?? "/images/brand/drmc-science-club-logo.png",
+    src: typeof url === "string" ? (nullable(url) ?? "/images/brand/drmc-science-club-logo.png")
+      : existing.src ?? "/images/brand/drmc-science-club-logo.png",
     alt: existing.alt ?? title,
     width: existing.width ?? 1600,
     height: existing.height ?? 900,
@@ -213,7 +215,7 @@ function publicDataFor(
         },
         downloadPdf: {
           label: "Download PDF",
-          href: nullable(values.pdf_url) ?? (data.downloadPdf as Record<string, unknown> | undefined)?.href ?? "#",
+          href: nullable(values.pdf_url) ?? "#",
           download: true,
         },
       };
@@ -494,6 +496,13 @@ export async function saveCmsRecordAction(
   }
 
   const supabase = await createSupabaseServerClient();
+  if (requestedStatus === "published") {
+    try {
+      Object.assign(values, await resolveInlineMediaValues(values, supabase, identity.id));
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : "Uploaded media could not be published." };
+    }
+  }
   const id = typeof values.id === "string" && values.id ? values.id : null;
   let existingData: Record<string, unknown> = {};
   let existingPublishedAt: string | null = null;
@@ -565,14 +574,52 @@ export async function changePublicationStatusAction(formData: FormData) {
   const identity = await requireAdmin(`/admin/${resource.key}`);
   if (identity.role === "contributor" && status.data !== "draft") throw new Error("Contributors cannot publish or archive records.");
   const supabase = await createSupabaseServerClient();
-  const { data: current } = await supabase.from(resource.table).select("slug,published_at").eq("id", id).single();
+  const { data: current, error: readError } = await supabase.from(resource.table)
+    .select("*").eq("id", id).single();
+  if (readError || !current) throw new Error("The record could not be loaded for publication.");
+  const mediaValues: Record<string, unknown> = {
+    data_json: current.data ? JSON.stringify(current.data) : "",
+  };
+  for (const key of ["cover_image_url", "pdf_url", "brochure_url", "rulebook_url", "certificate_url"]) {
+    if (key in current) mediaValues[key] = current[key];
+  }
+  const resolvedMedia = status.data === "published"
+    ? await resolveInlineMediaValues(mediaValues, supabase, identity.id)
+    : mediaValues;
+  const mediaChanges: Record<string, unknown> = {};
+  if (status.data === "published") {
+    if (resolvedMedia.data_json !== mediaValues.data_json && typeof resolvedMedia.data_json === "string") {
+      mediaChanges.data = JSON.parse(resolvedMedia.data_json);
+    }
+    for (const key of ["cover_image_url", "pdf_url", "brochure_url", "rulebook_url", "certificate_url"]) {
+      if (resolvedMedia[key] !== mediaValues[key]) mediaChanges[key] = resolvedMedia[key];
+    }
+  }
   const { error } = await supabase.from(resource.table).update({
+    ...mediaChanges,
     status: status.data,
     published_at: status.data === "published" ? new Date().toISOString() : current?.published_at??null,
     archived_at: status.data === "archived" ? new Date().toISOString() : null,
     updated_by: identity.id,
   }).eq("id", id);
   if (error) throw new Error(`Publication status could not be changed: ${error.message}`);
+  if (resource.key === "festivals" && mediaChanges.data) {
+    const data = mediaChanges.data as Record<string, unknown>;
+    const previousData = current.data && typeof current.data === "object" ? current.data as Record<string, unknown> : {};
+    for (const group of ["sponsors", "partners"]) {
+      const organizations = Array.isArray(data[group]) ? data[group] as Array<Record<string, unknown>> : [];
+      const previousOrganizations = Array.isArray(previousData[group]) ? previousData[group] as Array<Record<string, unknown>> : [];
+      for (const [index, organization] of organizations.entries()) {
+        const logo = organization.logo as Record<string, unknown> | undefined;
+        const previousLogo = previousOrganizations[index]?.logo as Record<string, unknown> | undefined;
+        if (!logo || typeof logo.src !== "string" || logo.src === previousLogo?.src) continue;
+        const { error: organizationError } = await supabase.from("organizations")
+          .update({ logo_url: logo.src })
+          .eq("slug", slugify(String(organization.name ?? "")));
+        if (organizationError) throw new Error(`Festival published, but an organization logo could not be updated: ${organizationError.message}`);
+      }
+    }
+  }
   invalidateResource(resource, current?.slug);
 }
 

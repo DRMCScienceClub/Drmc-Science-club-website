@@ -8,6 +8,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { MediaChoicePicker } from "@/app/admin/_components/media-choice-picker";
+import { DirectMediaUpload } from "@/app/admin/_components/direct-media-upload";
 import type { PublishedMediaChoice } from "@/lib/cms/admin-repository";
 import type { CmsResourceKey } from "@/lib/cms/resources";
 
@@ -154,9 +155,10 @@ function ImageEditor({ value, path, update, media }: { value: JsonObject; path: 
         {previewable ? <Image src={src} alt={String(value.alt ?? "")} fill sizes="112px" className="object-contain p-2" /> : <Icon name="download" className="size-8 text-slate-300" />}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-xs font-extrabold text-navy-900 sm:col-span-2">Image URL<input value={src} onChange={(event) => update([...path, "src"], event.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 font-mono text-xs font-semibold" /></label>
+        <div className="sm:col-span-2"><DirectMediaUpload label="Image" value={src} altText={String(value.alt ?? "")} onUploaded={(asset) => update(path, { ...value, src: asset.reference, alt: asset.altText, width: asset.width ?? Number(value.width ?? 1600), height: asset.height ?? Number(value.height ?? 900) })} onRemove={() => update([...path, "src"], "")} /></div>
+        <label className="text-xs font-extrabold text-navy-900 sm:col-span-2">Image URL<input value={src.startsWith("media:") ? "" : src} onChange={(event) => update([...path, "src"], event.target.value)} placeholder={src.startsWith("media:") ? "Uploaded file attached · enter URL to replace" : "Enter an approved path"} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 font-mono text-xs font-semibold" /></label>
         <div className="sm:col-span-2">
-          <p className="text-xs font-extrabold text-navy-900">Choose published media</p>
+          <p className="text-xs font-extrabold text-navy-900">Choose existing media</p>
           <div className="mt-1.5">
             <MediaChoicePicker
               choices={media.filter((asset) => asset.mime_type.startsWith("image/"))}

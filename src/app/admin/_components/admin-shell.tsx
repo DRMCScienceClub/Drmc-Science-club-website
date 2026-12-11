@@ -23,7 +23,6 @@ const adminNav: ReadonlyArray<{
   { label: "Executives", href: "/admin/executives", key: "executives", icon: "users" },
   { label: "Homepage Mentors", href: "/admin/settings/mentors", key: "mentors", icon: "users", minimumRole: "editor" },
   { label: "Notifications", href: "/admin/notifications", key: "notifications", icon: "calendar" },
-  { label: "Media library", href: "/admin/media", key: "media", icon: "download" },
   { label: "Submissions", href: "/admin/submissions", key: "submissions", icon: "mail", minimumRole: "editor" },
   { label: "Membership Applications", href: "/admin/applications", key: "applications", icon: "users", minimumRole: "editor" },
   { label: "Contact settings", href: "/admin/settings/contact", key: "settings", icon: "location", minimumRole: "editor" },

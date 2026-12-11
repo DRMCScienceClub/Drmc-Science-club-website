@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { MediaChoicePicker } from "@/app/admin/_components/media-choice-picker";
+import { DirectMediaUpload } from "@/app/admin/_components/direct-media-upload";
 import type { PublishedMediaChoice } from "@/lib/cms/admin-repository";
 
 type OrganizationLogo = {
@@ -117,11 +117,8 @@ export function FestivalOrganizationsField({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-display text-lg font-extrabold text-navy-950">{label}</h3>
-          <p className="mt-1 text-xs leading-5 text-slate-600">Add organizations visually and select logos from published media.</p>
+          <p className="mt-1 text-xs leading-5 text-slate-600">Add organizations and upload their logos directly.</p>
         </div>
-        <Link href="/admin/media" target="_blank" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-science-300 bg-white px-3 text-xs font-extrabold text-science-800 hover:bg-science-100">
-          Upload media <Icon name="external" className="size-3.5" />
-        </Link>
       </div>
 
       <div className="mt-4 space-y-4">
@@ -134,7 +131,7 @@ export function FestivalOrganizationsField({
 
             <div className="mt-4 grid gap-4 lg:grid-cols-[8rem_minmax(0,1fr)]">
               <div className="relative grid aspect-square place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                {organization.logo?.src ? (
+                {organization.logo?.src && !organization.logo.src.startsWith("media:") ? (
                   <Image src={organization.logo.src} alt={organization.logo.alt || ""} fill sizes="128px" className="object-contain p-2" />
                 ) : <Icon name="globe" className="size-8 text-slate-300" />}
               </div>
@@ -149,14 +146,15 @@ export function FestivalOrganizationsField({
                 <label className="text-xs font-extrabold text-navy-900 sm:col-span-2">Website URL
                   <input type="url" value={organization.href ?? ""} onChange={(event) => update(index, { href: event.target.value })} placeholder="https://…" className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
                 </label>
+                <div className="sm:col-span-2"><DirectMediaUpload label={`${organization.name || "Organization"} logo`} value={organization.logo?.src ?? ""} altText={organization.logo?.alt ?? ""} onUploaded={(asset) => updateLogo(index, { src: asset.reference, alt: asset.altText, width: asset.width ?? 1600, height: asset.height ?? 900 })} onRemove={() => updateLogo(index, { src: "" })} /></div>
                 <div className="sm:col-span-2">
-                  <p className="text-xs font-extrabold text-navy-900">Choose published logo</p>
+                  <p className="text-xs font-extrabold text-navy-900">Choose existing logo</p>
                   <div className="mt-1.5">
                     <MediaChoicePicker choices={imageMedia} selectedUrl={organization.logo?.src} onSelect={(asset) => chooseMedia(index, asset)} />
                   </div>
                 </div>
                 <label className="text-xs font-extrabold text-navy-900 sm:col-span-2">Logo URL
-                  <input value={organization.logo?.src ?? ""} onChange={(event) => updateLogo(index, { src: event.target.value })} placeholder="Select media above or enter an approved path" className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 font-mono text-xs font-semibold" />
+                  <input value={organization.logo?.src?.startsWith("media:") ? "" : organization.logo?.src ?? ""} onChange={(event) => updateLogo(index, { src: event.target.value })} placeholder={organization.logo?.src?.startsWith("media:") ? "Uploaded file attached · enter URL to replace" : "Enter an approved path"} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 font-mono text-xs font-semibold" />
                 </label>
                 <label className="text-xs font-extrabold text-navy-900 sm:col-span-2">Logo alternative text
                   <input value={organization.logo?.alt ?? ""} onChange={(event) => updateLogo(index, { alt: event.target.value })} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
@@ -174,7 +172,6 @@ export function FestivalOrganizationsField({
       <button type="button" onClick={() => setOrganizations((current) => [...current, blankOrganization(label)])} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-science-700 px-4 text-sm font-extrabold text-white hover:bg-science-800">
         <span className="text-lg leading-none">+</span> Add {label.slice(0, -1).toLowerCase()}
       </button>
-      {!media.length && <p className="mt-3 text-xs font-semibold text-amber-800">No published images are available yet. Upload one in Media Library, publish it, then refresh this editor.</p>}
       {errors?.map((message) => <p key={message} className="mt-2 text-xs font-bold text-red-700">{message}</p>)}
     </section>
   );

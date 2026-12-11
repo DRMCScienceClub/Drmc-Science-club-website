@@ -10,6 +10,7 @@ import { useActionState, useState } from "react";
 import { saveCmsRecordAction, type CmsFormResult } from "@/app/admin/actions";
 import { FestivalOrganizationsField } from "@/app/admin/_components/festival-organizations-field";
 import { MediaChoicePicker } from "@/app/admin/_components/media-choice-picker";
+import { DirectMediaUpload, DirectUploadProvider, useDirectUploadBusy } from "@/app/admin/_components/direct-media-upload";
 import {
   FestivalScheduleField,
   FestivalSegmentsField,
@@ -84,6 +85,7 @@ const documentFields = new Set(["pdf_url", "brochure_url", "rulebook_url", "cert
 function MediaUrlField({ field, record, resource, errors, media }: { field: CmsField; record: CmsRecord | null; resource: CmsResource; errors?: string[]; media: PublishedMediaChoice[] }) {
   const [url, setUrl] = useState(valueFor(field, record));
   const documentField = documentFields.has(field.name);
+  const mediaKind = field.name === "certificate_url" ? "either" : documentField ? "document" : "image";
   const choices = media.filter((asset) => field.name === "certificate_url" || (documentField ? asset.mime_type === "application/pdf" : asset.mime_type.startsWith("image/")));
   const previewable = !documentField && (url.startsWith("/") || /^https?:\/\//.test(url));
   const label = field.name === "cover_image_url" && resource.key === "activities" ? "Activity poster image" : field.label;
@@ -95,11 +97,13 @@ function MediaUrlField({ field, record, resource, errors, media }: { field: CmsF
           {previewable ? <Image src={url} alt="Selected cover preview" fill sizes="96px" className="object-contain p-2" /> : <Icon name="download" className="size-7 text-slate-300" />}
         </div>
         <div className="space-y-2">
-          <input id={`cms-media-${field.name}`} name={field.name} type="text" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://… or an approved asset path" className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-xs font-semibold text-navy-950 shadow-sm" />
+          <input type="hidden" name={field.name} value={url} />
+          <input id={`cms-media-${field.name}`} type="text" value={url.startsWith("media:") ? "" : url} onChange={(event) => setUrl(event.target.value)} placeholder={url.startsWith("media:") ? "Uploaded file attached · enter URL to replace" : "https://… or an approved asset path"} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-xs font-semibold text-navy-950 shadow-sm" />
+          <DirectMediaUpload label={label} value={url} kind={mediaKind} onUploaded={(result) => setUrl(result.reference)} onRemove={() => setUrl("")} />
           <MediaChoicePicker
             choices={choices}
             selectedUrl={url}
-            placeholder={`Choose published ${documentField ? "document" : "image"}…`}
+            placeholder={`Choose existing ${documentField ? "document" : "image"}…`}
             onSelect={(asset) => { if (asset.public_url) setUrl(asset.public_url); }}
           />
         </div>
@@ -146,7 +150,7 @@ function EditorField({ field, record, resource, errors, media }: { field: CmsFie
   );
 }
 
-export function CmsEditorForm({
+function CmsEditorFormContent({
   resource,
   record,
   role,
@@ -164,9 +168,10 @@ export function CmsEditorForm({
   const [slug, setSlug] = useState(initialSlug);
   const [slugEdited, setSlugEdited] = useState(Boolean(initialSlug));
   const canPublish = role !== "contributor";
+  const uploadBusy = useDirectUploadBusy();
 
   return (
-    <form action={action} className="mt-7 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+    <form action={action} onSubmitCapture={(event) => { if (uploadBusy) event.preventDefault(); }} className="mt-7 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <input type="hidden" name="resource" value={resource.key} />
       <input type="hidden" name="id" value={record?.id ?? ""} />
 
@@ -238,8 +243,8 @@ export function CmsEditorForm({
               {state.message}
             </div>
           )}
-          <button disabled={pending} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-navy-950 px-5 text-sm font-extrabold text-white transition-colors hover:bg-navy-800 disabled:cursor-wait disabled:bg-slate-400">
-            {pending ? "Saving…" : record ? "Save changes" : "Create draft"}
+          <button disabled={pending || uploadBusy} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-navy-950 px-5 text-sm font-extrabold text-white transition-colors hover:bg-navy-800 disabled:cursor-wait disabled:bg-slate-400">
+            {uploadBusy ? "Finish uploading…" : pending ? "Saving…" : record ? "Save changes" : "Create draft"}
             {!pending && <Icon name="check" className="size-4" />}
           </button>
           <Link href={`/admin/${resource.key}`} className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-xl px-4 text-sm font-bold text-slate-600 hover:bg-slate-100">Cancel</Link>
@@ -247,4 +252,8 @@ export function CmsEditorForm({
       </aside>
     </form>
   );
+}
+
+export function CmsEditorForm(props: { resource: CmsResource; record: CmsRecord | null; role: AdminRole; media: PublishedMediaChoice[] }) {
+  return <DirectUploadProvider><CmsEditorFormContent {...props} /></DirectUploadProvider>;
 }

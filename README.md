@@ -65,10 +65,18 @@ lifetime appropriately short in Supabase Auth settings. Participant email-code
 lookup uses a separate cookie and is unaffected by admin logout.
 
 The migration also creates private `cms-staging` and public `cms-public`
-Storage buckets. Unreviewed files belong in staging; only validated and approved
-assets may be promoted to the public bucket. The admin Media Library validates
-file signatures, records accessible descriptions and credits, shows upload
-progress, and exposes published images to the festival sponsor/partner editor.
+Storage buckets. Admin editors upload images and PDFs directly in festival,
+activity, achievement, magazine, and executive forms; mentor portraits have
+their own upload control. The file picker and drop area use the existing
+server-side signature and size checks. Files stay in private staging while a
+record is a draft and receive a new public object path when an editor publishes
+the record. Existing published media can still be chosen within the form.
+Removing or replacing a reference does not delete a shared file. The protected
+`/admin/media` page and upload endpoint remain available for maintenance, but
+the page is no longer in the main admin navigation. Uploads abandoned before
+saving can leave unreferenced draft assets in staging; review those assets
+periodically before deleting them, and never remove a published object without
+checking all content references. No new bucket or migration is required.
 
 Operational entry points:
 

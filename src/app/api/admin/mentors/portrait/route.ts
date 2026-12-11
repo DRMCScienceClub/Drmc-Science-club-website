@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       return failure(`Portrait metadata could not be saved: ${metadataError.message}`, 400);
     }
     const { data: signed, error: signedError } = await supabase.storage.from("cms-staging").createSignedUrl(objectPath, 3600);
-    if (signedError || !signed) return failure("Portrait uploaded but its preview could not be created. Find it in the Media Library.", 500);
+    if (signedError || !signed) return failure("Portrait uploaded but its preview could not be created. Refresh this editor to retry the preview.", 500);
     return Response.json({ ok: true, id: asset.id, url: signed.signedUrl }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return failure(error instanceof Error ? error.message : "Portrait upload failed.", 400);

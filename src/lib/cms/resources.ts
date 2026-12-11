@@ -53,7 +53,7 @@ const commonFields: readonly CmsField[] = [
     name: "cover_image_url",
     label: "Cover image URL",
     type: "url",
-    help: "Choose a published media URL or use an existing approved asset path.",
+    help: "Upload an image here, choose an existing one, or use an approved asset URL.",
   },
   {
     name: "summary",
@@ -106,8 +106,8 @@ export const cmsResources: readonly CmsResource[] = [
       },
       { name: "registration_opens_at", label: "Registration opens", type: "datetime-local", help:"Optional. Date and time in Asia/Dhaka." },
       { name: "registration_closes_at", label: "Registration closes", type: "datetime-local", help:"Optional. Date and time in Asia/Dhaka." },
-      { name: "brochure_url", label: "Festival brochure", type: "url", help: "Choose a published PDF from the Media Library or enter an approved URL." },
-      { name: "rulebook_url", label: "Festival rulebook", type: "url", help: "Choose a published PDF from the Media Library or enter an approved URL." },
+      { name: "brochure_url", label: "Festival brochure", type: "url", help: "Upload a PDF here or use an approved URL." },
+      { name: "rulebook_url", label: "Festival rulebook", type: "url", help: "Upload a PDF here or use an approved URL." },
       {
         name: "sponsors_json",
         label: "Sponsors",
@@ -199,7 +199,7 @@ export const cmsResources: readonly CmsResource[] = [
       },
       { name: "competition", label: "Competition", type: "text", required: true },
       { name: "achievement_year", label: "Year", type: "number" },
-      { name: "certificate_url", label: "Certificate or evidence document", type: "url", help: "Choose a published image/PDF or enter an approved URL." },
+      { name: "certificate_url", label: "Certificate or evidence document", type: "url", help: "Upload an image or PDF here, or use an approved URL." },
       { name: "external_news_url", label: "External news URL", type: "url" },
       { name: "external_video_url", label: "External video URL", type: "url" },
       advancedDataField,
