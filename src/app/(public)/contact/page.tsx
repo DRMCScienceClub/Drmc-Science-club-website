@@ -19,7 +19,7 @@ export default async function ContactPage() {
   const contactDetails = await getPublicContactSettings();
   const configuredMap = parseGoogleMapsLocation(contactDetails.mapUrl);
   const mapLink = configuredMap?.link ?? addressMapLink(contactDetails.addressLines);
-  const phones = publicPhoneList(contactDetails.phone, contactDetails.rolePhones);
+  const phones = publicPhoneList(contactDetails.rolePhones);
   return (
     <main>
       <PageHero eyebrow="Contact" title="Let’s talk science." description="Reach the club for festival coordination, institutional invitations, publication questions, or information about student programmes." icon="mail" />

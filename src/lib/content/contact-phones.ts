@@ -11,16 +11,6 @@ export type PrivateRoleContact = { phone: string; showPublicly: boolean };
 export type PrivateRoleContacts = Record<RoleContactKey, PrivateRoleContact>;
 export type PublicRoleContact = { role: RoleContactKey; label: string; phone: string; displayPhone: string };
 
-export function normalizeGeneralContactPhone(value: string): string | null {
-  const trimmed = value.trim();
-  if (!trimmed) return "";
-  const mobile = normalizeContactPhone(trimmed);
-  if (mobile) return mobile;
-  // Keep the existing club landline format valid when an editor saves without changing it.
-  if (/^\+880\s?2(?:[\s-]?\d){8}$/.test(trimmed)) return trimmed;
-  return null;
-}
-
 export function displayBangladeshMobile(phone: string) {
   const normalized = normalizeContactPhone(phone);
   return normalized ? `${normalized.slice(3, 8)} ${normalized.slice(8)}` : "";

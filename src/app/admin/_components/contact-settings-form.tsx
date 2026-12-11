@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { displayBangladeshMobile, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
+import { displayBangladeshMobile, roleContactDefinitions, type PrivateRoleContacts, type RoleContactKey } from "@/lib/content/contact-phones";
 import {
   savePublicContactSettingsAction,
   type ContactSettingsFormResult,
@@ -33,6 +33,19 @@ function Field({ name, label, value, type = "text", errors, full = false, help, 
   );
 }
 
+function RolePhoneEditor({ roleKey, label, initial, errors }: { roleKey: RoleContactKey; label: string; initial: PrivateRoleContacts[RoleContactKey]; errors?: string[] }) {
+  const [phone, setPhone] = useState(displayBangladeshMobile(initial.phone));
+  const [showPublicly, setShowPublicly] = useState(initial.showPublicly);
+  return <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+    <label htmlFor={`${roleKey}Phone`} className="block text-sm font-extrabold text-navy-900">{label} phone <span className="text-xs font-normal text-slate-500">(optional)</span></label>
+    <input id={`${roleKey}Phone`} name={`${roleKey}Phone`} type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="01XXXXXXXXX" aria-invalid={Boolean(errors?.length)} className={inputClass} />
+    {errors?.map((error) => <p key={error} className="mt-1.5 text-xs text-red-700">{error}</p>)}
+    <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-navy-900">
+      <Checkbox name={`${roleKey}ShowPublicly`} checked={showPublicly} onChange={(event) => setShowPublicly(event.target.checked)} className="shrink-0" /> Show publicly
+    </label>
+  </div>;
+}
+
 export function ContactSettingsForm({ values, roleContacts }: { values: Values; roleContacts: PrivateRoleContacts }) {
   const [state, action, pending] = useActionState(savePublicContactSettingsAction, initialState);
   return (
@@ -53,7 +66,6 @@ export function ContactSettingsForm({ values, roleContacts }: { values: Values; 
         <div className="border-b border-slate-200 pb-4"><h2 className="font-display text-lg font-extrabold text-navy-950">Contact channels</h2><p className="mt-1 text-xs leading-5 text-slate-500">Keep these official, monitored, and suitable for public display.</p></div>
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
           <Field name="email" label="Contact email" value={values.email} type="email" errors={state.fieldErrors?.email} />
-          <Field name="phone" label="Telephone" value={values.phone} type="tel" required={false} errors={state.fieldErrors?.phone} help="General club number. Leave blank only if you deliberately want to remove it from the public site." />
           <Field name="officeHours" label="Office hours" value={values.officeHours} errors={state.fieldErrors?.officeHours} full />
         </div>
       </section>
@@ -61,16 +73,7 @@ export function ContactSettingsForm({ values, roleContacts }: { values: Values; 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-7">
         <div className="border-b border-slate-200 pb-4"><h2 className="font-display text-lg font-extrabold text-navy-950">Role contact numbers</h2><p className="mt-1 text-xs leading-5 text-slate-500">Optional Bangladesh mobile numbers. Each number appears only on the Contact page when its own “Show publicly” box is checked.</p></div>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
-          {roleContactDefinitions.map(({ key, label }) => (
-            <div key={key} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
-              <label htmlFor={`${key}Phone`} className="block text-sm font-extrabold text-navy-900">{label} phone <span className="text-xs font-normal text-slate-500">(optional)</span></label>
-              <input id={`${key}Phone`} name={`${key}Phone`} type="tel" inputMode="tel" autoComplete="off" defaultValue={displayBangladeshMobile(roleContacts[key].phone)} placeholder="01XXXXXXXXX" aria-invalid={Boolean(state.fieldErrors?.[`${key}Phone`]?.length)} className={inputClass} />
-              {state.fieldErrors?.[`${key}Phone`]?.map((error) => <p key={error} className="mt-1.5 text-xs text-red-700">{error}</p>)}
-              <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-navy-900">
-                <Checkbox name={`${key}ShowPublicly`} defaultChecked={roleContacts[key].showPublicly} className="shrink-0" /> Show publicly
-              </label>
-            </div>
-          ))}
+          {roleContactDefinitions.map(({ key, label }) => <RolePhoneEditor key={key} roleKey={key} label={label} initial={roleContacts[key]} errors={state.fieldErrors?.[`${key}Phone`]} />)}
         </div>
       </section>
 

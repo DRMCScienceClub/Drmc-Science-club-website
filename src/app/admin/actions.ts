@@ -15,7 +15,7 @@ import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
 import { festivalPhaseForSave,registrationRules } from "@/lib/segment-registration";
 import {dhakaIsoOrNull,dhakaLocalInput} from "@/lib/dhaka-time";
 import { normalizeContactPhone } from "@/lib/registration-phone";
-import { approvedRoleContacts, normalizeGeneralContactPhone, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
+import { approvedRoleContacts, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
 import { parseGoogleMapsLocation } from "@/lib/content/contact-map";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
@@ -37,7 +37,6 @@ const publicContactSchema = z.object({
   addressLine2: z.string().trim().max(180),
   addressLine3: z.string().trim().max(180),
   email: z.string().trim().email().max(254),
-  phone: z.string().trim().max(40).refine((value) => normalizeGeneralContactPhone(value) !== null, "Enter a Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX), or the existing club landline format."),
   clubModeratorPhone: z.string().trim().max(40).refine((value) => !value || Boolean(normalizeContactPhone(value)), "Enter a Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX)."),
   clubModeratorShowPublicly: z.boolean(),
   clubPresidentPhone: z.string().trim().max(40).refine((value) => !value || Boolean(normalizeContactPhone(value)), "Enter a Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX)."),
@@ -871,7 +870,7 @@ export async function savePublicContactSettingsAction(
   const identity = await requireRole(["super_admin", "editor"], "/admin/settings/contact");
   const raw: Record<string, unknown> = Object.fromEntries([
     "institution", "clubName", "addressLine1", "addressLine2", "addressLine3",
-    "email", "phone", "officeHours", "mapUrl", "facebookUrl",
+    "email", "officeHours", "mapUrl", "facebookUrl",
     "facebookHandle", "instagramUrl", "instagramHandle",
     ...roleContactDefinitions.map(({ key }) => `${key}Phone`),
   ].map((key) => [key, formData.get(key)]));
@@ -893,7 +892,6 @@ export async function savePublicContactSettingsAction(
     institution: settings.institution,
     clubName: settings.clubName,
     email: settings.email,
-    phone: normalizeGeneralContactPhone(settings.phone) ?? "",
     officeHours: settings.officeHours,
     mapUrl: settings.mapUrl,
     facebookUrl: settings.facebookUrl,
@@ -910,46 +908,32 @@ export async function savePublicContactSettingsAction(
     console.error("Contact settings save: database client unavailable");
     return { message: "Could not connect to contact settings. Please try again." };
   }
-  let publicWrite;
+  let existing;
   try {
-    publicWrite = await supabase.from("site_settings").upsert({
-    key: "public_contact",
-    value,
-    description: "Public contact, approved role phone numbers, location, office hours, map, and social links.",
-    updated_by: identity.id,
-    }, { onConflict: "key" });
+    existing = await supabase.from("site_settings").select("value").eq("key", "public_contact").maybeSingle();
   } catch {
-    console.error("Contact settings save: public write request failed");
-    return { message: "Could not save public contact settings because the database request failed. Please try again." };
+    console.error("Contact settings save: existing settings read request failed");
+    return { message: "Could not load existing contact settings. Nothing was saved; please try again." };
   }
-  const { error } = publicWrite;
-  if (error) {
-    console.error("Contact settings save: public row failed", { code: error.code });
-    return { message: error.code === "42501" ? "You do not have permission to save public contact settings." : `Public contact settings could not be saved (database error ${error.code || "unknown"}). Please try again.` };
+  if (existing.error) {
+    console.error("Contact settings save: existing settings read failed", { code: existing.error.code });
+    return { message: `Could not load existing contact settings (database error ${existing.error.code || "unknown"}). Nothing was saved.` };
   }
-  let privateWrite;
+  const oldValue = existing.data?.value;
+  const storedPhone = oldValue && typeof oldValue === "object" && !Array.isArray(oldValue) && typeof oldValue.phone === "string" ? oldValue.phone : "";
+  let write;
   try {
-    privateWrite = await supabase.from("site_settings").upsert({
-    key: "contact_role_phones",
-    value: roleContacts,
-    description: "Private role contact numbers and individual public-display approvals.",
-    updated_by: identity.id,
-    }, { onConflict: "key" });
+    write = await supabase.from("site_settings").upsert([
+      { key: "public_contact", value: { ...value, phone: storedPhone }, description: "Public contact, approved role phone numbers, location, office hours, map, and social links.", updated_by: identity.id },
+      { key: "contact_role_phones", value: roleContacts, description: "Private role contact numbers and individual public-display approvals.", updated_by: identity.id },
+    ], { onConflict: "key" });
   } catch {
-    console.error("Contact settings save: private role write request failed");
-    return { message: "Public contact details were saved, but role phone settings could not be saved. Please try again." };
+    console.error("Contact settings save: atomic settings write request failed");
+    return { message: "Could not save contact settings because the database request failed. Nothing was saved; please try again." };
   }
-  const { error: privateError } = privateWrite;
-  if (privateError) {
-    console.error("Contact settings save: private role row failed", { code: privateError.code });
-    try {
-      revalidateTag("settings:public_contact", { expire: 0 });
-      revalidatePath("/contact");
-      revalidatePath("/", "layout");
-    } catch {
-      console.error("Contact settings save: cache invalidation after partial write failed");
-    }
-    return { message: `Public contact details were saved, but role phone settings were not (database error ${privateError.code || "unknown"}). Please retry or contact an administrator.` };
+  if (write.error) {
+    console.error("Contact settings save: atomic settings write failed", { code: write.error.code });
+    return { message: write.error.code === "42501" ? "You do not have permission to save these contact settings." : `Contact settings could not be saved (database error ${write.error.code || "unknown"}). Nothing was saved; please try again.` };
   }
 
   try {

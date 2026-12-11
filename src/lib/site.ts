@@ -16,7 +16,6 @@ export const siteConfig = {
   college: contentSiteConfig.institution,
   address: contactDetails.addressLines.join(", "),
   email: contactDetails.email,
-  phone: contactDetails.phone,
   officeHours: contactDetails.officeHours,
   social: {
     facebook: facebook?.href ?? "#",

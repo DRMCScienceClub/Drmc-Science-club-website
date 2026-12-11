@@ -31,7 +31,6 @@ export async function SiteFooter() {
               <ul className="grid gap-4 text-sm leading-6 text-slate-300">
                 <li className="flex gap-3"><Icon name="location" className="mt-0.5 size-4 text-teal-300" /><span>{contact.addressLines.join(", ")}</span></li>
                 <li className="flex gap-3"><Icon name="mail" className="mt-0.5 size-4 text-teal-300" /><a href={`mailto:${contact.email}`} className="rounded-sm hover:text-white">{contact.email}</a></li>
-                {contact.phone && <li className="flex gap-3"><Icon name="phone" className="mt-0.5 size-4 text-teal-300" /><a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="rounded-sm hover:text-white">{contact.phone}</a></li>}
                 <li className="flex gap-3"><Icon name="clock" className="mt-0.5 size-4 text-teal-300" /><span>{contact.officeHours}</span></li>
               </ul>
             </address>
