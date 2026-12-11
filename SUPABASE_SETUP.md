@@ -297,11 +297,12 @@ Email**, disable open sign-up. Future administrators should be invited or
 created by authorised club leadership and then activated by a super admin.
 
 After the first super administrator exists, `/admin/users` can send an
-invitation, assign its initial role, and activate the generated profile. The
-recipient follows the one-time email link, creates a password at
-`/auth/set-password`, and then signs in at `/admin/login`. The invitation action
-requires `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_SITE_URL` in the running
-environment.
+invitation and select its intended role. The role activates only after the
+invited Auth identity accepts the one-time link. New invitees create a password
+at `/auth/set-password`; an existing Auth user keeps their password. Both sign
+in at `/admin/login`. The running environment needs
+`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`,
+`REGISTRATION_SMTP_USER`, and `REGISTRATION_SMTP_APP_PASSWORD`.
 
 For the first account only, set temporary local values:
 
@@ -355,6 +356,36 @@ after every policy migration; do not rely on the dashboard hiding controls.
 
 ## 8. Invitation email, redirect URLs and MFA
 
+Apply `supabase/migrations/202612120024_admin_invitations.sql` after migration
+`202612090023_registration_confirmation.sql` before enabling the new invitation
+screen. It creates a private, service-role-only invitation ledger; neither anon
+nor authenticated users receive table permissions. New profiles remain inactive
+until the intended Auth identity accepts the one-use link and, for new accounts,
+sets a password. Pending, accepted, expired and revoked states appear at
+`/admin/users`. Revocation prevents the website from accepting a link, even if
+Supabase has not yet expired its Auth token.
+
+Set `NEXT_PUBLIC_SITE_URL` to the **public production** HTTPS origin for real
+invitations. The application builds its `/auth/confirm` link from this value,
+not from an incoming Host header. The production domain must be reachable
+without Vercel Deployment Protection. Do not invite people to a protected
+Preview deployment; use a deliberately accessible staging origin and test
+accounts for staging. The app uses `REGISTRATION_SMTP_USER` and
+`REGISTRATION_SMTP_APP_PASSWORD` to send exactly one branded invitation email
+through Gmail SMTP. These are server-only Vercel environment variables; the
+Supabase Dashboard SMTP settings are separate. The invitation record and role
+activation remain server-only. Set Supabase Email OTP Expiration to **at least
+3600 seconds** to match the website's 60-minute invitation window.
+
+Password reset uses Supabase Auth's reset email delivery, so configure its
+SMTP in **Authentication → Emails → SMTP Settings**. The reset redirect must
+return to `https://YOUR_DOMAIN/auth/reset-password`. Supabase's default
+recovery template can use `{{ .ConfirmationURL }}`; if you customize it to use
+the site's server callback, use
+`{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`.
+Do not use the invite template for password recovery. Resetting a password
+never activates an administrator role.
+
 In **Authentication → URL Configuration** set:
 
 - local site URL: `http://localhost:3000`;
@@ -365,27 +396,15 @@ In **Authentication → URL Configuration** set:
 Add staging separately. Never use a wildcard broader than the deployment
 provider requires.
 
-The built-in Supabase invitation template works without customization. It
-verifies the invitation at Supabase and returns the one-time session to
-`/auth/invite`; that browser-only compatibility page removes the secret URL
-fragment immediately and redirects to `/auth/set-password`.
+The current admin invitation action sends its own branded email using Gmail
+SMTP. Supabase's Invite user template is therefore not used by this action.
+The older `/auth/invite` route cannot activate an administrator; recipients of
+older links should request a new invitation.
 
-After custom SMTP is configured, the more direct server-side token-hash flow is
-also available. In **Authentication → Emails → Invite user**, replace the
-invitation link target with:
-
-```html
-<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite">
-  Accept administrator invitation
-</a>
-```
-
-This production template sends the token directly to the server-side
-verification route. Add local and production `/auth/confirm` URLs to the
-redirect allow list as well. Invitation links expire according to
-**Authentication → Rate Limits → Email OTP Expiration**; send a fresh
-invitation after expiration. Configure production SMTP before relying on
-invitations for operational access and deliverability.
+Add local, staging and production `/auth/confirm` and `/auth/reset-password`
+URLs to the Supabase Auth redirect allowlist. The Supabase Site URL should be
+the canonical public production origin. Test link delivery and destination
+with controlled accounts before operational use.
 
 Supabase MFA can be enabled later without bypassing Auth. First add enrolment,
 challenge, recovery, and lost-device procedures; then require Authentication

@@ -17,6 +17,8 @@ import {dhakaIsoOrNull,dhakaLocalInput} from "@/lib/dhaka-time";
 import { normalizeContactPhone } from "@/lib/registration-phone";
 import { approvedRoleContacts, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
 import { googleMapsPlaceIdsMatch, parseGoogleMapsEmbedUrl, parseGoogleMapsLocation } from "@/lib/content/contact-map";
+import { randomUUID } from "node:crypto";
+import { canonicalSiteOrigin, invitationDestination, invitationTokenDigest, INVITE_LIFETIME_MINUTES, sendAdministratorInvitation } from "@/lib/auth/admin-invitations";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
 
@@ -814,7 +816,7 @@ export async function inviteAdministratorAction(
   _previous: InviteAdministratorFormState,
   formData: FormData,
 ): Promise<InviteAdministratorFormState> {
-  await requireRole(["super_admin"], "/admin/users");
+  const current = await requireRole(["super_admin"], "/admin/users");
   const parsed = inviteAdministratorSchema.safeParse({
     display_name: formData.get("display_name"),
     email: formData.get("email"),
@@ -827,13 +829,13 @@ export async function inviteAdministratorAction(
     };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   let confirmationUrl: string;
+  const invitationId = randomUUID();
   try {
-    if (!siteUrl) throw new Error();
-    confirmationUrl = new URL("/auth/invite", siteUrl).toString();
+    canonicalSiteOrigin();
+    confirmationUrl = invitationDestination(invitationId);
   } catch {
-    return { message: "Set NEXT_PUBLIC_SITE_URL to the exact local or production website origin before sending invitations." };
+    return { message: "Set NEXT_PUBLIC_SITE_URL to the public HTTPS production origin (or localhost for local testing)." };
   }
 
   let adminClient;
@@ -843,29 +845,59 @@ export async function inviteAdministratorAction(
     return { message: error instanceof Error ? error.message : "The invitation service is not configured." };
   }
 
-  const { data, error } = await adminClient.auth.admin.inviteUserByEmail(parsed.data.email, {
-    data: { full_name: parsed.data.display_name },
-    redirectTo: confirmationUrl,
+  const { data: knownProfile } = await adminClient.from("profiles").select("id,is_active")
+    .eq("email", parsed.data.email).maybeSingle();
+  if (knownProfile?.is_active) return { message: "This email already has active administrator access. Change its role in the list below." };
+  const kind = knownProfile ? "existing" : "new";
+  const { data, error } = await adminClient.auth.admin.generateLink({
+    type: kind === "existing" ? "magiclink" : "invite",
+    email: parsed.data.email,
+    options: { data: kind === "new" ? { full_name: parsed.data.display_name } : undefined, redirectTo: confirmationUrl },
   });
-  if (error || !data.user) {
-    const detail = error?.message.toLowerCase().includes("already")
-      ? "That email already has a Supabase Auth account. Update it in the administrator list instead."
-      : `The invitation could not be sent${error?.message ? `: ${error.message}` : "."}`;
-    return { message: detail };
+  if (error || !data.user || !data.properties.hashed_token) {
+    console.error("Administrator invitation link generation failed", { code: error?.code ?? "missing_link" });
+    return { message: "The invitation could not be prepared. Check the Auth configuration and try again." };
   }
-
-  const supabase = await createSupabaseServerClient();
-  const { error: profileError } = await supabase.from("profiles").update({
-    display_name: parsed.data.display_name,
-    role: parsed.data.role,
-    is_active: true,
-  }).eq("id", data.user.id);
-  if (profileError) {
-    return { message: `The invitation was sent, but the profile could not be activated: ${profileError.message}. Update the new account in the list below.` };
+  const expiresAt = new Date(Date.now() + INVITE_LIFETIME_MINUTES * 60_000);
+  const { error: recordError } = await adminClient.from("admin_invitations").insert({
+    id: invitationId, auth_user_id: data.user.id, email: parsed.data.email,
+    display_name: parsed.data.display_name, role: parsed.data.role,
+    invited_by: current.id, invited_by_name: current.displayName || current.email || "A super administrator",
+    kind, token_digest: invitationTokenDigest(data.properties.hashed_token), expires_at: expiresAt.toISOString(),
+  });
+  if (recordError) {
+    console.error("Administrator invitation record failed", { code: recordError.code });
+    return { message: "The invitation could not be recorded. Apply the admin invitations migration and try again." };
   }
+  const link = new URL("/auth/confirm", canonicalSiteOrigin());
+  link.searchParams.set("invitation", invitationId);
+  link.searchParams.set("token_hash", data.properties.hashed_token);
+  link.searchParams.set("type", kind === "existing" ? "magiclink" : "invite");
+  try {
+    await sendAdministratorInvitation({ email: parsed.data.email, name: parsed.data.display_name,
+      inviter: current.displayName || current.email || "A super administrator", role: parsed.data.role,
+      link: link.toString(), expiresAt });
+  } catch (deliveryError) {
+    await adminClient.from("admin_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", invitationId);
+    console.error("Administrator invitation delivery failed", { type: deliveryError instanceof Error ? deliveryError.name : "unknown" });
+    return { message: "Gmail did not accept the invitation. No administrator access was granted. Check SMTP settings and retry." };
+  }
+  await adminClient.from("admin_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() })
+    .eq("auth_user_id", data.user.id).eq("status", "pending").neq("id", invitationId);
 
   revalidatePath("/admin/users");
-  return { ok: true, message: `Invitation sent to ${parsed.data.email}. The link expires according to the Supabase email OTP setting.` };
+  return { ok: true, message: `Invitation sent to ${parsed.data.email}. It expires in ${INVITE_LIFETIME_MINUTES} minutes.` };
+}
+
+export async function revokeAdministratorInvitationAction(formData: FormData) {
+  await requireRole(["super_admin"], "/admin/users");
+  const id = String(formData.get("id") ?? "");
+  if (!z.uuid().safeParse(id).success) throw new Error("Invalid invitation.");
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.from("admin_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() })
+    .eq("id", id).eq("status", "pending");
+  if (error) throw new Error("The invitation could not be revoked.");
+  revalidatePath("/admin/users");
 }
 
 export async function savePublicContactSettingsAction(

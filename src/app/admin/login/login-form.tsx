@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { signInAction, type LoginState } from "@/app/admin/login/actions";
 
@@ -14,6 +15,7 @@ export function LoginForm({
   returnTo: string;
 }) {
   const [state, action, pending] = useActionState(signInAction, initialState);
+  const [showPassword, setShowPassword] = useState(false);
 
   return (
     <form action={action} aria-describedby="login-help login-error" className="mt-7">
@@ -23,7 +25,7 @@ export function LoginForm({
 
         <div>
           <label htmlFor="admin-email" className="text-sm font-extrabold text-navy-900">
-            Institutional email
+            Email address
           </label>
           <div className="relative mt-2">
             <Icon name="mail" className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
@@ -35,11 +37,12 @@ export function LoginForm({
         <div>
           <div className="flex items-center justify-between gap-3">
             <label htmlFor="admin-password" className="text-sm font-extrabold text-navy-900">Password</label>
-            <span className="text-xs font-bold text-slate-500">Invitation-only access</span>
+            <Link href="/admin/forgot-password" className="text-xs font-bold text-science-700 underline-offset-2 hover:underline">Forgot password?</Link>
           </div>
           <div className="relative mt-2">
             <Icon name="shield" className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-            <input id="admin-password" name="password" type="password" autoComplete="current-password" required aria-invalid={Boolean(state.fieldErrors?.password)} className="min-h-12 w-full rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-4 text-sm font-semibold text-navy-950 disabled:bg-slate-100" />
+            <input id="admin-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required aria-invalid={Boolean(state.fieldErrors?.password)} className="min-h-12 w-full rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-20 text-sm font-semibold text-navy-950 disabled:bg-slate-100" />
+            <button type="button" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword((value) => !value)} className="absolute right-2 top-1/2 min-h-10 -translate-y-1/2 rounded-lg px-3 text-xs font-bold text-science-700 hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-500">{showPassword ? "Hide" : "Show"}</button>
           </div>
           {state.fieldErrors?.password?.map((message) => <p key={message} className="mt-1.5 text-xs font-bold text-red-700">{message}</p>)}
         </div>

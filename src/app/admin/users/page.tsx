@@ -7,11 +7,13 @@ import { ConfirmSubmitButton } from "@/app/admin/_components/confirm-submit-butt
 import { NotAuthorized } from "@/app/admin/_components/not-authorized";
 import {
   removeAdministratorAction,
+  revokeAdministratorInvitationAction,
   updateAdminProfileAction,
 } from "@/app/admin/actions";
 import { requireAdmin } from "@/lib/auth";
 import { listAdminProfiles } from "@/lib/cms/admin-repository";
 import { isSupabaseAdminConfigured } from "@/lib/supabase/admin";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,11 @@ export default async function AdminUsersPage() {
   if (identity.role !== "super_admin") return <AdminShell identity={identity} active="users"><NotAuthorized /></AdminShell>;
   const profiles = await listAdminProfiles();
   const adminServiceConfigured = isSupabaseAdminConfigured();
+  const now = new Date();
+  const invitationQuery = adminServiceConfigured
+    ? await createSupabaseAdminClient().from("admin_invitations").select("id,email,display_name,role,status,expires_at,created_at").order("created_at", { ascending: false }).limit(100)
+    : null;
+  const invitations = invitationQuery?.data ?? [];
 
   return (
     <AdminShell identity={identity} active="users">
@@ -30,6 +37,18 @@ export default async function AdminUsersPage() {
           <p className="mt-1 text-sm leading-6 text-slate-600">The recipient receives a one-time email link, creates their own password, and signs in with the role selected here.</p>
           {!adminServiceConfigured && <p role="alert" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-950">Add the server-only SUPABASE_SERVICE_ROLE_KEY environment variable to enable invitations and account removal.</p>}
           <AdminInviteForm configured={adminServiceConfigured} />
+        </section>
+        <section className="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+          <h2 className="font-display text-lg font-extrabold text-navy-950">Invitations</h2>
+          <p className="mt-1 text-sm text-slate-600">Pending links expire automatically. Revoking an invitation prevents this website from accepting it.</p>
+          {invitationQuery?.error && <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-bold text-amber-950">Invitation records are unavailable. Apply migration 202612120024_admin_invitations.sql in this environment.</p>}
+          <div className="mt-4 max-h-[30rem] space-y-3 overflow-auto" tabIndex={invitations.length > 5 ? 0 : undefined}>
+            {invitations.length === 0 && <p className="text-sm text-slate-600">No invitations recorded yet.</p>}
+            {invitations.map((invitation) => {
+              const state = invitation.status === "pending" && new Date(invitation.expires_at) <= now ? "expired" : invitation.status;
+              return <div key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"><div><p className="text-sm font-bold text-navy-950">{invitation.display_name} · {invitation.email}</p><p className="mt-1 text-xs text-slate-600">{invitation.role.replace("_", " ")} · Expires {new Intl.DateTimeFormat("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" }).format(new Date(invitation.expires_at))}</p></div><div className="flex items-center gap-3"><span className="rounded-full border border-slate-300 px-3 py-1 text-xs font-bold capitalize text-navy-900">{state}</span>{state === "pending" && <form action={revokeAdministratorInvitationAction}><input type="hidden" name="id" value={invitation.id} /><button className="min-h-10 rounded-xl border border-red-300 px-3 text-xs font-bold text-red-800">Revoke</button></form>}</div></div>;
+            })}
+          </div>
         </section>
         <div className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
           <div className="max-h-[30rem] overflow-auto overscroll-contain" tabIndex={profiles.length > 5 ? 0 : undefined}><table className="w-full min-w-[840px] border-collapse text-left">

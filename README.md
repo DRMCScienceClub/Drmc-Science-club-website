@@ -48,9 +48,15 @@ telephone, office hours, map URL, and official social profiles from
 `public_contact` setting and retain reviewed fallback values during setup.
 
 Super administrators can invite additional administrators from `/admin/users`.
-Invitations use the server-only Supabase administrative key, a token-hash email
-confirmation route, an initial password screen, and explicit role activation;
-public account registration remains disabled.
+The invitation is sent through the server's Gmail SMTP settings and opens the
+public website's `/auth/confirm` route. New invitees set a password before
+their selected role activates; existing Supabase Auth users accept the link
+without changing their password. Pending, accepted, expired, and revoked
+invitations are listed on the same page. Administrators sign in at
+`/admin/login`, where password visibility and a reset link are available.
+Website administrators do not need Vercel or Supabase dashboard accounts.
+Apply migration `202612120024_admin_invitations.sql` and follow the Auth URL,
+SMTP, and deployment-protection checklist in `SUPABASE_SETUP.md` before use.
 
 Admin pages, actions, and the media API check the current Supabase Auth user
 and active profile on the server. The dashboard has **Log out** controls on

@@ -22,7 +22,7 @@ const accessPrinciples = [
 ] as const;
 
 type LoginPageProps = {
-  searchParams: Promise<{ returnTo?: string; setup?: string; invite?: string; access?: string }>;
+  searchParams: Promise<{ returnTo?: string; setup?: string; invite?: string; access?: string; reset?: string }>;
 };
 
 export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
@@ -130,6 +130,8 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
                 This invitation link is invalid or has expired. Ask a super administrator to send a new invitation.
               </div>
             )}
+            {query.reset === "complete" && <div role="status" className="mt-6 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-900">Your password was changed. Sign in with the new password.</div>}
+            {query.reset === "invalid" && <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-900">The password reset link is invalid or expired. Request a new one.</div>}
 
             {query.access === "denied" && (
               <div role="alert" className="mt-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold leading-6 text-amber-950">

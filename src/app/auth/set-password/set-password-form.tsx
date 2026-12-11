@@ -9,11 +9,12 @@ import {
 const initialState: SetPasswordFormState = {};
 const inputClass = "mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-navy-950 shadow-sm focus:border-science-500 focus:outline-none focus:ring-4 focus:ring-science-100 disabled:bg-slate-100";
 
-export function SetPasswordForm() {
+export function SetPasswordForm({ invitationId }: { invitationId: string }) {
   const [state, action, pending] = useActionState(setInvitedAdministratorPasswordAction, initialState);
 
   return (
     <form action={action} className="mt-7 space-y-5">
+      <input type="hidden" name="invitation" value={invitationId} />
       <label className="block text-sm font-extrabold text-navy-900">
         Create password
         <input name="password" type="password" required minLength={12} maxLength={128} autoComplete="new-password" className={inputClass} disabled={pending} />
