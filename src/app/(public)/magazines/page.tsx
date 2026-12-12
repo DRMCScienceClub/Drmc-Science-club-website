@@ -31,7 +31,6 @@ export default async function MagazinesPage() {
   const archive = magazines.filter(
     (issue) => issue.year !== featuredIssue?.year,
   );
-  const onlineCount = magazines.filter(issue => [issue.readOnline?.href, issue.downloadPdf?.href].some(href => typeof href === "string" && (href.startsWith("/") || /^https?:\/\//i.test(href)) && href !== "#reader")).length;
 
   return (
     <main>
@@ -48,7 +47,7 @@ export default async function MagazinesPage() {
               variant="secondary"
               icon="book"
             >
-              Read the latest issue
+              Explore the latest issue
             </ButtonLink>
           )}
           <ButtonLink href="#archive" variant="light" icon="calendar">
@@ -82,15 +81,7 @@ export default async function MagazinesPage() {
               title="A shelf of student questions."
               description="Each volume captures what DRMC students were investigating, building, reading, and debating in that publication year."
             />
-            <dl className="grid grid-cols-2 gap-3 sm:min-w-72">
-              <div className="surface-card rounded-2xl border border-surface-border px-5 py-4 shadow-card">
-                <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Available online
-                </dt>
-                <dd className="mt-1 font-display text-3xl font-black text-science-700">
-                  {onlineCount}
-                </dd>
-              </div>
+            <dl className="sm:min-w-44">
               <div className="surface-card rounded-2xl border border-surface-border px-5 py-4 shadow-card">
                 <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Published issues
@@ -207,7 +198,7 @@ function FeaturedIssue({ issue }: { issue: MagazineIssue }) {
     <section className="site-surface overflow-hidden py-18 sm:py-24">
       <Container>
         <div className="science-grid-dark relative grid overflow-hidden rounded-[2rem] bg-navy-950 text-white shadow-soft lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
-          <div className="relative flex min-h-[460px] items-center justify-center overflow-hidden px-8 py-14 sm:min-h-[560px]">
+          <div className="relative flex items-center justify-center overflow-hidden px-8 py-10 sm:py-12">
             <div
               aria-hidden="true"
               className="absolute left-1/2 top-1/2 aspect-square w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-science-300/10"
@@ -226,9 +217,9 @@ function FeaturedIssue({ issue }: { issue: MagazineIssue }) {
                 className="object-cover"
               />
             </div>
-            <span className="absolute bottom-8 right-8 rounded-xl bg-teal-400 px-4 py-3 text-xs font-black uppercase tracking-wider text-navy-950 shadow-xl">
+            {issue.pages > 0 && <span className="absolute bottom-8 right-8 rounded-xl bg-teal-400 px-4 py-3 text-xs font-black uppercase tracking-wider text-navy-950 shadow-xl">
               {issue.pages} pages
-            </span>
+            </span>}
           </div>
 
           <div className="border-t border-white/10 p-7 sm:p-10 lg:border-l lg:border-t-0 lg:p-14">
@@ -247,7 +238,7 @@ function FeaturedIssue({ issue }: { issue: MagazineIssue }) {
             <p className="mt-6 max-w-2xl leading-8 text-slate-300">
               {issue.description}
             </p>
-            <ul className="mt-7 grid gap-3 sm:grid-cols-2">
+            {issue.highlights.length > 0 && <ul className="mt-7 grid gap-3 sm:grid-cols-2">
               {issue.highlights.slice(0, 4).map((highlight) => (
                 <li
                   key={highlight}
@@ -259,14 +250,14 @@ function FeaturedIssue({ issue }: { issue: MagazineIssue }) {
                   {highlight}
                 </li>
               ))}
-            </ul>
+            </ul>}
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <ButtonLink
                 href={`/magazines/${issue.year}`}
                 variant="secondary"
                 icon="book"
               >
-                Open the issue
+                View issue details
               </ButtonLink>
               <ButtonLink href="#archive" variant="light">
                 Browse archive

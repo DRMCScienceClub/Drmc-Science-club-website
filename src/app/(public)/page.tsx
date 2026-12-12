@@ -64,7 +64,7 @@ export default async function HomePage() {
     { label: "festival editions", value: allFestivals.length, description: "Published festival records." },
     { label: "activities", value: allActivities.length, description: "Published club activities." },
     { label: "achievement records", value: allAchievements.length, description: "Published student achievements." },
-    { label: "magazines available online", value: magazines.filter(issue => [issue.readOnline?.href, issue.downloadPdf?.href].some(href => typeof href === "string" && /^https?:\/\//i.test(href) || typeof href === "string" && href.startsWith("/") && href !== "#reader")).length, description: "Published issues with an online reader or PDF." },
+    { label: "magazine issues", value: magazines.length, description: "Published issues in the club archive." },
   ];
 
   return (

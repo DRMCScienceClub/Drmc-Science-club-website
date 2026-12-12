@@ -193,8 +193,6 @@ const magazineRows = magazines.map((magazine) => ({
   summary: magazine.description,
   publication_year: magazine.year,
   volume: magazine.volume,
-  pdf_url: magazine.downloadPdf.href,
-  reader_url: magazine.readOnline.href,
   status: "draft",
   is_featured: magazine.featured,
   cover_image_url: magazine.coverImage.src,

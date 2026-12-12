@@ -84,7 +84,7 @@ function FieldError({ messages }: { messages?: string[] }) {
   return <>{messages.map((message) => <p key={message} className="mt-1.5 text-xs font-bold text-red-700">{message}</p>)}</>;
 }
 
-const documentFields = new Set(["pdf_url", "brochure_url", "rulebook_url", "certificate_url"]);
+const documentFields = new Set(["brochure_url", "rulebook_url", "certificate_url"]);
 
 function MediaUrlField({ field, record, resource, errors, media }: { field: CmsField; record: CmsRecord | null; resource: CmsResource; errors?: string[]; media: PublishedMediaChoice[] }) {
   const [url, setUrl] = useState(valueFor(field, record));

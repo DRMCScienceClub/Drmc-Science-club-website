@@ -227,8 +227,6 @@ export interface MagazineIssue {
   highlights: string[];
   coverImage: ContentImage;
   featured: boolean;
-  readOnline: ContentLink;
-  downloadPdf: ContentLink;
 }
 
 export interface ExecutiveMember {

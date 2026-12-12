@@ -96,7 +96,7 @@ export default async function MagazineDetailPage({
               {issue.description}
             </p>
 
-            <div className="mt-10">
+            {issue.highlights.length > 0 && <div className="mt-10">
               <h3 className="text-sm font-extrabold uppercase tracking-[0.13em] text-teal-700">
                 Inside this issue
               </h3>
@@ -115,7 +115,7 @@ export default async function MagazineDetailPage({
                   </li>
                 ))}
               </ul>
-            </div>
+            </div>}
 
             <div className="mt-10 rounded-3xl border border-science-200 bg-science-50 p-6 sm:p-8">
               <div className="flex items-start gap-4">
@@ -127,7 +127,7 @@ export default async function MagazineDetailPage({
                     Publication note
                   </h3>
                   <p className="mt-2 text-sm leading-6 text-slate-600">
-                    Covers, reader links, and PDF files are published only after
+                    Magazine covers and publication details appear here after
                     editorial and institutional approval.
                   </p>
                 </div>
@@ -161,115 +161,14 @@ export default async function MagazineDetailPage({
                   </time>
                 </dd>
               </div>
-              <div className="flex items-center justify-between gap-4 py-3 last:pb-0">
+              {issue.pages > 0 && <div className="flex items-center justify-between gap-4 py-3 last:pb-0">
                 <dt className="font-semibold text-slate-500">Length</dt>
                 <dd className="font-extrabold text-navy-950">
                   {issue.pages} pages
                 </dd>
-              </div>
+              </div>}
             </dl>
-            <div className="mt-7 grid gap-3">
-              <ButtonLink
-                href={issue.readOnline.href}
-                variant="primary"
-                icon="book"
-              >
-                {issue.readOnline.label}
-              </ButtonLink>
-              <a
-                href={issue.downloadPdf.href}
-                download
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-navy-900 transition-colors hover:border-science-300 hover:bg-science-50"
-              >
-                <Icon name="download" className="size-4" />
-                {issue.downloadPdf.label}
-              </a>
-            </div>
           </aside>
-        </Container>
-      </section>
-
-      <section
-        id="reader"
-        className="science-grid border-y border-slate-200 bg-slate-50 py-18 sm:py-24"
-      >
-        <Container>
-          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-            <SectionHeading
-              eyebrow="Online reading"
-              title="Explore the issue."
-              description="Preview the issue’s contents below. Full reading resources will be available once the approved digital edition is published."
-            />
-            <span className="inline-flex self-start rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.11em] text-amber-800">
-              Contents preview
-            </span>
-          </div>
-
-          <div className="mt-10 overflow-hidden rounded-[2rem] border border-slate-200 bg-navy-950 shadow-soft">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 px-5 py-4 text-white sm:px-7">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex size-9 items-center justify-center rounded-lg bg-white/5 text-science-300">
-                  <Icon name="book" className="size-4" />
-                </span>
-                <div>
-                  <p className="text-sm font-bold">{issue.title}</p>
-                  <p className="text-xs text-slate-400">{issue.subtitle}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-400">
-                <button
-                  type="button"
-                  disabled
-                  className="rounded-lg border border-white/10 px-3 py-2 disabled:cursor-not-allowed disabled:opacity-55"
-                >
-                  Previous
-                </button>
-                <span className="px-2">01 / {issue.pages}</span>
-                <button
-                  type="button"
-                  disabled
-                  className="rounded-lg border border-white/10 px-3 py-2 disabled:cursor-not-allowed disabled:opacity-55"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-
-            <div className="grid min-h-[520px] place-items-center bg-[radial-gradient(circle_at_50%_30%,rgba(35,135,242,0.12),transparent_34%)] p-5 sm:p-10">
-              <article className="relative w-full max-w-3xl overflow-hidden rounded-sm bg-white px-7 py-10 shadow-2xl sm:px-14 sm:py-16">
-                <div
-                  aria-hidden="true"
-                  className="absolute right-0 top-0 h-1.5 w-1/3 bg-gradient-to-l from-teal-400 to-science-500"
-                />
-                <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-science-700">
-                  Reader preview · Contents
-                </p>
-                <h2 className="mt-4 font-display text-3xl font-black tracking-[-0.035em] text-navy-950 sm:text-4xl">
-                  {issue.subtitle}
-                </h2>
-                <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
-                  Browse selected highlights from this issue. The full magazine
-                  is not available in this contents preview.
-                </p>
-                <ol className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
-                  {issue.highlights.slice(0, 3).map((highlight, index) => (
-                    <li
-                      key={highlight}
-                      className="grid grid-cols-[2rem_1fr_auto] items-center gap-3 py-4 text-sm"
-                    >
-                      <span className="font-display font-black text-science-600">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      <span className="font-semibold text-navy-900">
-                        {highlight}
-                      </span>
-                      <span className="text-xs font-bold text-slate-400">—</span>
-                    </li>
-                  ))}
-                </ol>
-              </article>
-            </div>
-          </div>
         </Container>
       </section>
 
@@ -349,9 +248,9 @@ function MagazineHero({ issue }: { issue: MagazineIssue }) {
                 className="object-cover"
               />
             </div>
-            <figcaption className="absolute -bottom-4 -right-3 rounded-xl bg-teal-400 px-4 py-3 text-xs font-black uppercase tracking-wider text-navy-950 shadow-xl sm:-right-5">
+            {issue.pages > 0 && <figcaption className="absolute -bottom-4 -right-3 rounded-xl bg-teal-400 px-4 py-3 text-xs font-black uppercase tracking-wider text-navy-950 shadow-xl sm:-right-5">
               {issue.pages} pages
-            </figcaption>
+            </figcaption>}
           </figure>
 
           <div>
@@ -375,26 +274,6 @@ function MagazineHero({ issue }: { issue: MagazineIssue }) {
             <p className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-400">
               <Icon name="calendar" className="size-4 text-science-300" />
               Published {formatDate(issue.publishedAt)}
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink
-                href={issue.readOnline.href}
-                variant="secondary"
-                icon="book"
-              >
-                Read online
-              </ButtonLink>
-              <a
-                href={issue.downloadPdf.href}
-                download
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-navy-950 shadow-lg shadow-black/10 transition-colors hover:bg-science-50"
-              >
-                <Icon name="download" className="size-4" />
-                PDF · Preview
-              </a>
-            </div>
-            <p className="mt-4 text-xs leading-5 text-slate-500">
-              Preview resources only; the final issue file is not yet available.
             </p>
           </div>
         </div>

@@ -25,15 +25,6 @@ export const magazines: readonly MagazineIssue[] = [
       height: 1200,
     },
     featured: true,
-    readOnline: {
-      label: "Read Aurora 2026 online",
-      href: "#reader",
-    },
-    downloadPdf: {
-      label: "Download PDF",
-      href: "/documents/aurora-2026.pdf",
-      download: true,
-    },
   },
   {
     year: 2025,
@@ -58,15 +49,6 @@ export const magazines: readonly MagazineIssue[] = [
       height: 1200,
     },
     featured: false,
-    readOnline: {
-      label: "Read Aurora 2025 online",
-      href: "#reader",
-    },
-    downloadPdf: {
-      label: "Download PDF",
-      href: "/documents/aurora-2025.pdf",
-      download: true,
-    },
   },
   {
     year: 2024,
@@ -91,15 +73,6 @@ export const magazines: readonly MagazineIssue[] = [
       height: 1200,
     },
     featured: false,
-    readOnline: {
-      label: "Read Aurora 2024 online",
-      href: "#reader",
-    },
-    downloadPdf: {
-      label: "Download PDF",
-      href: "/documents/aurora-2024.pdf",
-      download: true,
-    },
   },
 ];
 

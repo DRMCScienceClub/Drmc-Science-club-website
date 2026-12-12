@@ -73,6 +73,7 @@ export type AchievementRow = ContentRow & {
 export type MagazineRow = ContentRow & {
   publication_year: number;
   volume: string;
+  /** Legacy nullable columns retained in storage for historical records. */
   pdf_url: string | null;
   reader_url: string | null;
 };

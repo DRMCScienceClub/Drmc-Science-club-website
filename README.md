@@ -149,7 +149,7 @@ Run lint, route type generation, the standalone strict TypeScript check, the pro
 | `/festivals` | Latest verified science carnival and chronological festival archive |
 | `/festivals/[slug]` | Festival overview, segments, schedule, results, partners, gallery, and documents |
 | `/magazines` | Annual magazine archive |
-| `/magazines/[year]` | Issue details with online-reading and PDF actions |
+| `/magazines/[year]` | Magazine cover, description, highlights, and publication details |
 | `/executives` | Current and archived panels with per-session batch photography, role groups, moderator, advisers, and institutional leadership |
 | `/contact` | Club contact information, location, and direct enquiry channels |
 | `/join` | Public membership information and future intake pathway |

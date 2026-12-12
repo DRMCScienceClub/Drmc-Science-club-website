@@ -227,16 +227,6 @@ function publicDataFor(
         highlights: Array.isArray(data.highlights) ? data.highlights : [],
         coverImage: imageValue(data.coverImage, coverUrl, title),
         featured: Boolean(values.is_featured),
-        readOnline: {
-          label: "Read online",
-          href: nullable(values.reader_url) ?? (data.readOnline as Record<string, unknown> | undefined)?.href ?? "#",
-          external: true,
-        },
-        downloadPdf: {
-          label: "Download PDF",
-          href: nullable(values.pdf_url) ?? "#",
-          download: true,
-        },
       };
     }
     case "executives": {
@@ -320,8 +310,6 @@ function baseRow(
       Object.assign(row, {
         publication_year: numberOrNull(values.publication_year),
         volume: values.volume,
-        pdf_url: nullable(values.pdf_url),
-        reader_url: nullable(values.reader_url),
       });
       break;
     case "executives":
@@ -631,7 +619,7 @@ export async function changePublicationStatusAction(formData: FormData) {
   const mediaValues: Record<string, unknown> = {
     data_json: current.data ? JSON.stringify(current.data) : "",
   };
-  for (const key of ["cover_image_url", "pdf_url", "brochure_url", "rulebook_url", "certificate_url"]) {
+  for (const key of ["cover_image_url", "brochure_url", "rulebook_url", "certificate_url"]) {
     if (key in current) mediaValues[key] = current[key];
   }
   const resolvedMedia = status.data === "published"
@@ -642,7 +630,7 @@ export async function changePublicationStatusAction(formData: FormData) {
     if (resolvedMedia.data_json !== mediaValues.data_json && typeof resolvedMedia.data_json === "string") {
       mediaChanges.data = JSON.parse(resolvedMedia.data_json);
     }
-    for (const key of ["cover_image_url", "pdf_url", "brochure_url", "rulebook_url", "certificate_url"]) {
+    for (const key of ["cover_image_url", "brochure_url", "rulebook_url", "certificate_url"]) {
       if (resolvedMedia[key] !== mediaValues[key]) mediaChanges[key] = resolvedMedia[key];
     }
   }
