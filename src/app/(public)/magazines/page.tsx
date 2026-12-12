@@ -47,7 +47,7 @@ export default async function MagazinesPage() {
               variant="secondary"
               icon="book"
             >
-              Explore the latest issue
+              View latest issue details
             </ButtonLink>
           )}
           <ButtonLink href="#archive" variant="light" icon="calendar">

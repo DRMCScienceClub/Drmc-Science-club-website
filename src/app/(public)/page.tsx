@@ -213,12 +213,11 @@ export default async function HomePage() {
               <p className="mt-5 text-sm font-bold uppercase tracking-[0.12em] text-teal-300">{magazine.volume} · {magazine.year}</p>
               <h2 className="mt-2 text-balance font-display text-4xl font-extrabold tracking-[-0.04em] sm:text-5xl">{magazine.title}: <span className="accent-text">{magazine.subtitle}</span></h2>
               <p className="mt-5 max-w-2xl text-base leading-8 text-slate-300">{magazine.description}</p>
-              <ul className="mt-7 grid gap-3 sm:grid-cols-2">
+              {magazine.highlights.length > 0 && <ul className="mt-7 grid gap-3 sm:grid-cols-2">
                 {magazine.highlights.slice(0, 4).map((highlight) => <li key={highlight} className="flex gap-3 text-sm leading-6 text-slate-200"><span className="mt-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-teal-400/15 text-teal-300"><Icon name="check" className="size-3" /></span>{highlight}</li>)}
-              </ul>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <ButtonLink href={`/magazines/${magazine.year}`} variant="secondary" icon="book">Read the issue</ButtonLink>
-                <ButtonLink href="/magazines" variant="light">Magazine archive</ButtonLink>
+              </ul>}
+              <div className="mt-7 flex">
+                <ButtonLink href="/magazines" variant="secondary">Magazine archive</ButtonLink>
               </div>
             </div>
           </Container>
