@@ -31,8 +31,10 @@ export async function GET(request: NextRequest) {
   }
 
   const pending = invitationId ? await pendingInvitation(invitationId) : null;
-  if (tokenHash && nonce && invitationId && pending && invitationTokenMatches(pending.token_digest, nonce) &&
-      type === (pending.kind === "new" ? "invite" : "magiclink")) {
+  // A first invitation uses Supabase's invite token. A renewed invitation for
+  // an existing, still inactive Auth user uses a magic link before password setup.
+  if (tokenHash && type && nonce && invitationId && pending && invitationTokenMatches(pending.token_digest, nonce) &&
+      (pending.kind === "new" ? type === "invite" || type === "magiclink" : type === "magiclink")) {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
     const invitation = await pendingInvitation(invitationId, data.user?.id);

@@ -32,12 +32,12 @@ export async function completeInvitation(id: string, userId: string) {
     .update({ status: "accepted", accepted_at: new Date().toISOString() })
     .eq("id", id).eq("status", "pending").gt("expires_at", new Date().toISOString()).select("id").maybeSingle();
   if (claimError || !claimed) return false;
-  const { error: profileError } = await admin.from("profiles").update({
+  const { data: activatedProfile, error: profileError } = await admin.from("profiles").update({
     role: invitation.role, display_name: invitation.display_name, is_active: true,
-  }).eq("id", userId);
-  if (profileError) {
+  }).eq("id", userId).select("id").maybeSingle();
+  if (profileError || !activatedProfile) {
     await admin.from("admin_invitations").update({ status: "pending", accepted_at: null }).eq("id", id);
-    console.error("Administrator invitation profile activation failed", { code: profileError.code });
+    console.error("Administrator invitation profile activation failed", { code: profileError?.code ?? "missing_profile" });
     return false;
   }
   const { error: auditError } = await admin.from("audit_logs").insert({

@@ -5,6 +5,7 @@ import { AdminInviteForm } from "@/app/admin/_components/admin-invite-form";
 import { NotAuthorized } from "@/app/admin/_components/not-authorized";
 import { requireAdmin } from "@/lib/auth";
 import { listAdminProfiles } from "@/lib/cms/admin-repository";
+import { visibleAdministratorProfiles } from "@/lib/auth/admin-account-list";
 import { isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -17,14 +18,17 @@ export default async function AdminUsersPage() {
   const adminServiceConfigured = isSupabaseAdminConfigured();
   const now = new Date();
   const invitationQuery = adminServiceConfigured
-    ? await createSupabaseAdminClient().from("admin_invitations").select("id,email,display_name,role,status,expires_at,created_at").order("created_at", { ascending: false }).limit(100)
+    ? await createSupabaseAdminClient().from("admin_invitations").select("id,auth_user_id,email,display_name,role,status,expires_at,created_at").order("created_at", { ascending: false })
     : null;
   const invitations = invitationQuery?.data ?? [];
+  const accountProfiles = invitationQuery?.error || !adminServiceConfigured
+    ? profiles.filter((profile) => profile.is_active)
+    : visibleAdministratorProfiles(profiles, invitations);
 
   return (
     <AdminShell identity={identity} active="users">
       <div className="mx-auto max-w-[1180px]">
-        <AdminPageHeader title="Administrators" description="Activate invited Supabase Auth accounts and assign the least privilege required. New accounts are inactive contributors until a super administrator approves them." />
+        <AdminPageHeader title="Administrators" description="Invite website editors and manage accounts after they accept their invitation. Pending Auth users cannot access the admin panel." />
         <section className="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
           <h2 className="font-display text-lg font-extrabold text-navy-950">Invite an administrator</h2>
           <p className="mt-1 text-sm leading-6 text-slate-600">The recipient receives a one-time email link, creates their own password, and signs in with the role selected here.</p>
@@ -32,10 +36,10 @@ export default async function AdminUsersPage() {
           <AdminInviteForm configured={adminServiceConfigured} />
         </section>
         <section className="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
-          <h2 className="font-display text-lg font-extrabold text-navy-950">Invitations</h2>
+          <h2 className="font-display text-lg font-extrabold text-navy-950">Pending invitations and history</h2>
           <p className="mt-1 text-sm text-slate-600">Pending links expire automatically. Revoking an invitation prevents this website from accepting it.</p>
           {invitationQuery?.error && <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-bold text-amber-950">Invitation records are unavailable. Apply migration 202612120024_admin_invitations.sql in this environment.</p>}
-          <div className="mt-4 max-h-[30rem] space-y-3 overflow-auto" tabIndex={invitations.length > 5 ? 0 : undefined}>
+          <div className="mt-4 max-h-[30rem] space-y-3 overflow-auto [scrollbar-gutter:stable]" tabIndex={invitations.length > 5 ? 0 : undefined}>
             {invitations.length === 0 && <p className="text-sm text-slate-600">No invitations recorded yet.</p>}
             {invitations.map((invitation) => {
               const state = invitation.status === "pending" && new Date(invitation.expires_at) <= now ? "expired" : invitation.status;
@@ -43,7 +47,7 @@ export default async function AdminUsersPage() {
             })}
           </div>
         </section>
-        <section className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card"><h2 className="border-b border-slate-200 bg-slate-50 px-5 py-4 font-display text-lg font-extrabold text-navy-950">Administrator accounts</h2><div className="max-h-[35rem] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" tabIndex={profiles.length > 5 ? 0 : undefined}>{profiles.map((profile) => <UserAction key={profile.id} profile={profile} currentId={identity.id} />)}</div></section>
+        <section className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card"><h2 className="border-b border-slate-200 bg-slate-50 px-5 py-4 font-display text-lg font-extrabold text-navy-950">Administrator accounts</h2><div className="max-h-[35rem] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" tabIndex={accountProfiles.length > 5 ? 0 : undefined}>{accountProfiles.map((profile) => <UserAction key={profile.id} profile={profile} currentId={identity.id} />)}</div></section>
       </div>
     </AdminShell>
   );

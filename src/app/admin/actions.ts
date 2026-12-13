@@ -771,6 +771,13 @@ export async function updateAdminProfileAction(formData: FormData) {
   if (id === current.id && (!isActive || role.data !== "super_admin")) {
     throw new Error("You cannot remove your own active super-administrator access.");
   }
+  const admin = createSupabaseAdminClient();
+  const { data: invitations, error: invitationError } = await admin.from("admin_invitations")
+    .select("status").eq("auth_user_id", id);
+  if (invitationError) throw new Error("Administrator invitation status could not be verified.");
+  if (invitations?.length && !invitations.some((invitation) => invitation.status === "accepted")) {
+    throw new Error("This person must accept a valid invitation before their profile can be edited.");
+  }
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from("profiles").update({
     display_name: displayName,
@@ -870,10 +877,18 @@ export async function inviteAdministratorAction(
     return { message: error instanceof Error ? error.message : "The invitation service is not configured." };
   }
 
-  const { data: knownProfile } = await adminClient.from("profiles").select("id,is_active")
+  const { data: knownProfile, error: profileLookupError } = await adminClient.from("profiles").select("id,is_active")
     .eq("email", parsed.data.email).maybeSingle();
+  if (profileLookupError) return { message: "Existing administrator accounts could not be checked. Please try again." };
   if (knownProfile?.is_active) return { message: "This email already has active administrator access. Change its role in the list below." };
-  const kind = knownProfile ? "existing" : "new";
+  const { data: earlierInvitations, error: earlierError } = await adminClient.from("admin_invitations")
+    .select("kind,status,expires_at").eq("email", parsed.data.email).order("created_at", { ascending: false });
+  if (earlierError) return { message: "Invitation status could not be checked. Apply the admin invitations migration and try again." };
+  if (earlierInvitations?.some((invitation) => invitation.status === "pending" && new Date(invitation.expires_at).getTime() > Date.now())) {
+    return { message: "This email already has a pending invitation. Revoke it or wait for it to expire before sending another." };
+  }
+  const kind = !knownProfile || (earlierInvitations?.some((invitation) => invitation.kind === "new") &&
+    !earlierInvitations.some((invitation) => invitation.status === "accepted")) ? "new" : "existing";
   const expiresAt = new Date(Date.now() + INVITE_LIFETIME_MINUTES * 60_000);
   const inviterName = current.displayName || current.email || "A super administrator";
   const roleAccess = {
