@@ -123,16 +123,16 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
 
                       <div className="flex flex-wrap gap-2 sm:col-start-2 lg:col-start-3 lg:row-start-1 lg:max-w-56 lg:justify-end">
                         {asset.status === "published" && asset.public_url && <CopyMediaUrlButton url={asset.public_url} />}
-                        {asset.public_url && <a href={asset.public_url} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-extrabold text-science-700 hover:bg-science-50">Open <Icon name="external" className="size-3.5" /></a>}
+                        {asset.public_url && <a href={asset.public_url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-extrabold text-science-700 hover:bg-science-50">Open <Icon name="external" className="size-3.5" /></a>}
                         {canApprove && (
                           <form action={updateMediaStatusAction} className="flex gap-2">
                             <input type="hidden" name="id" value={asset.id} />
-                            <Select name="status" defaultValue={asset.status} aria-label={`Status for ${asset.original_name}`} className="min-h-9 rounded-lg border border-slate-300 bg-white px-2 text-xs font-bold">
+                            <Select name="status" defaultValue={asset.status} aria-label={`Status for ${asset.original_name}`} className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 text-xs font-bold">
                               <option value="draft">Draft</option>
                               <option value="published">Published</option>
                               <option value="archived">Archived</option>
                             </Select>
-                            <button className="min-h-9 rounded-lg bg-navy-950 px-3 text-xs font-extrabold text-white hover:bg-navy-800">Save</button>
+                            <button className="min-h-11 rounded-lg bg-navy-950 px-3 text-xs font-extrabold text-white hover:bg-navy-800">Save</button>
                           </form>
                         )}
                       </div>
@@ -140,17 +140,17 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
 
                     {editable && (
                       <details className="group mt-4 overflow-hidden rounded-xl border border-slate-200 sm:ml-[7rem]">
-                        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 bg-white px-3.5 text-xs font-extrabold text-navy-900 transition hover:bg-slate-100">
+                        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 bg-white px-3.5 text-xs font-extrabold text-navy-900 transition hover:bg-slate-100">
                           Edit asset details
                           <span aria-hidden className="text-base text-science-600 transition-transform group-open:rotate-45">+</span>
                         </summary>
                         <form action={updateMediaMetadataAction} className="grid gap-3 border-t border-slate-200 bg-white p-4 md:grid-cols-2">
                           <input type="hidden" name="id" value={asset.id} />
-                          <label className="grid gap-1.5 text-xs font-extrabold text-navy-900">Display filename<input name="original_name" required maxLength={180} defaultValue={asset.original_name} className="min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-semibold" /></label>
-                          <label className="grid gap-1.5 text-xs font-extrabold text-navy-900">Credit/source<input name="credit" maxLength={240} defaultValue={asset.credit} className="min-h-10 rounded-lg border border-slate-300 px-3 text-sm font-semibold" /></label>
+                          <label className="grid gap-1.5 text-xs font-extrabold text-navy-900">Display filename<input name="original_name" required maxLength={180} defaultValue={asset.original_name} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-semibold" /></label>
+                          <label className="grid gap-1.5 text-xs font-extrabold text-navy-900">Credit/source<input name="credit" maxLength={240} defaultValue={asset.credit} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-semibold" /></label>
                           <label className="grid gap-1.5 text-xs font-extrabold text-navy-900">{asset.mime_type.startsWith("image/") ? "Alternative text" : "Document description"}<textarea name="alt_text" required={asset.mime_type.startsWith("image/")} maxLength={240} rows={3} defaultValue={asset.alt_text} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold leading-5" /></label>
                           <label className="grid gap-1.5 text-xs font-extrabold text-navy-900">Caption<textarea name="caption" maxLength={500} rows={3} defaultValue={asset.caption} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold leading-5" /></label>
-                          <button className="min-h-10 rounded-lg bg-science-700 px-4 text-xs font-extrabold text-white transition hover:bg-science-800 md:col-span-2">Save asset details</button>
+                          <button className="min-h-11 rounded-lg bg-science-700 px-4 text-xs font-extrabold text-white transition hover:bg-science-800 md:col-span-2">Save asset details</button>
                         </form>
                       </details>
                     )}
@@ -169,9 +169,9 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
 
         {media.totalPages > 1 && (
           <nav aria-label="Media pagination" className="mt-5 flex items-center justify-between gap-4">
-            {media.page > 1 ? <Link href={mediaPageHref(query, media.page - 1)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"><Icon name="arrow-left" className="size-4" /> Previous</Link> : <span />}
+            {media.page > 1 ? <Link href={mediaPageHref(query, media.page - 1)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"><Icon name="arrow-left" className="size-4" /> Previous</Link> : <span />}
             <span className="text-xs font-bold text-slate-500">25 assets per page</span>
-            {media.page < media.totalPages ? <Link href={mediaPageHref(query, media.page + 1)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50">Next <Icon name="arrow-right" className="size-4" /></Link> : <span />}
+            {media.page < media.totalPages ? <Link href={mediaPageHref(query, media.page + 1)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50">Next <Icon name="arrow-right" className="size-4" /></Link> : <span />}
           </nav>
         )}
       </div>

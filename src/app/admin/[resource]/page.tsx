@@ -1,3 +1,4 @@
+import { PendingSubmitButton } from "@/app/admin/_components/pending-submit-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminShell } from "@/app/admin/_components/admin-shell";
@@ -142,7 +143,7 @@ export default async function ResourceListPage({ params, searchParams }: Resourc
             <p className="text-xs font-bold text-slate-500">Page {result.page} of {result.totalPages}</p>
           </div>
           {result.records.length ? (
-            <div className="max-h-[31rem] overflow-auto overscroll-contain" tabIndex={result.records.length > 5 ? 0 : undefined}>
+            <div className="max-h-[31rem] overflow-auto overscroll-contain [scrollbar-gutter:stable]" tabIndex={result.records.length > 5 ? 0 : undefined}>
               <table className="w-full min-w-[820px] border-collapse text-left">
                 <thead className="sticky top-0 z-10"><tr className="border-b border-slate-200 bg-slate-50 text-[0.68rem] font-extrabold uppercase tracking-[0.14em] text-slate-500 shadow-[0_1px_0_rgba(15,23,42,0.06)]">
                   <th className="px-6 py-3.5">Title</th><th className="px-4 py-3.5">State</th><th className="px-4 py-3.5">Featured</th>{resource.key === "achievements" && <th className="px-4 py-3.5">Achievement date</th>}<th className="px-4 py-3.5">Updated</th><th className="px-6 py-3.5 text-right">Actions</th>
@@ -155,21 +156,21 @@ export default async function ResourceListPage({ params, searchParams }: Resourc
                       <td className="px-4 py-4 text-sm font-semibold text-slate-600">{record.is_featured ? "Yes" : "No"}</td>
                       {resource.key === "achievements" && <td className="px-4 py-4 text-sm font-semibold text-slate-600">{formatAchievementDate(achievementDate({ ...(record.data ?? {}), ...record }, record.id))}</td>}
                       <td className="px-4 py-4 text-xs font-semibold text-slate-500">{record.updated_at ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(record.updated_at)) : "—"}</td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4 pr-8">
                         <div className="flex flex-wrap justify-end gap-2">
-                          {(identity.role !== "contributor" || record.status === "draft") && <Link href={`/admin/${resource.key}/${record.id}/edit`} className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 text-xs font-extrabold text-navy-900 hover:bg-slate-50">Edit</Link>}
-                          <Link href={`/admin/${resource.key}/${record.id}/preview`} className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 text-xs font-extrabold text-slate-600 hover:bg-slate-50">Preview</Link>
+                          {(identity.role !== "contributor" || record.status === "draft") && <Link href={`/admin/${resource.key}/${record.id}/edit`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 px-3 text-xs font-extrabold text-navy-900 hover:bg-slate-50">Edit</Link>}
+                          <Link href={`/admin/${resource.key}/${record.id}/preview`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 px-3 text-xs font-extrabold text-slate-600 hover:bg-slate-50">Preview</Link>
                           {record.status === "published" && resource.publicBasePath && (
-                            <Link href={publicPreviewHref(resource.key, record.slug)} target="_blank" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-science-200 px-3 text-xs font-extrabold text-science-700 hover:bg-science-50">Public <Icon name="external" className="size-3" /></Link>
+                            <Link href={publicPreviewHref(resource.key, record.slug)} target="_blank" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-science-200 px-3 text-xs font-extrabold text-science-700 hover:bg-science-50">Public <Icon name="external" className="size-3" /></Link>
                           )}
                           {canPublish && record.status !== "published" && (
-                            <form action={changePublicationStatusAction}><input type="hidden" name="resource" value={resource.key} /><input type="hidden" name="id" value={record.id} /><input type="hidden" name="status" value="published" /><button className="min-h-9 rounded-lg bg-teal-600 px-3 text-xs font-extrabold text-white hover:bg-teal-700">Publish</button></form>
+                            <form action={changePublicationStatusAction}><input type="hidden" name="resource" value={resource.key} /><input type="hidden" name="id" value={record.id} /><input type="hidden" name="status" value="published" /><PendingSubmitButton className="bg-teal-600 px-3 text-xs font-extrabold text-white hover:bg-teal-700 active:bg-teal-800">Publish</PendingSubmitButton></form>
                           )}
                           {canPublish && record.status === "published" && (
-                            <form action={changePublicationStatusAction}><input type="hidden" name="resource" value={resource.key} /><input type="hidden" name="id" value={record.id} /><input type="hidden" name="status" value="draft" /><ConfirmSubmitButton message="Unpublish this record and return it to draft?" className="min-h-9 rounded-lg border border-amber-300 px-3 text-xs font-extrabold text-amber-800 hover:bg-amber-50">Unpublish</ConfirmSubmitButton></form>
+                            <form action={changePublicationStatusAction}><input type="hidden" name="resource" value={resource.key} /><input type="hidden" name="id" value={record.id} /><input type="hidden" name="status" value="draft" /><ConfirmSubmitButton message="Unpublish this record and return it to draft?" className="min-h-11 min-w-11 rounded-lg border border-amber-300 px-3 text-xs font-extrabold text-amber-800 hover:bg-amber-50">Unpublish</ConfirmSubmitButton></form>
                           )}
                           {canPublish && record.status !== "archived" && (
-                            <form action={changePublicationStatusAction}><input type="hidden" name="resource" value={resource.key} /><input type="hidden" name="id" value={record.id} /><input type="hidden" name="status" value="archived" /><ConfirmSubmitButton message="Archive this record? It will no longer be public." className="min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-extrabold text-slate-600 hover:bg-slate-50">Archive</ConfirmSubmitButton></form>
+                            <form action={changePublicationStatusAction}><input type="hidden" name="resource" value={resource.key} /><input type="hidden" name="id" value={record.id} /><input type="hidden" name="status" value="archived" /><ConfirmSubmitButton message="Archive this record? It will no longer be public." className="min-h-11 min-w-11 rounded-lg border border-slate-300 px-3 text-xs font-extrabold text-slate-600 hover:bg-slate-50">Archive</ConfirmSubmitButton></form>
                           )}
                           {canDelete && (
                             <DeleteCmsRecordForm resource={resource.key} id={record.id} title={record.title}/>

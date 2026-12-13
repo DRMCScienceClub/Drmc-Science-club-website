@@ -62,7 +62,7 @@ export default async function SubmissionsPage({ searchParams }: SubmissionPagePr
                   <input type="hidden" name="id" value={text(record.id)} />
                   <ConfirmSubmitButton
                     message="Permanently remove this contact message? This cannot be undone."
-                    className="min-h-10 rounded-xl border border-red-200 px-4 text-sm font-extrabold text-red-700 transition hover:bg-red-50"
+                    className="min-h-11 min-w-11 rounded-xl border border-red-200 px-4 text-sm font-extrabold text-red-700 transition hover:bg-red-50"
                   >
                     Remove submission
                   </ConfirmSubmitButton>

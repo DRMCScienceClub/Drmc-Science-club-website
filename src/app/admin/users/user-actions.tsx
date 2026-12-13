@@ -1,0 +1,61 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select } from "@/components/ui/select";
+import { removeAdministratorAction, revokeAdministratorInvitationAction, updateAdminProfileAction } from "@/app/admin/actions";
+
+const actionClass = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl px-4 text-sm font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-500 disabled:cursor-wait disabled:opacity-60";
+
+function useAdminAction() {
+  const router = useRouter();
+  const locked = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  async function run(action: (data: FormData) => Promise<void>, data: FormData, success: string) {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await action(data);
+      setFeedback({ ok: true, text: success });
+      router.refresh();
+    } catch {
+      setFeedback({ ok: false, text: "This action could not be completed. Please try again or contact a super administrator." });
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+  return { busy, feedback, run };
+}
+
+function Feedback({ value }: { value: { ok: boolean; text: string } | null }) {
+  if (!value) return null;
+  return <p role={value.ok ? "status" : "alert"} className={`mt-2 text-sm font-semibold ${value.ok ? "text-teal-700" : "text-red-700"}`}>{value.text}</p>;
+}
+
+export function InvitationAction({ id }: { id: string }) {
+  const { busy, feedback, run } = useAdminAction();
+  return <div className="min-w-0"><form aria-busy={busy} onSubmit={(event) => { event.preventDefault(); void run(revokeAdministratorInvitationAction, new FormData(event.currentTarget), "Invitation revoked."); }}><input type="hidden" name="id" value={id} /><button type="submit" disabled={busy} className={`${actionClass} border border-red-300 bg-red-50 text-red-800 hover:bg-red-100 active:bg-red-200`}>{busy ? "Revoking…" : "Revoke"}</button></form><Feedback value={feedback} /></div>;
+}
+
+export function UserAction({ profile, currentId }: { profile: { id: string; email: string; display_name: string; role: string; is_active: boolean; created_at: string }; currentId: string }) {
+  const save = useAdminAction();
+  const remove = useAdminAction();
+  const isCurrent = profile.id === currentId;
+  return <article className="grid min-w-0 gap-4 border-b border-slate-200 p-4 last:border-b-0 sm:p-5 lg:grid-cols-[minmax(12rem,1.4fr)_minmax(0,3fr)_auto] lg:items-end">
+    <div className="min-w-0"><p className="break-words text-sm font-extrabold text-navy-950">{profile.email}</p><p className="mt-1 text-xs font-semibold text-slate-500">Created {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(profile.created_at))}</p></div>
+    <form aria-busy={save.busy} className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(9rem,11rem)_auto_auto] sm:items-end" onSubmit={(event) => { event.preventDefault(); void save.run(updateAdminProfileAction, new FormData(event.currentTarget), "Administrator saved."); }}>
+      <input type="hidden" name="id" value={profile.id} />
+      <label className="grid min-w-0 gap-1 text-xs font-bold text-slate-600">Display name<input name="display_name" defaultValue={profile.display_name} className="min-h-11 min-w-0 rounded-xl border border-slate-300 px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-science-500" /></label>
+      <label className="grid min-w-0 gap-1 text-xs font-bold text-slate-600">Role<Select name="role" defaultValue={profile.role} className="min-h-11 min-w-0 rounded-xl border border-slate-300 px-3 text-sm font-bold"><option value="contributor">Contributor</option><option value="editor">Editor</option><option value="super_admin">Super admin</option></Select></label>
+      <label className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-slate-700"><Checkbox name="is_active" defaultChecked={profile.is_active} className="shrink-0" /> Active</label>
+      <button type="submit" disabled={save.busy || remove.busy} className={`${actionClass} bg-navy-950 text-white hover:bg-navy-800 active:bg-navy-700`}>{save.busy ? "Saving…" : "Save"}</button>
+      <div className="sm:col-span-4"><Feedback value={save.feedback} /></div>
+    </form>
+    <div className="min-w-0 lg:pb-0.5">{isCurrent ? <span className="text-xs font-bold text-slate-500">Current account</span> : <><form aria-busy={remove.busy} onSubmit={(event) => { event.preventDefault(); if (!window.confirm(`Permanently remove ${profile.email} as an administrator? Their sign-in account and profile will be deleted, while their uploaded media and published content will be preserved.`)) return; void remove.run(removeAdministratorAction, new FormData(event.currentTarget), "Administrator removed."); }}><input type="hidden" name="id" value={profile.id} /><button type="submit" disabled={remove.busy || save.busy} className={`${actionClass} w-full whitespace-nowrap border border-red-200 bg-red-50 text-red-800 hover:border-red-300 hover:bg-red-100 active:bg-red-200 lg:w-auto`}>{remove.busy ? "Removing…" : "Remove user"}</button></form><Feedback value={remove.feedback} /></>}</div>
+  </article>;
+}
