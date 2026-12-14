@@ -44,3 +44,12 @@ test("multiple resends keep only the latest challenge eligible", () => {
   assert.equal(invitationOtpTypeAllowed("existing", "signup"), false);
   assert.equal(invitationOtpTypeAllowed("existing", "magiclink"), true);
 });
+
+test("administrator invitation expiry is exclusive at the exact boundary", () => {
+  const boundary = Date.parse("2026-12-14T12:00:00.000Z");
+  const expiresAt = new Date(boundary).toISOString();
+  assert.equal(invitationLinkState("pending", expiresAt, boundary - 1), "pending");
+  assert.equal(invitationLinkState("pending", expiresAt, boundary), "expired");
+  assert.equal(invitationLinkState("pending", expiresAt, boundary + 1), "expired");
+  assert.equal(invitationLinkState("superseded", expiresAt, boundary - 1), "superseded");
+});
