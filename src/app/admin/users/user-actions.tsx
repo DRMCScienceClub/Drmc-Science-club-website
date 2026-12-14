@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select";
-import { removeAdministratorAction, revokeAdministratorInvitationAction, updateAdminProfileAction } from "@/app/admin/actions";
+import { removeAdministratorAction, resendAdministratorInvitationAction, revokeAdministratorInvitationAction, updateAdminProfileAction } from "@/app/admin/actions";
 
 const actionClass = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl px-4 text-sm font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-500 disabled:cursor-wait disabled:opacity-60";
 
@@ -40,6 +40,17 @@ function Feedback({ value }: { value: { ok: boolean; text: string } | null }) {
 export function InvitationAction({ id }: { id: string }) {
   const { busy, feedback, run } = useAdminAction();
   return <div className="min-w-0"><form aria-busy={busy} onSubmit={(event) => { event.preventDefault(); void run(revokeAdministratorInvitationAction, new FormData(event.currentTarget), "Invitation revoked."); }}><input type="hidden" name="id" value={id} /><button type="submit" disabled={busy} className={`${actionClass} border border-red-300 bg-red-50 text-red-800 hover:bg-red-100 active:bg-red-200`}>{busy ? "Revoking…" : "Revoke"}</button></form><Feedback value={feedback} /></div>;
+}
+
+export function ResendInvitationAction({ invitation }: { invitation: { id: string; email: string; display_name: string; role: string } }) {
+  const { busy, feedback, run } = useAdminAction();
+  return <div className="min-w-0"><form aria-busy={busy} onSubmit={(event) => { event.preventDefault(); void run(resendAdministratorInvitationAction, new FormData(event.currentTarget), "A fresh invitation was sent. The older link is no longer valid."); }}>
+    <input type="hidden" name="resend_id" value={invitation.id} />
+    <input type="hidden" name="email" value={invitation.email} />
+    <input type="hidden" name="display_name" value={invitation.display_name} />
+    <input type="hidden" name="role" value={invitation.role} />
+    <button type="submit" disabled={busy} className={`${actionClass} border border-science-300 bg-science-50 text-science-800 hover:bg-science-100 active:bg-science-200`}>{busy ? "Sending…" : "Resend invitation"}</button>
+  </form><Feedback value={feedback} /></div>;
 }
 
 export function UserAction({ profile, currentId }: { profile: { id: string; email: string; display_name: string; role: string; is_active: boolean; created_at: string }; currentId: string }) {

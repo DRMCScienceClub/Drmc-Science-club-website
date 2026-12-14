@@ -1,4 +1,4 @@
-import { InvitationAction, UserAction } from "@/app/admin/users/user-actions";
+import { InvitationAction, ResendInvitationAction, UserAction } from "@/app/admin/users/user-actions";
 import { AdminShell } from "@/app/admin/_components/admin-shell";
 import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
 import { AdminInviteForm } from "@/app/admin/_components/admin-invite-form";
@@ -43,7 +43,7 @@ export default async function AdminUsersPage() {
             {invitations.length === 0 && <p className="text-sm text-slate-600">No invitations recorded yet.</p>}
             {invitations.map((invitation) => {
               const state = invitation.status === "pending" && new Date(invitation.expires_at) <= now ? "expired" : invitation.status;
-              return <div key={invitation.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="break-words text-sm font-bold text-navy-950">{invitation.display_name} · {invitation.email}</p><p className="mt-1 text-xs text-slate-600">{invitation.role.replace("_", " ")} · Expires {new Intl.DateTimeFormat("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" }).format(new Date(invitation.expires_at))}</p></div><div className="flex flex-wrap items-center gap-3"><span className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-bold capitalize ${state === "pending" ? "border-amber-300 bg-amber-50 text-amber-950" : state === "accepted" ? "border-teal-300 bg-teal-50 text-teal-900" : "border-slate-300 bg-slate-100 text-slate-700"}`}>{state}</span>{state === "pending" && <InvitationAction id={invitation.id} />}</div></div>;
+              return <div key={invitation.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="break-words text-sm font-bold text-navy-950">{invitation.display_name} · {invitation.email}</p><p className="mt-1 text-xs text-slate-600">{invitation.role.replace("_", " ")} · Expires {new Intl.DateTimeFormat("en-BD", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" }).format(new Date(invitation.expires_at))}</p></div><div className="flex flex-wrap items-center gap-3"><span className={`inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-bold capitalize ${state === "pending" ? "border-amber-300 bg-amber-50 text-amber-950" : state === "accepted" ? "border-teal-300 bg-teal-50 text-teal-900" : "border-slate-300 bg-slate-100 text-slate-700"}`}>{state}</span>{state === "pending" && <InvitationAction id={invitation.id} />}{state !== "accepted" && state !== "superseded" && <ResendInvitationAction invitation={invitation} />}</div></div>;
             })}
           </div>
         </section>

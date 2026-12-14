@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 import { SetPasswordForm } from "@/app/auth/set-password/set-password-form";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { pendingInvitation } from "@/lib/auth/admin-invitations";
+import { invitationFailureReason, pendingInvitation } from "@/lib/auth/admin-invitations";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export default async function SetPasswordPage({ searchParams }: { searchParams: 
   const invitationId = (await searchParams).invitation ?? "";
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user || !(await pendingInvitation(invitationId, data.user.id))) redirect("/admin/login?invite=invalid");
+  if (error || !data.user || !(await pendingInvitation(invitationId, data.user.id))) redirect(`/admin/login?invite=${await invitationFailureReason(invitationId)}`);
 
   return (
     <main className="science-grid grid min-h-screen place-items-center bg-[#f3f7fa] px-4 py-8 sm:px-6">

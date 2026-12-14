@@ -127,7 +127,13 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
             )}
             {query.invite === "invalid" && (
               <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold leading-6 text-red-900">
-                This invitation link is invalid or has expired. Ask a super administrator to send a new invitation.
+                This invitation link is invalid. <Link href="/contact" className="underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-science-500">Request a new invitation</Link> from the club or ask a super administrator to resend it from Administrators.
+              </div>
+            )}
+            {["expired", "revoked", "superseded", "used"].includes(query.invite ?? "") && (
+              <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold leading-6 text-red-900">
+                {query.invite === "expired" ? "This invitation has expired." : query.invite === "revoked" ? "This invitation was revoked." : query.invite === "superseded" ? "This invitation was replaced by a newer one. Open the latest email." : "This invitation has already been used."}
+                {query.invite !== "used" && <> <Link href="/contact" className="underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-science-500">Request a new invitation</Link> from the club or ask a super administrator to resend it from Administrators.</>}
               </div>
             )}
             {query.reset === "complete" && <div role="status" className="mt-6 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-900">Your password was changed. Sign in with the new password.</div>}

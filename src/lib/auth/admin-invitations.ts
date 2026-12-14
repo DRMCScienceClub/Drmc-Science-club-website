@@ -1,6 +1,6 @@
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { validatedSiteOrigin } from "@/lib/auth/admin-invitation-utils";
+import { invitationLinkState, validatedSiteOrigin } from "@/lib/auth/admin-invitation-utils";
 export { invitationTokenDigest, invitationTokenMatches } from "@/lib/auth/admin-invitation-utils";
 
 export const INVITE_LIFETIME_MINUTES = 60;
@@ -19,6 +19,14 @@ export async function pendingInvitation(id: string, userId?: string) {
   const { data } = await admin.from("admin_invitations").select("*").eq("id", id).eq("status", "pending").maybeSingle();
   if (!data || new Date(data.expires_at).getTime() <= Date.now() || (userId && data.auth_user_id !== userId)) return null;
   return data;
+}
+
+export async function invitationFailureReason(id: string | null) {
+  if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return "invalid";
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin.from("admin_invitations").select("status,expires_at").eq("id", id).maybeSingle();
+  const state = invitationLinkState(data?.status ?? null, data?.expires_at ?? null);
+  return state === "pending" ? "invalid" : state;
 }
 
 export async function completeInvitation(id: string, userId: string) {

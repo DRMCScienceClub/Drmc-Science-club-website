@@ -18,8 +18,8 @@ import { normalizeContactPhone } from "@/lib/registration-phone";
 import { approvedRoleContacts, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
 import { googleMapsPlaceIdsMatch, parseGoogleMapsEmbedUrl, parseGoogleMapsLocation } from "@/lib/content/contact-map";
 import { validateAchievementDate } from "@/lib/achievement-date";
-import { randomBytes, randomUUID } from "node:crypto";
 import { canonicalSiteOrigin, invitationDestination, invitationTokenDigest, INVITE_LIFETIME_MINUTES } from "@/lib/auth/admin-invitations";
+import { invitationKindForAccount, newInvitationChallenge } from "@/lib/auth/admin-invitation-utils";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
 
@@ -861,8 +861,7 @@ export async function inviteAdministratorAction(
   }
 
   let confirmationUrl: string;
-  const invitationId = randomUUID();
-  const nonce = randomBytes(24).toString("base64url");
+  const { id: invitationId, nonce } = newInvitationChallenge();
   try {
     canonicalSiteOrigin();
     confirmationUrl = invitationDestination();
@@ -881,14 +880,18 @@ export async function inviteAdministratorAction(
     .eq("email", parsed.data.email).maybeSingle();
   if (profileLookupError) return { message: "Existing administrator accounts could not be checked. Please try again." };
   if (knownProfile?.is_active) return { message: "This email already has active administrator access. Change its role in the list below." };
+  const resendId = String(formData.get("resend_id") ?? "");
+  if (resendId && !z.uuid().safeParse(resendId).success) return { message: "The invitation to resend is invalid." };
   const { data: earlierInvitations, error: earlierError } = await adminClient.from("admin_invitations")
-    .select("kind,status,expires_at").eq("email", parsed.data.email).order("created_at", { ascending: false });
+    .select("id,kind,status,expires_at").eq("email", parsed.data.email).order("created_at", { ascending: false });
   if (earlierError) return { message: "Invitation status could not be checked. Apply the admin invitations migration and try again." };
-  if (earlierInvitations?.some((invitation) => invitation.status === "pending" && new Date(invitation.expires_at).getTime() > Date.now())) {
+  if (resendId && !earlierInvitations?.some((invitation) => invitation.id === resendId && invitation.status !== "accepted")) {
+    return { message: "Only an unused invitation for this email can be resent." };
+  }
+  if (earlierInvitations?.some((invitation) => invitation.status === "pending" && new Date(invitation.expires_at).getTime() > Date.now() && invitation.id !== resendId)) {
     return { message: "This email already has a pending invitation. Revoke it or wait for it to expire before sending another." };
   }
-  const kind = !knownProfile || (earlierInvitations?.some((invitation) => invitation.kind === "new") &&
-    !earlierInvitations.some((invitation) => invitation.status === "accepted")) ? "new" : "existing";
+  const kind = invitationKindForAccount(Boolean(knownProfile), earlierInvitations ?? []);
   const expiresAt = new Date(Date.now() + INVITE_LIFETIME_MINUTES * 60_000);
   const inviterName = current.displayName || current.email || "A super administrator";
   const roleAccess = {
@@ -919,7 +922,7 @@ export async function inviteAdministratorAction(
     });
     if (recordError) return { message: "The invitation could not be recorded. Apply the admin invitations migration and try again." };
     const { error: emailError } = await adminClient.auth.signInWithOtp({ email: parsed.data.email,
-      options: { shouldCreateUser: false, emailRedirectTo: confirmationUrl } });
+      options: { shouldCreateUser: false, emailRedirectTo: confirmationUrl, data: metadata } });
     if (emailError) {
       await adminClient.from("admin_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", invitationId);
       console.error("Existing administrator invitation delivery failed", { code: emailError.code });
@@ -945,11 +948,23 @@ export async function inviteAdministratorAction(
       return { message: "Supabase accepted the email, but the invitation could not be recorded. The link will not grant access. Apply the migration and resend." };
     }
   }
-  await adminClient.from("admin_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() })
+  const { error: supersedeError } = await adminClient.from("admin_invitations")
+    .update({ status: "superseded" })
     .eq("auth_user_id", invitedUserId).eq("status", "pending").neq("id", invitationId);
+  if (supersedeError) {
+    await adminClient.from("admin_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() }).eq("id", invitationId);
+    console.error("Older administrator invitations could not be superseded", { code: supersedeError.code });
+    return { message: "The new email was accepted, but the older link could not be disabled. No new invitation was activated. Please try again or contact an administrator." };
+  }
 
   revalidatePath("/admin/users");
   return { ok: true, message: `Invitation sent to ${parsed.data.email}. It expires in ${INVITE_LIFETIME_MINUTES} minutes.` };
+}
+
+export async function resendAdministratorInvitationAction(formData: FormData) {
+  await requireRole(["super_admin"], "/admin/users");
+  const result = await inviteAdministratorAction({}, formData);
+  if (!result.ok) throw new Error(result.message ?? "The invitation could not be resent.");
 }
 
 export async function revokeAdministratorInvitationAction(formData: FormData) {

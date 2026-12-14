@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { completeInvitation, pendingInvitation } from "@/lib/auth/admin-invitations";
+import { completeInvitation, invitationFailureReason, pendingInvitation } from "@/lib/auth/admin-invitations";
 
 const passwordSchema = z.object({
   password: z.string().min(8, "Use at least 8 characters.").max(128),
@@ -40,7 +40,10 @@ export async function setInvitedAdministratorPasswordAction(
   }
   const invitationId = String(formData.get("invitation") ?? "");
   const invitation = await pendingInvitation(invitationId, data.user.id);
-  if (!invitation || invitation.kind !== "new") return { message: "This invitation is invalid, expired, or already used." };
+  if (!invitation || invitation.kind !== "new") {
+    const reason = await invitationFailureReason(invitationId);
+    return { message: reason === "expired" ? "This invitation has expired. Request a new one." : reason === "revoked" ? "This invitation was revoked. Request a new one." : reason === "superseded" ? "This link was replaced. Open the latest invitation email." : reason === "used" ? "This invitation has already been used." : "This invitation is invalid. Request a new one." };
+  }
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return { message: `The password could not be saved: ${error.message}` };

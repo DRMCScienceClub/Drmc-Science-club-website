@@ -1,7 +1,8 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { completeInvitation, invitationTokenMatches, pendingInvitation } from "@/lib/auth/admin-invitations";
+import { completeInvitation, invitationFailureReason, invitationTokenMatches, pendingInvitation } from "@/lib/auth/admin-invitations";
+import { invitationOtpTypeAllowed } from "@/lib/auth/admin-invitation-utils";
 import { recoveryCookie, recoveryMarker } from "@/lib/auth/recovery-marker";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
   // A first invitation uses Supabase's invite token. A renewed invitation for
   // an existing, still inactive Auth user uses a magic link before password setup.
   if (tokenHash && type && nonce && invitationId && pending && invitationTokenMatches(pending.token_digest, nonce) &&
-      (pending.kind === "new" ? type === "invite" || type === "magiclink" : type === "magiclink")) {
+      invitationOtpTypeAllowed(pending.kind, type)) {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
     const invitation = await pendingInvitation(invitationId, data.user?.id);
@@ -54,9 +55,12 @@ export async function GET(request: NextRequest) {
       }
     }
     await supabase.auth.signOut();
+    destination.pathname = "/admin/login";
+    destination.searchParams.set("invite", error?.code === "otp_expired" ? "expired" : await invitationFailureReason(invitationId));
+    return NextResponse.redirect(destination);
   }
 
   destination.pathname = "/admin/login";
-  destination.searchParams.set("invite", "invalid");
+  destination.searchParams.set("invite", await invitationFailureReason(invitationId));
   return NextResponse.redirect(destination);
 }
