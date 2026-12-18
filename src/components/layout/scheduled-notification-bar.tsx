@@ -6,8 +6,6 @@ import { NotificationBar } from "@/components/layout/notification-bar";
 import { Icon } from "@/components/ui/icon";
 import type { Notice } from "@/types/content";
 
-const dismissedStorageKey = "drmcsc-dismissed-notices";
-const seenStorageKey = "drmcsc-seen-notices";
 const acknowledgedStorageKey = "drmcsc-acknowledged-notices";
 
 function activeNotices(notices: readonly Notice[], now: number) {
@@ -54,63 +52,52 @@ export function ScheduledNotificationBar({ notices }: { notices: readonly Notice
   const activeKeys = useSyncExternalStore(subscribe, getSnapshot, () => "");
   const active = activeKeys ? activeKeys.split("|").map((key) => notices.find((notice) => noticeKey(notice) === key)).filter((notice): notice is Notice => Boolean(notice)) : [];
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [ready, setReady] = useState(false);
   const [ring, setRing] = useState(false);
-  const [bellAcknowledged, setBellAcknowledged] = useState(false);
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       const current = activeKeys ? activeKeys.split("|").map((key) => notices.find((notice) => noticeKey(notice) === key)).filter((notice): notice is Notice => Boolean(notice)) : [];
       if (!current.length) { setReady(true); return; }
-      const dismissed = readKeys(window.localStorage, dismissedStorageKey);
-      const seen = readKeys(window.sessionStorage, seenStorageKey);
       const acknowledged = readKeys(window.localStorage, acknowledgedStorageKey);
-      const freshIndex = current.findIndex((notice) => {
-        const key = noticeKey(notice);
-        return !dismissed.includes(key) && !seen.includes(key);
-      });
-      if (freshIndex >= 0) {
-        setBellAcknowledged(false);
-        setIndex(freshIndex);
-        setOpen(true);
-        setRing(true);
-        writeKeys(window.sessionStorage, seenStorageKey, [...seen, noticeKey(current[freshIndex])]);
-      } else if (current.some((notice) => dismissed.includes(noticeKey(notice)) && !acknowledged.includes(noticeKey(notice)))) {
-        setRing(true);
-      }
+      setRing(current.some((notice) => !acknowledged.includes(noticeKey(notice))));
       setReady(true);
     }, 0);
     return () => window.clearTimeout(timeout);
   }, [activeKeys, notices]);
+
+  useEffect(() => {
+    if (!closing) return;
+    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220;
+    const timeout = window.setTimeout(() => { setOpen(false); setClosing(false); }, delay);
+    return () => window.clearTimeout(timeout);
+  }, [closing]);
 
   if (!ready || !active.length) return null;
   const currentIndex = Math.min(index, active.length - 1);
   const current = active[currentIndex];
 
   function close() {
-    const dismissed = readKeys(window.localStorage, dismissedStorageKey);
-    writeKeys(window.localStorage, dismissedStorageKey, [...new Set([...dismissed, ...active.map(noticeKey)])]);
-    setOpen(false);
-    setRing(!bellAcknowledged);
+    setClosing(true);
   }
 
   function acknowledgeBell() {
     const acknowledged = readKeys(window.localStorage, acknowledgedStorageKey);
     writeKeys(window.localStorage, acknowledgedStorageKey, [...new Set([...acknowledged, ...active.map(noticeKey)])]);
-    setBellAcknowledged(true);
     setRing(false);
   }
 
   return (
     <aside className="notice-widget" aria-label="Club notifications">
       {open ? (
-        <div className="notice-card" role="region" aria-label={`Club notification ${currentIndex + 1} of ${active.length}`}>
+        <div className={`notice-card ${closing ? "is-closing" : ""}`} role="region" aria-label={`Club notification ${currentIndex + 1} of ${active.length}`}>
           <div className="notice-card-top">
-            <button type="button" className={`notice-icon ${ring ? "notice-ring-until-clicked" : ""}`} aria-label="Stop notification bell" onClick={acknowledgeBell}><Icon name="bell" className="size-6" strokeWidth={1.6} /></button>
+            <span className="notice-icon" aria-hidden="true"><Icon name="bell" className="size-6" strokeWidth={1.6} /></span>
             <h2 className="notice-title" title={current.title}>{current.title}</h2>
             {active.length > 1 && <span className="notice-count">{currentIndex + 1} of {active.length}</span>}
-            <button type="button" className="notice-close" aria-label="Close notification" onClick={close}><Icon name="close" className="size-5" /></button>
+            <button type="button" className="notice-close" aria-label="Close notification" disabled={closing} onClick={close}><Icon name="close" className="size-5" /></button>
           </div>
           <NotificationBar notice={{ title: current.title, message: current.message, tone: current.tone, href: current.link?.href, action: current.link?.label }} />
           {active.length > 1 && (

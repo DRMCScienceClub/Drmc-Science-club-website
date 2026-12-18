@@ -1076,9 +1076,14 @@ html.theme-dark input.ui-checkbox:indeterminate {
   scrollbar-width: thin;
   animation: notice-card-open .28s cubic-bezier(.2,.75,.25,1) both;
 }
+.notice-card.is-closing { animation: notice-card-close .22s ease-in both; pointer-events: none; }
 @keyframes notice-card-open {
   from { opacity: 0; transform: translateY(.65rem) scale(.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes notice-card-close {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(.5rem) scale(.97); }
 }
 .notice-card-top { display: flex; align-items: center; gap: .65rem; }
 .notice-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; flex: none; border-radius: .85rem; background: #0b2745; color: var(--color-gold-200); }
@@ -1113,7 +1118,7 @@ html.theme-dark .notice-bell-button:hover { background: var(--color-teal-600); }
 .notice-ring-until-clicked svg { transform-origin: 50% 12%; animation: notice-bell-reminder 3.5s ease-in-out infinite; }
 .notice-ring-until-clicked::after { position: absolute; inset: -.25rem; border: 2px solid var(--color-gold-400); border-radius: 1rem; content: ""; pointer-events: none; animation: notice-halo-reminder 3.5s ease-out infinite; }
 html.theme-dark .notice-ring-once::after, html.theme-dark .notice-ring-until-clicked::after { border-color: var(--color-teal-300); }
-@media (prefers-reduced-motion: reduce) { .notice-card, .notice-ring-once svg, .notice-ring-once::after, .notice-ring-until-clicked svg, .notice-ring-until-clicked::after { animation: none; } .notice-ring-once::after, .notice-ring-until-clicked::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .notice-card, .notice-card.is-closing, .notice-ring-once svg, .notice-ring-once::after, .notice-ring-until-clicked svg, .notice-ring-until-clicked::after { animation: none; } .notice-ring-once::after, .notice-ring-until-clicked::after { display: none; } }
 @media (max-width: 640px) {
   .notice-widget { right: max(.75rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); width: min(24rem, calc(100vw - 1.5rem)); }
   .notice-card { max-height: min(28rem, calc(100dvh - 5rem)); }
