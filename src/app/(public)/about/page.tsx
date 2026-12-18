@@ -75,7 +75,7 @@ export default async function AboutPage() {
         </Container>
       </section>
 
-      <section aria-label="Club history" className="science-grid-dark overflow-hidden bg-navy-950 pt-16 pb-10 text-white sm:pt-20 sm:pb-12 lg:pt-24 lg:pb-14">
+      <section aria-label="Club history" className="quiet-dark-band overflow-hidden pt-16 pb-10 text-white sm:pt-20 sm:pb-12 lg:pt-24 lg:pb-14">
         <Container className="grid gap-12 lg:grid-cols-[1.04fr_.96fr] lg:items-center lg:gap-16">
           <div>
             <SectionHeading
@@ -288,7 +288,7 @@ export default async function AboutPage() {
         </Container>
       </section>
 
-      <section className="science-grid-dark relative overflow-hidden bg-navy-950 py-16 sm:py-20">
+      <section className="quiet-dark-band relative overflow-hidden py-16 sm:py-20">
         <div aria-hidden="true" className="absolute -right-20 -top-28 size-80 rounded-full border border-teal-300/15" />
         <Container className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">

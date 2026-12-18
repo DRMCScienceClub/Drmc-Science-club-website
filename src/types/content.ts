@@ -22,6 +22,7 @@ export interface NavigationItem {
 
 export interface Notice {
   id: string;
+  updatedAt?: string;
   title: string;
   message: string;
   startsAt: string;

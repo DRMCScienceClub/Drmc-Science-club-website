@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
@@ -21,26 +21,38 @@ function applyTheme(preference: ThemePreference) {
   root.style.colorScheme = dark ? "dark" : "light";
 }
 
-export function ThemeSwitcher({ className, compact = false }: { className?: string; compact?: boolean }) {
-  const [preference, setPreference] = useState<ThemePreference>(() => {
-    if (typeof window === "undefined") return "system";
-    const stored = localStorage.getItem("drmc-theme");
+function readPreference(): ThemePreference {
+  try {
+    const stored = window.localStorage.getItem("drmc-theme");
     return stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
-  });
-  const preferenceRef = useRef(preference);
+  } catch {
+    return "system";
+  }
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener("drmc-theme-change", onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener("drmc-theme-change", onChange);
+  };
+}
+
+export function ThemeSwitcher({ className, compact = false }: { className?: string; compact?: boolean }) {
+  const preference = useSyncExternalStore(subscribe, readPreference, (): ThemePreference => "system");
 
   useEffect(() => {
-    applyTheme(preferenceRef.current);
+    applyTheme(preference);
     const query = window.matchMedia("(prefers-color-scheme: dark)");
     const handleChange = () => { if (document.documentElement.dataset.theme === "system") applyTheme("system"); };
     query.addEventListener("change", handleChange);
     return () => query.removeEventListener("change", handleChange);
-  }, []);
+  }, [preference]);
 
   function selectTheme(next: ThemePreference) {
-    localStorage.setItem("drmc-theme", next);
-    preferenceRef.current = next;
-    setPreference(next);
+    try { localStorage.setItem("drmc-theme", next); } catch { /* Theme still applies for this visit. */ }
+    window.dispatchEvent(new Event("drmc-theme-change"));
     applyTheme(next);
   }
 

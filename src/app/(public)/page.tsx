@@ -68,7 +68,7 @@ export default async function HomePage() {
   ];
 
   return (
-    <main>
+    <main className="home-page">
       <section className="home-hero-motion dark-canvas relative overflow-hidden">
         <HeroBackdrop />
         <Container className="home-hero-layout relative grid items-center gap-8 py-12 max-sm:grid-cols-[minmax(0,1fr)_clamp(5.5rem,25vw,7rem)] max-sm:gap-x-3 max-sm:gap-y-5 sm:gap-12 sm:py-14 lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,.92fr)] lg:gap-14 lg:py-16 xl:gap-20">
@@ -120,7 +120,7 @@ export default async function HomePage() {
       </section>
 
       {mentors.length > 0 && (
-        <section id="homepage-mentors" aria-labelledby="homepage-mentors-heading" className="site-surface border-b border-paper-200 py-12 sm:py-16">
+        <section id="homepage-mentors" aria-labelledby="homepage-mentors-heading" className="home-plain-band border-b border-paper-200 py-12 sm:py-16">
           <Container>
             <div className="max-w-2xl">
               <span className="eyebrow">OUR MENTORS</span>
@@ -133,7 +133,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section className="bg-paper-50 py-12 sm:py-24">
+      <section className="home-grid-band science-grid border-b border-paper-200 py-12 sm:py-24">
         <Container>
           <div className="mb-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <SectionHeading eyebrow="Featured Festival" title={festival?.title ?? "No published festival available"} description={festival?.summary?.trim() || undefined} />
@@ -143,7 +143,7 @@ export default async function HomePage() {
         </Container>
       </section>
 
-      <section className="site-surface science-grid border-y border-paper-200 py-12 sm:py-24">
+      <section className="home-plain-band border-y border-paper-200 py-12 sm:py-24">
         <Container>
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <SectionHeading eyebrow="Latest activities" title="Science is something we do." description="Competitions, workshops, and seminars designed for active learning." />
@@ -157,7 +157,7 @@ export default async function HomePage() {
         </Container>
       </section>
 
-      <section className="bg-paper-50 py-12 sm:py-24">
+      <section className="home-grid-band science-grid border-b border-paper-200 py-12 sm:py-24">
         <Container>
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <SectionHeading
@@ -183,7 +183,7 @@ export default async function HomePage() {
         </Container>
       </section>
 
-      <section className="bg-paper-100 py-12 sm:py-24">
+      <section className="home-plain-band py-12 sm:py-24">
         <Container>
           <div className="grid gap-12 lg:grid-cols-[.9fr_1.1fr] lg:items-end">
             <SectionHeading eyebrow="Festival archive" title="A record of ideas, teams, and shared discovery." description="Revisit the supplied posters, themes, programme categories, sponsors, and partners from earlier editions." />
@@ -225,7 +225,7 @@ export default async function HomePage() {
       )}
 
       {panel && (
-        <section className="bg-paper-50 py-12 sm:py-24">
+        <section className="home-plain-band py-12 sm:py-24">
           <Container>
             <div className="grid gap-12 lg:grid-cols-[.86fr_1.14fr] lg:items-center">
               <div>
@@ -306,7 +306,7 @@ function FeaturedFestival({ festival }: { festival: Festival }) {
         <div className="absolute inset-0 bg-gradient-to-t from-navy-950/55 via-transparent to-transparent" />
         <span className="absolute bottom-6 left-6 rounded-full border border-white/20 bg-navy-950/65 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.13em] text-white backdrop-blur-md">{festival.edition}</span>
       </Link>
-      <div className="science-grid-dark flex flex-col justify-center p-7 sm:p-10 lg:p-12">
+      <div className="featured-festival-panel flex flex-col justify-center p-7 sm:p-10 lg:p-12">
         <StatusBadge tone={festival.registration.status === "open" ? "teal" : "slate"}>{festival.registration.label}</StatusBadge>
         <p className="mt-6 text-xs font-extrabold uppercase tracking-[0.14em] text-gold-300">{festival.theme}</p>
         <h3 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.04em] text-white sm:text-4xl">{festival.title}</h3>

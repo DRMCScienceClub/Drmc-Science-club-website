@@ -67,7 +67,7 @@ export default function JoinPage() {
 
       <section className="science-grid border-t border-slate-200 bg-slate-50 py-16 sm:py-20">
         <Container>
-          <div className="science-grid-dark relative overflow-hidden rounded-[2rem] bg-navy-950 p-7 text-white sm:p-10 lg:flex lg:items-center lg:justify-between lg:gap-12 lg:p-14">
+          <div className="cta-panel relative overflow-hidden rounded-[2rem] p-7 text-white sm:p-10 lg:flex lg:items-center lg:justify-between lg:gap-12 lg:p-14">
             <div className="max-w-2xl"><span className="text-xs font-extrabold uppercase tracking-[0.14em] text-teal-300">Stay ready</span><h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Want to know when intake opens?</h2><p className="mt-4 leading-7 text-slate-300">Follow the official channels for the next orientation notice, or email the club with a concise membership question.</p></div>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row lg:mt-0 lg:shrink-0"><ButtonLink href="/contact" variant="secondary" icon="mail">Contact the club</ButtonLink><ButtonLink href="/activities" variant="light">See club activities</ButtonLink></div>
           </div>

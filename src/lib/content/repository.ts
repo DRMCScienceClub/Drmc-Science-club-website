@@ -238,6 +238,7 @@ function notificationFromRow(row: ContentRow): Notice {
 
   return {
     id: row.id,
+    updatedAt: row.updated_at,
     title: row.title,
     message: typeof row.message === "string" ? row.message : "",
     startsAt:

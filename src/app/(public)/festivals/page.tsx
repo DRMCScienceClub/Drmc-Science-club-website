@@ -193,7 +193,7 @@ function FeaturedEdition({
         </p>
       </Link>
 
-      <div className="science-grid-dark flex flex-col justify-center p-7 sm:p-10 lg:p-12">
+      <div className="featured-festival-panel flex flex-col justify-center p-7 sm:p-10 lg:p-12">
         <StatusBadge tone={registrationTone}>
           {festival.registration.label}
         </StatusBadge>

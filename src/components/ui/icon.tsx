@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 export type IconName =
   | "arrow-left"
   | "arrow-right"
+  | "bell"
   | "atom"
   | "book"
   | "calendar"
@@ -45,6 +46,8 @@ function IconPaths({ name }: { name: IconName }) {
       return <><path d="m15 18-6-6 6-6"/><path d="M9 12h11"/></>;
     case "arrow-right":
       return <><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></>;
+    case "bell":
+      return <><path d="M12 3a6 6 0 0 0-6 6v3.2c0 1.1-.3 2.1-.9 3L4 17h16l-1.1-1.8c-.6-.9-.9-1.9-.9-3V9a6 6 0 0 0-6-6Z" fill="currentColor" stroke="none"/><path d="M10 20h4" strokeWidth="2.4"/><path d="M12 2v1" strokeWidth="2.4"/></>;
     case "atom":
       return <><circle cx="12" cy="12" r="1.7"/><path d="M19.4 7.1c1.8 3.1-1.7 8.2-6.3 10.9s-9.8 2.4-11.6-.7 1.7-8.2 6.3-10.9 9.8-2.4 11.6.7Z"/><path d="M4.6 7.1c-1.8 3.1 1.7 8.2 6.3 10.9s9.8 2.4 11.6-.7-1.7-8.2-6.3-10.9-9.8-2.4-11.6.7Z"/></>;
     case "book":

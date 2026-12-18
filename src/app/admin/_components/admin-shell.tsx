@@ -105,7 +105,7 @@ export function AdminShell({
       </header>
 
       <div className="mx-auto grid min-h-screen max-w-[1780px] lg:grid-cols-[18.5rem_minmax(0,1fr)]">
-        <aside className="science-grid-dark sticky top-0 hidden h-screen flex-col overflow-y-auto bg-navy-950 px-5 py-7 text-white lg:flex">
+        <aside className="admin-sidebar science-grid-dark sticky top-0 hidden h-screen flex-col overflow-y-auto bg-navy-950 px-5 py-7 text-white lg:flex">
           <Logo inverse />
 
           <div className="mt-7 rounded-2xl border border-white/10 bg-white/[0.055] p-4">
