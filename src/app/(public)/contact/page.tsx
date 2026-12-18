@@ -72,10 +72,10 @@ export default async function ContactPage() {
 
       <JoinClubSection showOnlineForm={false} />
 
-      <section id="visit" className="site-surface py-12 sm:py-20">
+      <section id="visit" className="home-grid-band science-grid py-12 sm:py-20">
         <Container className="grid gap-8 lg:grid-cols-[1.05fr_.95fr]">
           <div className="relative min-h-[390px] overflow-hidden rounded-[2rem] bg-navy-950 p-7 text-white shadow-soft sm:p-10">
-            <div aria-hidden="true" className="absolute inset-0 science-grid-dark opacity-70" />
+            <div aria-hidden="true" className="contact-visit-shade absolute inset-0" />
             <div aria-hidden="true" className="absolute -right-20 -top-20 size-72 rounded-full border border-science-300/15" />
             <div aria-hidden="true" className="absolute bottom-16 right-16 size-4 rounded-full bg-teal-300 shadow-[0_0_32px_rgba(112,222,207,.8)]" />
             <div aria-hidden="true" className="absolute bottom-12 right-12 h-px w-48 -rotate-12 bg-gradient-to-r from-transparent via-science-300/50 to-transparent" />

@@ -37,6 +37,7 @@ export function ButtonLink({
       className={cn(
         "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-colors duration-200",
         variants[variant],
+        (variant === "outline" || variant === "light") && "ui-button-light-surface",
         className,
       )}
     >

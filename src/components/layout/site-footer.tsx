@@ -37,7 +37,14 @@ export async function SiteFooter() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-5 pt-7 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+        <div className="admin-access-bar flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 py-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">For club administrators</p>
+          <Link href="/admin" className="admin-access-link inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300">
+            Sign in to the admin workspace <Icon name="arrow-right" className="size-4" />
+          </Link>
+        </div>
+
+        <div className="flex flex-col gap-5 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} DRMC Science Club. A student organization of {siteConfig.college}.</p>
           <div className="flex items-center gap-3">
             {facebook && <a href={facebook.href} target="_blank" rel="noreferrer" aria-label={facebook.label} className="inline-flex size-9 items-center justify-center rounded-lg border border-white/15 text-slate-300 transition-colors hover:border-science-300/50 hover:text-white"><Icon name="facebook" className="size-4" /></a>}

@@ -33,7 +33,7 @@ export const primaryNavigation = [
 
 export const footerNavigation = {
   explore: contentFooterNavigation[0].links,
-  club: [...contentFooterNavigation[1].links, ...contentFooterNavigation[2].links],
+  club: contentFooterNavigation[1].links,
 } as const;
 
 export function absoluteUrl(path = "") {

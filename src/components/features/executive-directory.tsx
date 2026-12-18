@@ -49,7 +49,7 @@ export function ExecutiveDirectory({ panels }: { panels: readonly ExecutivePanel
         </div>
       </div>
 
-      <section aria-live="polite" aria-label={`${panel.title} members`} className="mt-10">
+      <section key={panel.session} aria-live="polite" aria-label={`${panel.title} members`} className="executive-panel-content mt-10">
         {panel.groupImage ? (
           <figure data-reveal="up" className="overflow-hidden rounded-3xl border border-surface-border bg-navy-950 shadow-soft">
             <Image
