@@ -3,7 +3,6 @@ import { z } from "zod";
 import { AdminShell } from "@/app/admin/_components/admin-shell";
 import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
 import { CmsEditorForm } from "@/app/admin/_components/cms-editor-form";
-import { NotAuthorized } from "@/app/admin/_components/not-authorized";
 import { requireAdmin } from "@/lib/auth";
 import { getCmsRecord, listPublishedMediaChoices } from "@/lib/cms/admin-repository";
 import { getCmsResource } from "@/lib/cms/resources";
@@ -20,10 +19,6 @@ export default async function EditCmsRecordPage({ params }: { params: Promise<{ 
     listPublishedMediaChoices(),
   ]);
   if (!record) notFound();
-
-  if (identity.role === "contributor" && record.status !== "draft") {
-    return <AdminShell identity={identity} active={resource.key}><NotAuthorized title="Published records are read-only for contributors." description="You can preview this record, but an editor or super administrator must unpublish it before further editorial changes." /></AdminShell>;
-  }
 
   return (
     <AdminShell identity={identity} active={resource.key}>

@@ -3,7 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAdmin, requireRole, type AdminRole } from "@/lib/auth";
+import { requireAdmin, requireRole } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getCmsResource, slugify, type CmsResource, type PublicationStatus } from "@/lib/cms/resources";
@@ -20,12 +20,13 @@ import { googleMapsPlaceIdsMatch, parseGoogleMapsEmbedUrl, parseGoogleMapsLocati
 import { validateAchievementDate } from "@/lib/achievement-date";
 import { canonicalSiteOrigin, invitationDestination, invitationTokenDigest, INVITE_LIFETIME_MINUTES } from "@/lib/auth/admin-invitations";
 import { invitationKindForAccount, newInvitationChallenge } from "@/lib/auth/admin-invitation-utils";
+import { mayAssignRole, mayManageAccount } from "@/lib/auth/admin-role-rules";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
 
 const statusSchema = z.enum(["draft", "published", "archived"]);
 const submissionStatusSchema = z.enum(["new", "in_review", "resolved", "spam", "archived"]);
-const roleSchema = z.enum(["super_admin", "editor", "contributor"]);
+const roleSchema = z.enum(["super_admin", "executive_admin", "editor"]);
 const mediaMetadataSchema = z.object({
   id: z.uuid(),
   original_name: z.string().trim().min(1).max(180),
@@ -74,7 +75,7 @@ export type InviteAdministratorFormState = {
 const inviteAdministratorSchema = z.object({
   display_name: z.string().trim().min(2, "Enter the administrator's name.").max(120),
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(254),
-  role: roleSchema,
+  role: z.preprocess((value) => value === "contributor" ? "editor" : value, roleSchema),
 });
 
 function nullable(value: unknown) {
@@ -338,9 +339,8 @@ async function syncFestivalRelations(
   supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
   festivalId: string,
   values: Record<string, unknown>,
-  role: AdminRole,
 ) {
-  if (role === "contributor") return;
+  // All active editorial roles synchronize the relational programme tables.
 
   const segments = parseJsonField(values.segments_json, []) as Array<Record<string, unknown>>;
   const schedule = parseJsonField(values.schedule_json, []) as Array<Record<string, unknown>>;
@@ -513,9 +513,6 @@ export async function saveCmsRecordAction(
     values.segments_json = JSON.stringify(assignSegmentSlugs(parsed.data));
   }
   const requestedStatus = values.status as PublicationStatus;
-  if (identity.role === "contributor" && requestedStatus !== "draft") {
-    return { ok: false, message: "Contributors can save drafts but cannot publish or archive records." };
-  }
   if (resource.key === "festivals" && Boolean(values.is_featured) && requestedStatus !== "published") {
     return { ok: false, message: "Publish the festival before featuring it on the homepage." };
   }
@@ -583,7 +580,7 @@ export async function saveCmsRecordAction(
 
   if (resource.key === "festivals" && savedId) {
     try {
-      await syncFestivalRelations(supabase, savedId, values, identity.role);
+      await syncFestivalRelations(supabase, savedId, values);
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : "Festival relationships could not be synchronized." };
     }
@@ -608,7 +605,6 @@ export async function changePublicationStatusAction(formData: FormData) {
   if (!resource || !z.uuid().safeParse(id).success || !status.success) throw new Error("Invalid publication request.");
 
   const identity = await requireAdmin(`/admin/${resource.key}`);
-  if (identity.role === "contributor" && status.data !== "draft") throw new Error("Contributors cannot publish or archive records.");
   const supabase = await createSupabaseServerClient();
   const { data: current, error: readError } = await supabase.from(resource.table)
     .select("*").eq("id", id).single();
@@ -763,29 +759,44 @@ export async function deleteSubmissionAction(formData: FormData) {
 }
 
 export async function updateAdminProfileAction(formData: FormData) {
-  const current = await requireRole(["super_admin"], "/admin/users");
+  const current = await requireRole(["super_admin", "executive_admin"], "/admin/users");
   const id = String(formData.get("id") ?? "");
   const role = roleSchema.safeParse(formData.get("role"));
   const isActive = formData.get("is_active") === "on";
   const displayName = String(formData.get("display_name") ?? "").trim().slice(0, 120);
   if (!z.uuid().safeParse(id).success || !role.success) throw new Error("Invalid administrator profile update.");
-  if (id === current.id && (!isActive || role.data !== "super_admin")) {
+  if (current.role === "super_admin" && id === current.id && (!isActive || role.data !== "super_admin")) {
     throw new Error("You cannot remove your own active super-administrator access.");
   }
   const admin = createSupabaseAdminClient();
+  const { data: target, error: targetError } = await admin.from("profiles")
+    .select("id,email,display_name,role,is_active").eq("id", id).maybeSingle();
+  if (targetError || !target) throw new Error("Administrator profile could not be loaded.");
+  if (!mayManageAccount(current.role, target.role) || !mayAssignRole(current.role, role.data)) {
+    throw new Error("Only a super administrator can manage or assign the super administrator role.");
+  }
+  if (current.role !== "super_admin" && id === current.id && (!isActive || role.data !== current.role)) {
+    throw new Error("You cannot deactivate or change your own administrator role.");
+  }
   const { data: invitations, error: invitationError } = await admin.from("admin_invitations")
     .select("status").eq("auth_user_id", id);
   if (invitationError) throw new Error("Administrator invitation status could not be verified.");
   if (invitations?.length && !invitations.some((invitation) => invitation.status === "accepted")) {
     throw new Error("This person must accept a valid invitation before their profile can be edited.");
   }
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("profiles").update({
+  const { data: updated, error } = await admin.from("profiles").update({
     display_name: displayName,
     role: role.data,
     is_active: isActive,
-  }).eq("id", id);
+  }).eq("id", id).eq("role", target.role).select("id").maybeSingle();
   if (error) throw new Error(`Administrator profile could not be updated: ${error.message}`);
+  if (!updated) throw new Error("This administrator's role changed while you were editing. Refresh and try again.");
+  const { error: auditError } = await admin.from("audit_logs").insert({
+    actor_id: current.id, actor_email: current.email, action: "update_administrator",
+    entity_type: "profiles", entity_id: id, before_data: target,
+    after_data: { display_name: displayName, role: role.data, is_active: isActive },
+  });
+  if (auditError) console.error("Administrator profile updated, but the audit entry failed", { code: auditError.code });
   revalidatePath("/admin/users");
 }
 
@@ -848,7 +859,7 @@ export async function inviteAdministratorAction(
   _previous: InviteAdministratorFormState,
   formData: FormData,
 ): Promise<InviteAdministratorFormState> {
-  const current = await requireRole(["super_admin"], "/admin/users");
+  const current = await requireRole(["super_admin", "executive_admin"], "/admin/users");
   const parsed = inviteAdministratorSchema.safeParse({
     display_name: formData.get("display_name"),
     email: formData.get("email"),
@@ -859,6 +870,9 @@ export async function inviteAdministratorAction(
       message: "Please correct the invitation details.",
       fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[]>,
     };
+  }
+  if (!mayAssignRole(current.role, parsed.data.role)) {
+    return { message: "Only a super administrator can invite another super administrator." };
   }
 
   let confirmationUrl: string;
@@ -877,17 +891,27 @@ export async function inviteAdministratorAction(
     return { message: error instanceof Error ? error.message : "The invitation service is not configured." };
   }
 
-  const { data: knownProfile, error: profileLookupError } = await adminClient.from("profiles").select("id,is_active")
+  const { data: knownProfile, error: profileLookupError } = await adminClient.from("profiles").select("id,is_active,role")
     .eq("email", parsed.data.email).maybeSingle();
   if (profileLookupError) return { message: "Existing administrator accounts could not be checked. Please try again." };
+  if (knownProfile && !mayManageAccount(current.role, knownProfile.role)) {
+    return { message: "Only a super administrator can manage an existing super administrator account." };
+  }
   if (knownProfile?.is_active) return { message: "This email already has active administrator access. Change its role in the list below." };
   const resendId = String(formData.get("resend_id") ?? "");
   if (resendId && !z.uuid().safeParse(resendId).success) return { message: "The invitation to resend is invalid." };
   const { data: earlierInvitations, error: earlierError } = await adminClient.from("admin_invitations")
-    .select("id,kind,status,expires_at").eq("email", parsed.data.email).order("created_at", { ascending: false });
+    .select("id,kind,role,status,expires_at").eq("email", parsed.data.email).order("created_at", { ascending: false });
   if (earlierError) return { message: "Invitation status could not be checked. Apply the admin invitations migration and try again." };
+  if (current.role !== "super_admin" && earlierInvitations?.some((invitation) =>
+    invitation.role === "super_admin" && invitation.status === "pending")) {
+    return { message: "Only a super administrator can manage an invitation to become a super administrator." };
+  }
   if (resendId && !earlierInvitations?.some((invitation) => invitation.id === resendId && invitation.status !== "accepted")) {
     return { message: "Only an unused invitation for this email can be resent." };
+  }
+  if (resendId && earlierInvitations?.find((invitation) => invitation.id === resendId)?.role !== parsed.data.role) {
+    return { message: "A resent invitation must keep its assigned role. Create a new invitation to change it." };
   }
   if (earlierInvitations?.some((invitation) => invitation.status === "pending" && new Date(invitation.expires_at).getTime() > Date.now() && invitation.id !== resendId)) {
     return { message: "This email already has a pending invitation. Revoke it or wait for it to expire before sending another." };
@@ -896,8 +920,8 @@ export async function inviteAdministratorAction(
   const expiresAt = new Date(Date.now() + INVITE_LIFETIME_MINUTES * 60_000);
   const inviterName = current.displayName || current.email || "A super administrator";
   const roleAccess = {
-    contributor: "create and edit draft website content",
     editor: "edit and publish website content",
+    executive_admin: "edit website content and manage editors and executive administrators",
     super_admin: "manage website content and administrator access",
   }[parsed.data.role];
   const metadata = { full_name: parsed.data.display_name, inviter_name: inviterName,
@@ -963,16 +987,22 @@ export async function inviteAdministratorAction(
 }
 
 export async function resendAdministratorInvitationAction(formData: FormData) {
-  await requireRole(["super_admin"], "/admin/users");
+  await requireRole(["super_admin", "executive_admin"], "/admin/users");
   const result = await inviteAdministratorAction({}, formData);
   if (!result.ok) throw new Error(result.message ?? "The invitation could not be resent.");
 }
 
 export async function revokeAdministratorInvitationAction(formData: FormData) {
-  await requireRole(["super_admin"], "/admin/users");
+  const current = await requireRole(["super_admin", "executive_admin"], "/admin/users");
   const id = String(formData.get("id") ?? "");
   if (!z.uuid().safeParse(id).success) throw new Error("Invalid invitation.");
   const admin = createSupabaseAdminClient();
+  const { data: invitation, error: readError } = await admin.from("admin_invitations")
+    .select("role").eq("id", id).maybeSingle();
+  if (readError || !invitation) throw new Error("The invitation could not be loaded.");
+  if (!mayManageAccount(current.role, invitation.role)) {
+    throw new Error("Only a super administrator can revoke a super administrator invitation.");
+  }
   const { error } = await admin.from("admin_invitations").update({ status: "revoked", revoked_at: new Date().toISOString() })
     .eq("id", id).eq("status", "pending");
   if (error) throw new Error("The invitation could not be revoked.");
@@ -1144,12 +1174,6 @@ export async function updateMediaMetadataAction(formData: FormData) {
     .single();
   if (readError) throw new Error(`Media could not be loaded: ${readError.message}`);
 
-  const contributorCanEdit = asset.uploaded_by === identity.id
-    && asset.bucket === "cms-staging"
-    && asset.status === "draft";
-  if (identity.role === "contributor" && !contributorCanEdit) {
-    throw new Error("Contributors can edit only their own unpublished staging uploads.");
-  }
   if (asset.mime_type.startsWith("image/") && parsed.data.alt_text.length < 3) {
     throw new Error("Add useful alternative text for this image.");
   }

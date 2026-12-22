@@ -1,7 +1,6 @@
 import { AdminShell } from "@/app/admin/_components/admin-shell";
 import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
 import { ConfirmSubmitButton } from "@/app/admin/_components/confirm-submit-button";
-import { NotAuthorized } from "@/app/admin/_components/not-authorized";
 import { deleteSubmissionAction, updateSubmissionStatusAction } from "@/app/admin/actions";
 import { requireAdmin } from "@/lib/auth";
 import { listSubmissions } from "@/lib/cms/admin-repository";
@@ -21,9 +20,6 @@ function text(value: unknown) {
 
 export default async function SubmissionsPage({ searchParams }: SubmissionPageProps) {
   const identity = await requireAdmin("/admin/submissions");
-  if (identity.role === "contributor") {
-    return <AdminShell identity={identity} active="submissions"><NotAuthorized /></AdminShell>;
-  }
   const query = await searchParams;
   const kind = "contact";
   const records = await listSubmissions(kind, query.status);

@@ -9,8 +9,11 @@ security documentation.
 - Record the college-approved system owner and emergency recovery contact.
 - Review every active `profiles` row and remove access that is no longer needed.
 - Keep at least two accountable recovery contacts; avoid shared accounts.
-- Give contributors the least privilege needed. Reserve `super_admin` for
-  administrator management and recovery.
+- Editors can edit and publish content. Executive admins can also invite and
+  manage Editor and Executive admin accounts. Reserve `super_admin` for assigning
+  Super admins, permanent deletion, and recovery. Migrations `202612220028`
+  and `202612220029` move legacy Contributors to Editor and legacy Editors to
+  Executive admin; resend invitations superseded by that transition.
 - Revoke sessions for departing administrators and rotate any secret they could
   access.
 - Never enable public registration or reuse the initial bootstrap mechanism.

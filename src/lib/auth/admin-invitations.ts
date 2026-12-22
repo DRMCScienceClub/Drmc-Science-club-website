@@ -35,6 +35,10 @@ export async function completeInvitation(id: string, userId: string) {
   const admin = createSupabaseAdminClient();
   const { data: authUser, error: authError } = await admin.auth.admin.getUserById(userId);
   if (authError || authUser.user?.email?.toLowerCase() !== invitation.email.toLowerCase()) return false;
+  const { data: currentProfile, error: profileReadError } = await admin.from("profiles")
+    .select("role,is_active").eq("id", userId).maybeSingle();
+  if (profileReadError || !currentProfile || currentProfile.is_active ||
+      (currentProfile.role === "super_admin" && invitation.role !== "super_admin")) return false;
   // Claim the one-use invitation before granting access. A retry cannot claim it again.
   const { data: claimed, error: claimError } = await admin.from("admin_invitations")
     .update({ status: "accepted", accepted_at: new Date().toISOString() })
@@ -42,7 +46,7 @@ export async function completeInvitation(id: string, userId: string) {
   if (claimError || !claimed) return false;
   const { data: activatedProfile, error: profileError } = await admin.from("profiles").update({
     role: invitation.role, display_name: invitation.display_name, is_active: true,
-  }).eq("id", userId).select("id").maybeSingle();
+  }).eq("id", userId).eq("role", currentProfile.role).eq("is_active", false).select("id").maybeSingle();
   if (profileError || !activatedProfile) {
     await admin.from("admin_invitations").update({ status: "pending", accepted_at: null }).eq("id", id);
     console.error("Administrator invitation profile activation failed", { code: profileError?.code ?? "missing_profile" });

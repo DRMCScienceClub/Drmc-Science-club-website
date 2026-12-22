@@ -66,7 +66,7 @@ export default async function ResourceListPage({ params, searchParams }: Resourc
     }),
     resource.key === "executives" ? listExecutivePanelOrder() : Promise.resolve([]),
   ]);
-  const canPublish = identity.role !== "contributor";
+  const canPublish = true;
   const canDelete = identity.role === "super_admin";
 
   return (
@@ -158,7 +158,7 @@ export default async function ResourceListPage({ params, searchParams }: Resourc
                       <td className="px-4 py-4 text-xs font-semibold text-slate-500">{record.updated_at ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(record.updated_at)) : "—"}</td>
                       <td className="px-6 py-4 pr-8">
                         <div className="flex flex-wrap justify-end gap-2">
-                          {(identity.role !== "contributor" || record.status === "draft") && <Link href={`/admin/${resource.key}/${record.id}/edit`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 px-3 text-xs font-extrabold text-navy-900 hover:bg-slate-50">Edit</Link>}
+                          <Link href={`/admin/${resource.key}/${record.id}/edit`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 px-3 text-xs font-extrabold text-navy-900 hover:bg-slate-50">Edit</Link>
                           <Link href={`/admin/${resource.key}/${record.id}/preview`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 px-3 text-xs font-extrabold text-slate-600 hover:bg-slate-50">Preview</Link>
                           {record.status === "published" && resource.publicBasePath && (
                             <Link href={publicPreviewHref(resource.key, record.slug)} target="_blank" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-science-200 px-3 text-xs font-extrabold text-science-700 hover:bg-science-50">Public <Icon name="external" className="size-3" /></Link>

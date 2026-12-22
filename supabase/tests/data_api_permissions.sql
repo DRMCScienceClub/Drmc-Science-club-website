@@ -75,12 +75,12 @@ end $$;
 
 -- Fixtures are test-only Auth users, not real administrator accounts.
 insert into auth.users (id, email) values
-  ('00000000-0000-4000-8000-000000000001', 'contributor@permissions.test'),
-  ('00000000-0000-4000-8000-000000000002', 'editor@permissions.test'),
+  ('00000000-0000-4000-8000-000000000001', 'editor@permissions.test'),
+  ('00000000-0000-4000-8000-000000000002', 'executive@permissions.test'),
   ('00000000-0000-4000-8000-000000000003', 'super@permissions.test');
 update public.profiles set is_active = true, role = case email
-  when 'contributor@permissions.test' then 'contributor'::public.app_role
   when 'editor@permissions.test' then 'editor'::public.app_role
+  when 'executive@permissions.test' then 'executive_admin'::public.app_role
   else 'super_admin'::public.app_role end
 where email like '%@permissions.test';
 
@@ -111,45 +111,40 @@ reset role;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000001';
 set local role authenticated;
 do $$ declare affected integer; begin
-  insert into public.festivals(title,slug) values ('Contributor draft','permission-contributor');
-  begin
-    insert into public.festivals(title,slug,status,published_at) values ('Bad publish','permission-bad','published',now());
-    raise exception 'Contributor published a row';
-  exception when insufficient_privilege then null; end;
-  update public.festivals set summary='not allowed' where slug='permission-published';
+  insert into public.festivals(title,slug) values ('Editor draft','permission-editor');
+  update public.festivals set status='published',published_at=now() where slug='permission-editor';
   get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'Contributor edited published content'; end if;
-  delete from public.festivals where slug='permission-contributor';
+  if affected <> 1 then raise exception 'Editor publication failed'; end if;
+  update public.festivals set summary='Allowed editorial change' where slug='permission-published';
   get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'Contributor deleted content'; end if;
-  begin
-    insert into public.festival_segments(festival_id,slug,title) values ('00000000-0000-4000-8000-000000000011','bad-child','Bad child');
-    raise exception 'Contributor wrote normalized child';
-  exception when insufficient_privilege then null; end;
-  if exists(select 1 from public.contact_submissions) or exists(select 1 from public.audit_logs) then
-    raise exception 'Contributor read private submissions/audit';
-  end if;
+  if affected <> 1 then raise exception 'Editor edited published content'; end if;
+  delete from public.festivals where slug='permission-editor';
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'Editor deleted content'; end if;
+  insert into public.festival_segments(festival_id,slug,title) values ('00000000-0000-4000-8000-000000000011','editor-child','Editor child');
+  if not exists(select 1 from public.contact_submissions) or not exists(select 1 from public.audit_logs) then
+    raise exception 'Editor read failed'; end if;
   update public.profiles set role='super_admin' where id=auth.uid();
   get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'Contributor escalated role'; end if;
+  if affected <> 0 then raise exception 'Editor escalated role'; end if;
 end $$;
 reset role;
 
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000002';
 set local role authenticated;
 do $$ declare affected integer; begin
-  update public.festivals set status='published',published_at=now() where slug='permission-contributor';
+  update public.festivals set summary='Executive admin change' where slug='permission-editor';
   get diagnostics affected = row_count;
-  if affected <> 1 then raise exception 'Editor publication failed'; end if;
+  if affected <> 1 then raise exception 'Executive admin editorial update failed'; end if;
   update public.contact_submissions set status='in_review',admin_notes='Reviewed' where email='sender@permissions.test';
   get diagnostics affected = row_count;
-  if affected <> 1 then raise exception 'Editor review failed'; end if;
-  delete from public.festivals where slug='permission-contributor';
+  if affected <> 1 then raise exception 'Executive admin review failed'; end if;
+  delete from public.festivals where slug='permission-editor';
   get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'Editor deleted root content'; end if;
+  if affected <> 0 then raise exception 'Executive admin deleted root content'; end if;
   update public.profiles set is_active=false where id='00000000-0000-4000-8000-000000000003';
   get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'Editor changed administrator'; end if;
+  if affected <> 0 then raise exception 'Executive admin changed administrator'; end if;
   if not exists(select 1 from public.audit_logs where entity_type='festivals') then raise exception 'Audit trigger/read failed'; end if;
 end $$;
 reset role;
@@ -157,7 +152,7 @@ reset role;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000003';
 set local role authenticated;
 do $$ declare affected integer; begin
-  delete from public.festivals where slug='permission-contributor';
+  delete from public.festivals where slug='permission-editor';
   get diagnostics affected = row_count;
   if affected <> 1 then raise exception 'Super admin deletion failed'; end if;
   update public.profiles set display_name='Renamed' where id='00000000-0000-4000-8000-000000000002';

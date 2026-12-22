@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { safeAdminReturnPath } from "@/lib/auth/safe-return-path";
 
-export const adminRoles = ["super_admin", "editor", "contributor"] as const;
+export const adminRoles = ["super_admin", "executive_admin", "editor", "contributor"] as const;
 export type AdminRole = (typeof adminRoles)[number];
 
 export type AdminIdentity = {
@@ -76,7 +76,8 @@ export async function requireRole(
 ) {
   const identity = await requireAdmin(returnTo);
 
-  if (!allowedRoles.includes(identity.role)) {
+  // Executive admins inherit editorial access. Super-admin checks remain exact.
+  if (!allowedRoles.includes(identity.role) && !(identity.role === "executive_admin" && allowedRoles.includes("editor"))) {
     throw new Error("You do not have permission to perform this action.");
   }
 

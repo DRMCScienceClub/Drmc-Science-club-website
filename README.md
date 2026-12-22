@@ -246,7 +246,7 @@ See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) for database operations and [PROJEC
 
 ## Club membership applications
 
-The Contact page and `/join` offer online applications and separate official offline instructions. Active editors and super admins review the private applications under **Membership Applications** in the dashboard. Contributors cannot access them.
+The Contact page and `/join` offer online applications and separate official offline instructions. Active editors, executive admins, and super admins review the private applications under **Membership Applications**. Editors manage website content; executive admins can also invite and manage editors or other executive admins. Only super admins can assign the super-admin role or permanently delete administrators, participants, and results. Apply migrations `202612220027` through `202612220030` in order before deploying this role change. Existing Contributors become Editors and existing Editors become Executive admins. Pending invitations are superseded and must be resent with the new role. Festival programme editing still synchronizes segment and schedule child rows; review that workflow before treating child-row deletion as exclusively super-admin-only.
 
 Apply the new `202610070006_science_club_applications.sql` migration once before using online applications. See [membership setup and verification](./docs/membership-applications.md) for exact Supabase steps, permissions, routes, and the future blank-form download.
 

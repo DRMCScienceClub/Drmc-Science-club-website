@@ -157,7 +157,6 @@ function EditorField({ field, record, resource, errors, media }: { field: CmsFie
 function CmsEditorFormContent({
   resource,
   record,
-  role,
   media,
 }: {
   resource: CmsResource;
@@ -171,7 +170,7 @@ function CmsEditorFormContent({
   const [title, setTitle] = useState(initialTitle);
   const [slug, setSlug] = useState(initialSlug);
   const [slugEdited, setSlugEdited] = useState(Boolean(initialSlug));
-  const canPublish = role !== "contributor";
+  const canPublish = true;
   const uploadBusy = useDirectUploadBusy();
 
   return (
@@ -234,7 +233,6 @@ function CmsEditorFormContent({
             {canPublish && <option value="published">Published</option>}
             {canPublish && <option value="archived">Archived</option>}
           </Select>
-          {!canPublish && <p className="mt-2 text-xs leading-5 text-slate-500">Contributors can prepare drafts. An editor must publish or archive them.</p>}
           <label className="mt-4 flex items-start gap-3 rounded-xl bg-science-50 p-3.5">
             <Checkbox name="is_featured" defaultChecked={Boolean(record?.is_featured)} className="mt-0.5 shrink-0" />
             <span><span className="block text-sm font-extrabold text-navy-900">Feature on homepage</span><span className="mt-0.5 block text-xs leading-5 text-slate-500">{resource.key === "festivals" ? "For published festivals only. Selecting this one replaces the previous featured festival." : "Subject to the collection's homepage placement."}</span></span>

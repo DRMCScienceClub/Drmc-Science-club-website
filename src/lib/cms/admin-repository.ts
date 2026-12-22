@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { publicationStatuses, type CmsResource, type PublicationStatus } from "@/lib/cms/resources";
 import { achievementDate, compareAchievements } from "@/lib/achievement-date";
 
@@ -213,8 +214,8 @@ export async function listSubmissions(kind: "contact" | "join", status?: string)
   return (data ?? []) as Array<Record<string, unknown>>;
 }
 
-export async function listAdminProfiles() {
-  const supabase = await createSupabaseServerClient();
+export async function listAdminProfiles(client?: ReturnType<typeof createSupabaseAdminClient>) {
+  const supabase = client ?? await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("profiles")
     .select("id,email,display_name,role,is_active,last_signed_in_at,created_at")

@@ -4,7 +4,6 @@ import { z } from "zod";
 import { AdminShell } from "@/app/admin/_components/admin-shell";
 import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
 import { requireAdmin } from "@/lib/auth";
-import { NotAuthorized } from "@/app/admin/_components/not-authorized";
 import { getApplication } from "@/lib/membership/repository";
 import { statusLabels } from "@/lib/membership/schema";
 import { ApplicationReviewForm } from "../review-form";
@@ -13,7 +12,6 @@ import { ApplicationDeleteForm } from "../delete-form";
 export const dynamic = "force-dynamic";
 export default async function ApplicationDetails({ params }: { params: Promise<{ id: string }> }) {
   const identity = await requireAdmin("/admin/applications");
-  if (identity.role === "contributor") return <AdminShell identity={identity} active="applications"><NotAuthorized /></AdminShell>;
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const application = await getApplication(id);

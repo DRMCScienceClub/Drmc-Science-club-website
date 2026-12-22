@@ -11,7 +11,7 @@ const adminNav: ReadonlyArray<{
   href: string;
   key: string;
   icon: IconName;
-  minimumRole?: "editor" | "super_admin";
+  minimumRole?: "editor" | "executive_admin" | "super_admin";
 }> = [
   { label: "Overview", href: "/admin", key: "overview", icon: "globe" },
   { label: "Festivals", href: "/admin/festivals", key: "festivals", icon: "atom" },
@@ -26,14 +26,15 @@ const adminNav: ReadonlyArray<{
   { label: "Submissions", href: "/admin/submissions", key: "submissions", icon: "mail", minimumRole: "editor" },
   { label: "Membership Applications", href: "/admin/applications", key: "applications", icon: "users", minimumRole: "editor" },
   { label: "Contact settings", href: "/admin/settings/contact", key: "settings", icon: "location", minimumRole: "editor" },
-  { label: "Administrators", href: "/admin/users", key: "users", icon: "shield", minimumRole: "super_admin" },
+  { label: "Administrators", href: "/admin/users", key: "users", icon: "shield", minimumRole: "executive_admin" },
   { label: "Audit history", href: "/admin/audit", key: "audit", icon: "clock", minimumRole: "editor" },
 ];
 
 function canSee(item: (typeof adminNav)[number], role: AdminIdentity["role"]) {
   if (!item.minimumRole) return true;
   if (item.minimumRole === "super_admin") return role === "super_admin";
-  return role === "super_admin" || role === "editor";
+  if (item.minimumRole === "executive_admin") return role === "super_admin" || role === "executive_admin";
+  return role === "super_admin" || role === "executive_admin" || role === "editor";
 }
 
 function AdminNavigation({

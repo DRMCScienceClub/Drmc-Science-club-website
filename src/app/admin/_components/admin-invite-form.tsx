@@ -10,7 +10,7 @@ import {
 const initialState: InviteAdministratorFormState = {};
 const inputClass = "mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm font-semibold text-navy-950 shadow-sm focus:border-science-500 focus:outline-none focus:ring-4 focus:ring-science-100 disabled:bg-slate-100";
 
-export function AdminInviteForm({ configured }: { configured: boolean }) {
+export function AdminInviteForm({ configured, canInviteSuper }: { configured: boolean; canInviteSuper: boolean }) {
   const [state, action, pending] = useActionState(inviteAdministratorAction, initialState);
 
   return (
@@ -27,10 +27,10 @@ export function AdminInviteForm({ configured }: { configured: boolean }) {
       </label>
       <label className="text-sm font-extrabold text-navy-900">
         Initial role
-        <Select name="role" defaultValue="contributor" className={inputClass} disabled={!configured || pending}>
-          <option value="contributor">Contributor</option>
+        <Select name="role" defaultValue="editor" className={inputClass} disabled={!configured || pending}>
           <option value="editor">Editor</option>
-          <option value="super_admin">Super admin</option>
+          <option value="executive_admin">Executive admin</option>
+          {canInviteSuper && <option value="super_admin">Super admin</option>}
         </Select>
       </label>
       <button disabled={!configured || pending} className="min-h-11 rounded-xl bg-navy-950 px-5 text-sm font-extrabold text-white transition hover:bg-navy-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600">

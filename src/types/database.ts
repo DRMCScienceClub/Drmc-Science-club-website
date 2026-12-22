@@ -7,7 +7,7 @@
  */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-export type AdminRole = "super_admin" | "editor" | "contributor";
+export type AdminRole = "super_admin" | "executive_admin" | "editor" | "contributor";
 export type PublicationStatus = "draft" | "published" | "archived";
 export type SubmissionStatus = "new" | "in_review" | "resolved" | "spam" | "archived";
 

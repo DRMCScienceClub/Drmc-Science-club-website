@@ -16,9 +16,9 @@ This migration adds `science_club_applications`, its indexes, two reviewer RLS p
 ## Privacy and permissions
 
 - Public visitors submit through a validated Next.js Server Action. They cannot invoke the database submission function directly, or read, insert, update, or delete application rows.
-- Active editors and super admins can list/read applications and update only `status` and `admin_notes`. This matches existing private-submission permissions.
+- After the `202612220027`–`202612220029` role transition, active Editors, Executive admins, and Super admins can list/read applications and update only `status` and `admin_notes`. This matches private-submission permissions.
 - Only active super admins can permanently delete applications, after a confirmation prompt. The dedicated deletion migration adds a database RLS policy as well as the server-side role check. Existing Contact and legacy Join submissions already have super-admin-only removal on `/admin/submissions`.
-- Contributors, inactive admins, and users without admin profiles cannot read or review applications. Both server authorization and database RLS enforce this.
+- Inactive admins and users without active admin profiles cannot read or review applications. Both server authorization and database RLS enforce this.
 - Review author and time are set by the database. Review names are retained if an administrator is later removed.
 - Public responses contain a random `SC-` reference, not database IDs or private notes.
 - A server-keyed hash deduplicates identical submissions, including network retries. A keyed IP hash uses the existing one-hour rate limiter. Raw IPs and application contents are not logged by this feature.

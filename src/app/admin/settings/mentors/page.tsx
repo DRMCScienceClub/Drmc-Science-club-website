@@ -1,6 +1,5 @@
 import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
 import { AdminShell } from "@/app/admin/_components/admin-shell";
-import { NotAuthorized } from "@/app/admin/_components/not-authorized";
 import { MentorSettingsForm } from "@/app/admin/settings/mentors/mentor-settings-form";
 import { requireAdmin } from "@/lib/auth";
 import { listPublishedMediaChoices } from "@/lib/cms/admin-repository";
@@ -11,7 +10,6 @@ export const dynamic = "force-dynamic";
 
 export default async function HomepageMentorsAdminPage() {
   const identity = await requireAdmin("/admin/settings/mentors");
-  if (identity.role === "contributor") return <AdminShell identity={identity} active="mentors"><NotAuthorized /></AdminShell>;
   const supabase = await createSupabaseServerClient();
   const [settingsResult, mentorsResult, media] = await Promise.all([
     supabase.from("site_settings").select("value").eq("key", "homepage_mentors_enabled").maybeSingle(),

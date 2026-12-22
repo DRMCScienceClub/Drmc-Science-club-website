@@ -14,7 +14,6 @@ export async function POST(request: Request) {
   if (origin && origin !== new URL(request.url).origin) return failure("Cross-origin uploads are not allowed.", 403);
   const identity = await getAdminIdentity();
   if (!identity) return failure("Administrator sign-in is required.", 401);
-  if (identity.role === "contributor") return failure("Editor access is required to publish portraits.", 403);
   if (Number(request.headers.get("content-length") ?? 0) > MAX_MEDIA_BYTES + 1024 * 1024) return failure("The upload exceeds 25 MB.", 413);
 
   try {

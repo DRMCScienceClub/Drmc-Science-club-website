@@ -1,7 +1,6 @@
 import { AdminPageHeader } from "@/app/admin/_components/admin-page-header";
 import { AdminShell } from "@/app/admin/_components/admin-shell";
 import { ContactSettingsForm } from "@/app/admin/_components/contact-settings-form";
-import { NotAuthorized } from "@/app/admin/_components/not-authorized";
 import { contactDetails, socialLinks } from "@/data";
 import { requireAdmin } from "@/lib/auth";
 import { getPrivateRoleContactSetting, getPublicContactSetting } from "@/lib/cms/admin-repository";
@@ -16,7 +15,6 @@ function text(value: unknown, fallback: string) {
 
 export default async function ContactSettingsPage() {
   const identity = await requireAdmin("/admin/settings/contact");
-  if (identity.role === "contributor") return <AdminShell identity={identity} active="settings"><NotAuthorized /></AdminShell>;
   const [setting, privateRoleContacts] = await Promise.all([getPublicContactSetting(), getPrivateRoleContactSetting()]);
   const lines = Array.isArray(setting.addressLines) ? setting.addressLines : contactDetails.addressLines;
   const facebook = socialLinks.find((item) => item.platform === "Facebook")!;

@@ -5,7 +5,7 @@ import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {revalidateTag} from "next/cache";
 
 export async function saveResult(form:FormData) {
-  await requireRole(["editor","super_admin"],"/admin/results");
+  const identity = await requireRole(["editor","super_admin"],"/admin/results");
   const db=await createSupabaseServerClient();
   const field=(key:string)=>String(form.get(key)??"").trim();
   const id=field("id"), festival=field("festival"), segment=field("segment");
@@ -16,6 +16,7 @@ export async function saveResult(form:FormData) {
     if(!parent || parent.data?.segments?.some((s:{slug:string})=>s.slug===field("originalSegment")))return "Open the result in its original segment.";
   }
   if(field("operation")==="delete"){
+    if (identity.role !== "super_admin") return "Only a super administrator can delete results.";
     const {data,error}=await target().delete().match(filter).select("id").maybeSingle();
     if(error||!data)return "Deletion failed. Refresh to check the latest version.";
   } else {

@@ -45,7 +45,7 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
     status: query.status,
     kind: query.kind,
   });
-  const canApprove = identity.role !== "contributor";
+  const canApprove = true;
   const firstRecord = media.count ? (media.page - 1) * media.pageSize + 1 : 0;
   const lastRecord = Math.min(media.page * media.pageSize, media.count);
 
@@ -99,7 +99,7 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
           {media.records.length ? (
             <div className="max-h-[54rem] divide-y divide-slate-200 overflow-y-auto overscroll-contain" tabIndex={media.records.length > 5 ? 0 : undefined}>
               {media.records.map((asset) => {
-                const editable = identity.role !== "contributor" || (asset.uploaded_by === identity.id && asset.bucket === "cms-staging" && asset.status === "draft");
+                const editable = true;
                 return (
                   <article key={asset.id} className="p-4 transition hover:bg-slate-50/60 sm:p-5">
                     <div className="grid items-start gap-4 sm:grid-cols-[6rem_minmax(0,1fr)] lg:grid-cols-[6rem_minmax(0,1fr)_auto]">
