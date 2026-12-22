@@ -74,7 +74,7 @@ export default async function ContactPage() {
 
       <section id="visit" className="home-grid-band science-grid py-12 sm:py-20">
         <Container className="grid gap-8 lg:grid-cols-[1.05fr_.95fr]">
-          <div className="relative min-h-[390px] overflow-hidden rounded-[2rem] bg-navy-950 p-7 text-white shadow-soft sm:p-10">
+          <div className="relative min-h-0 overflow-hidden rounded-[2rem] bg-navy-950 p-5 text-white shadow-soft sm:min-h-[390px] sm:p-10">
             <div aria-hidden="true" className="contact-visit-shade absolute inset-0" />
             <div aria-hidden="true" className="absolute -right-20 -top-20 size-72 rounded-full border border-science-300/15" />
             <div aria-hidden="true" className="absolute bottom-16 right-16 size-4 rounded-full bg-teal-300 shadow-[0_0_32px_rgba(112,222,207,.8)]" />
@@ -85,7 +85,7 @@ export default async function ContactPage() {
                 <p className="mt-6 text-xs font-extrabold uppercase tracking-[0.14em] text-teal-300">Visit the club</p>
                 <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight">{contactDetails.clubName}</h2>
               </div>
-              <address className="mt-10 max-w-md not-italic text-base leading-8 text-slate-300">
+              <address className="mt-6 max-w-md not-italic text-base leading-7 text-slate-300 sm:mt-10 sm:leading-8">
                 {contactDetails.addressLines.map((line) => <span key={line} className="block">{line}</span>)}
               </address>
               {mapEmbedUrl && <div className="mt-7 overflow-hidden rounded-2xl border border-white/20 bg-slate-100 shadow-lg">

@@ -50,7 +50,7 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
     <div className="absolute -left-[9999px]" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
     <fieldset disabled={busy} className="space-y-5">
       {team && <label className="block font-bold">Team name <span className="text-red-600">*</span><input name="team" required maxLength={100} className={field}/></label>}
-      {ids.map((id,index)=><section key={id} className="surface-card space-y-4 rounded-2xl border border-surface-border p-5 sm:p-7">
+      {ids.map((id,index)=><section key={id} className="surface-card min-w-0 space-y-4 rounded-2xl border border-surface-border p-4 sm:p-7">
         <h2 className="text-lg font-bold">{team?(index===0?"Team leader":"Member "+(index+1)):"Participant details"}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
         <label>Participant name <span className="text-red-600">*</span><input name={"name"+id} required minLength={2} maxLength={120} className={field}/></label>
@@ -60,11 +60,11 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
         <label>Email <span className="text-red-600">*</span><input type="email" name={"email"+id} required maxLength={254} className={field}/></label>
         <label>Contact phone number {index===0?<span className="text-red-600">*</span>:<span className="text-sm text-slate-500">(optional)</span>}<input type="tel" name={"phone"+id} required={index===0} autoComplete={index===0?"tel":"off"} inputMode="tel" maxLength={24} className={field} aria-describedby={index===0?`contact-phone-hint-${id}`:undefined}/>{index===0&&<span id={`contact-phone-hint-${id}`} className="mt-1 block text-sm text-slate-500">{contactPhoneHint}</span>}</label>
         </div>
-        {index>0 && ids.length>min && <button type="button" className="justify-self-start font-bold underline" onClick={()=>setIds(ids.filter(x=>x!==id))}>Remove member</button>}
+        {index>0 && ids.length>min && <button type="button" className="min-h-11 justify-self-start font-bold underline" onClick={()=>setIds(ids.filter(x=>x!==id))}>Remove member</button>}
       </section>)}
-      {team && ids.length<max && <button type="button" className="rounded-xl border px-4 py-2 font-bold" onClick={()=>setIds([...ids,next.current++])}>Add member</button>}
+      {team && ids.length<max && <button type="button" className="min-h-11 rounded-xl border px-4 py-2 font-bold" onClick={()=>setIds([...ids,next.current++])}>Add member</button>}
       <label className="flex min-h-11 cursor-pointer items-start gap-3"><Checkbox name="confirmed" required className="mt-1"/> I confirm these details are accurate and this is not a duplicate registration. <span className="text-red-600">*</span></label>
-      <button className="block rounded-xl bg-navy-950 px-5 py-3 font-bold text-white">{busy?"Submitting…":"Submit registration"}</button>
+      <button className="block min-h-12 w-full rounded-xl bg-navy-950 px-5 py-3 font-bold text-white sm:w-auto">{busy?"Submitting…":"Submit registration"}</button>
     </fieldset>
     {message && <p role="alert" className="font-bold text-red-700">{message}</p>}
   </form>;

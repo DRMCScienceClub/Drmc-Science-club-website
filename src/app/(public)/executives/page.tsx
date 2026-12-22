@@ -26,7 +26,7 @@ export default async function ExecutivesPage() {
           </div>
         )}
       </PageHero>
-      <section className="science-grid bg-slate-50 py-16 sm:py-20">
+      <section className="science-grid bg-slate-50 py-12 sm:py-20">
         <Container>
           <ExecutiveDirectory panels={executivePanels} />
         </Container>

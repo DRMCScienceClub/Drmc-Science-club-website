@@ -110,7 +110,7 @@ export default async function FestivalDetailPage({
       <FestivalHero festival={festival} />
       <FestivalSectionNav />
 
-      <section id="overview" className="site-surface py-18 sm:py-24">
+      <section id="overview" className="site-surface py-12 sm:py-24">
         <Container className="max-w-5xl">
           <article>
             <span className="eyebrow">About this edition</span>
@@ -124,7 +124,7 @@ export default async function FestivalDetailPage({
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
-            <dl className="mt-10 grid gap-px overflow-hidden rounded-3xl border border-surface-border bg-slate-200 shadow-card sm:grid-cols-2">
+            <dl className="mt-6 grid gap-px overflow-hidden rounded-3xl border border-surface-border bg-slate-200 shadow-card sm:mt-10 sm:grid-cols-2">
               {festival.theme && <div className="bg-slate-50 p-6">
                 <dt className="text-xs font-extrabold uppercase tracking-[0.12em] text-slate-500">
                   Festival theme
@@ -150,7 +150,7 @@ export default async function FestivalDetailPage({
 
       <section
         id="segments"
-        className="science-grid border-y border-slate-200 bg-slate-50 py-18 sm:py-24"
+        className="science-grid border-y border-slate-200 bg-slate-50 py-12 sm:py-24"
       >
         <Container>
           <SectionHeading
@@ -171,11 +171,11 @@ export default async function FestivalDetailPage({
             }
           />
           {festival.segments.length > 0 ? (
-            <ol className="mt-10 flex flex-wrap justify-center gap-5">
+            <ol className="mt-6 flex flex-wrap justify-center gap-3 sm:mt-10 sm:gap-5">
               {festival.segments.map((segment, index) => (
                 <li
                   key={segment.slug}
-                  className="surface-card group flex min-w-0 w-full flex-col rounded-3xl border border-surface-border p-5 shadow-card transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-science-400 hover:shadow-soft md:w-[calc((100%_-_1.25rem)/2)] xl:w-[calc((100%_-_2.5rem)/3)]"
+                  className="surface-card group flex min-w-0 w-full flex-col rounded-2xl border border-surface-border p-4 shadow-card transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-science-400 hover:shadow-soft sm:rounded-3xl sm:p-5 md:w-[calc((100%_-_1.25rem)/2)] xl:w-[calc((100%_-_2.5rem)/3)]"
                 >
                   <div className="flex items-center justify-between gap-4">
                     <span className="inline-flex size-9 items-center justify-center rounded-xl bg-science-50 font-display text-xs font-black text-science-700">
@@ -185,18 +185,18 @@ export default async function FestivalDetailPage({
                       {segment.category}
                     </span>
                   </div>
-                  <h3 className="mt-4 font-display text-xl font-extrabold tracking-[-0.025em] text-navy-950">
+                  <h3 className="mt-2 break-words font-display text-lg font-extrabold tracking-[-0.025em] text-navy-950 sm:mt-4 sm:text-xl">
                     {segment.title}
                   </h3>
-                  {segment.summary?.trim() && <p className="mt-2 truncate text-sm leading-6 text-slate-600" title={segment.summary}>{segment.summary.trim().split(/\r?\n/)[0]}</p>}
+                  {segment.summary?.trim() && <p className="mt-1 line-clamp-2 break-words text-sm leading-5 text-slate-600 sm:mt-2 sm:leading-6" title={segment.summary}>{segment.summary.trim().split(/\r?\n/)[0]}</p>}
                   {(segment.eligibility || segment.teamSize || segment.fee || registrationRules(segment)) && (
-                    <dl className="mt-4 grid gap-2 border-t border-surface-border pt-4 text-sm">
+                    <dl className="mt-3 grid gap-2 border-t border-surface-border pt-3 text-sm sm:mt-4 sm:pt-4">
                       {segment.eligibility && (
                         <div>
                           <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
                             Eligibility
                           </dt>
-                          <dd className="mt-1 truncate font-semibold leading-5 text-slate-700" title={segment.eligibility}>
+                          <dd className="mt-1 line-clamp-2 break-words font-semibold leading-5 text-slate-700" title={segment.eligibility}>
                             {segment.eligibility}
                           </dd>
                         </div>
@@ -227,7 +227,7 @@ export default async function FestivalDetailPage({
                       )}
                     </dl>
                   )}
-                  <div className="mt-auto pt-5"><ButtonLink className="w-full" href={segmentCta(festival,segment).href}>{segmentCta(festival,segment).label}</ButtonLink></div>
+                  <div className="mt-auto pt-3 sm:pt-5"><ButtonLink className="w-full" href={segmentCta(festival,segment).href}>{segmentCta(festival,segment).label}</ButtonLink></div>
                 </li>
               ))}
             </ol>
@@ -250,7 +250,7 @@ export default async function FestivalDetailPage({
         </Container>
       </section>
 
-      <section id="schedule" className="site-surface py-18 sm:py-24">
+      <section id="schedule" className="site-surface py-12 sm:py-24">
         <Container>
           <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
             <SectionHeading
@@ -293,7 +293,7 @@ export default async function FestivalDetailPage({
 
       <section
         id="results"
-        className="border-y border-slate-200 bg-slate-50 py-18 sm:py-24"
+        className="border-y border-slate-200 bg-slate-50 py-12 sm:py-24"
       >
         <Container>
           <SectionHeading
@@ -342,7 +342,7 @@ export default async function FestivalDetailPage({
 
       <section
         id="partners"
-        className="science-grid relative overflow-hidden border-y border-slate-200 bg-slate-50 py-18 sm:py-24"
+        className="science-grid relative overflow-hidden border-y border-slate-200 bg-slate-50 py-12 sm:py-24"
       >
         <div
           aria-hidden="true"
@@ -440,7 +440,7 @@ export default async function FestivalDetailPage({
         </Container>
       </section>
 
-      <section id="resources" className="site-surface py-18 sm:py-24">
+      <section id="resources" className="site-surface py-12 sm:py-24">
         <Container>
           <div className="grid overflow-hidden rounded-[2rem] border border-surface-border bg-slate-50 shadow-soft lg:grid-cols-[0.92fr_1.08fr]">
             <div className="p-7 sm:p-10 lg:p-12">
@@ -494,7 +494,7 @@ export default async function FestivalDetailPage({
       </section>
 
       {otherEditions.length > 0 && (
-        <section className="border-t border-slate-200 bg-slate-50 py-18 sm:py-24">
+        <section className="border-t border-slate-200 bg-slate-50 py-12 sm:py-24">
           <Container>
             <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
               <SectionHeading
@@ -559,7 +559,7 @@ function FestivalHero({ festival }: { festival: Festival }) {
           </span>
         </nav>
 
-        <div className="mt-10 grid items-center gap-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16">
+        <div className="mt-7 grid items-center gap-7 sm:mt-10 sm:gap-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16">
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <StatusBadge tone={festival.status === "upcoming" ? "teal" : "slate"}>
@@ -572,14 +572,14 @@ function FestivalHero({ festival }: { festival: Festival }) {
             <h1 className="mt-6 text-balance font-display text-4xl font-black leading-[1.05] tracking-[-0.05em] sm:text-5xl lg:text-6xl">
               {festival.title}
             </h1>
-            <p className="mt-5 max-w-2xl text-lg font-bold leading-7 text-teal-300">
+            {festival.theme && <p className="mt-4 max-w-2xl text-lg font-bold leading-7 text-teal-300 sm:mt-5">
               {festival.theme}
-            </p>
+            </p>}
             <p className="mt-5 max-w-2xl leading-8 text-slate-300">
               {festival.summary}
             </p>
 
-            <dl className="mt-8 grid gap-4 border-y border-white/10 py-6 sm:grid-cols-2">
+            <dl className="mt-6 grid gap-4 border-y border-white/10 py-4 sm:mt-8 sm:grid-cols-2 sm:py-6">
               <div className="flex items-start gap-3">
                 <Icon name="calendar" className="mt-0.5 text-science-300" />
                 <div>
@@ -591,7 +591,7 @@ function FestivalHero({ festival }: { festival: Festival }) {
                   </dd>
                 </div>
               </div>
-              <div className="flex items-start gap-3">
+              {festival.venue && <div className="flex items-start gap-3">
                 <Icon name="location" className="mt-0.5 text-science-300" />
                 <div>
                   <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -601,10 +601,10 @@ function FestivalHero({ festival }: { festival: Festival }) {
                     {festival.venue}
                   </dd>
                 </div>
-              </div>
+              </div>}
             </dl>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row">
               <ButtonLink href="#segments" variant="secondary">
                 Explore segments
               </ButtonLink>

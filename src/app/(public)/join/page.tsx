@@ -26,7 +26,7 @@ export default function JoinPage() {
         <div className="rounded-2xl border border-teal-300/20 bg-teal-300/10 p-5 lg:max-w-xs"><p className="text-xs font-extrabold uppercase tracking-[0.13em] text-teal-300">Intake status</p><p className="mt-2 font-extrabold text-white">Next orientation to be announced</p><p className="mt-2 text-xs leading-5 text-slate-300">Watch official club notices for the confirmed date.</p></div>
       </PageHero>
 
-      <section className="site-surface py-16 sm:py-20">
+      <section className="site-surface py-12 sm:py-20">
         <Container>
           <div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr] lg:items-start">
             <div className="lg:sticky lg:top-28">
@@ -48,7 +48,7 @@ export default function JoinPage() {
         </Container>
       </section>
 
-      <section className="science-grid border-y border-slate-200 bg-slate-50 py-16 sm:py-20">
+      <section className="science-grid border-y border-slate-200 bg-slate-50 py-12 sm:py-20">
         <Container>
           <div className="mx-auto max-w-2xl text-center"><span className="eyebrow">Membership pathway</span><h2 className="mt-4 text-balance font-display text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">Three simple steps to begin.</h2><p className="mt-4 leading-7 text-slate-600">The final process and dates will be published after approval by the club authority.</p></div>
           <ol className="relative mt-10 grid gap-5 lg:grid-cols-3">
@@ -65,7 +65,7 @@ export default function JoinPage() {
 
       <JoinClubSection />
 
-      <section className="science-grid border-t border-slate-200 bg-slate-50 py-16 sm:py-20">
+      <section className="science-grid border-t border-slate-200 bg-slate-50 py-12 sm:py-20">
         <Container>
           <div className="cta-panel relative overflow-hidden rounded-[2rem] p-7 text-white sm:p-10 lg:flex lg:items-center lg:justify-between lg:gap-12 lg:p-14">
             <div className="max-w-2xl"><span className="text-xs font-extrabold uppercase tracking-[0.14em] text-teal-300">Stay ready</span><h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Want to know when intake opens?</h2><p className="mt-4 leading-7 text-slate-300">Follow the official channels for the next orientation notice, or email the club with a concise membership question.</p></div>

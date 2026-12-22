@@ -146,7 +146,7 @@ export default async function ActivityDetailPage({ params }: ActivityPageProps) 
           </Container>
         </header>
 
-        <section aria-labelledby="activity-overview" className="site-surface py-16 sm:py-20 lg:py-24">
+        <section aria-labelledby="activity-overview" className="site-surface py-12 sm:py-20 lg:py-24">
           <Container className="grid gap-12 lg:grid-cols-[1fr_340px] lg:gap-16">
             <div>
               <p className="eyebrow">Activity brief</p>
@@ -256,7 +256,7 @@ export default async function ActivityDetailPage({ params }: ActivityPageProps) 
         )}
 
         {activity.gallery.length > 0 && (
-          <section aria-label="Activity gallery" className="science-grid bg-slate-50 py-16 sm:py-20 lg:py-24">
+          <section aria-label="Activity gallery" className="science-grid bg-slate-50 py-12 sm:py-20 lg:py-24">
             <Container>
               <SectionHeading
                 eyebrow="Supporting artwork"
@@ -285,7 +285,7 @@ export default async function ActivityDetailPage({ params }: ActivityPageProps) 
         )}
       </article>
 
-      <section aria-label="More activities" className="site-surface py-16 sm:py-20 lg:py-24">
+      <section aria-label="More activities" className="site-surface py-12 sm:py-20 lg:py-24">
         <Container>
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <SectionHeading eyebrow="Keep exploring" title="More club activities" />

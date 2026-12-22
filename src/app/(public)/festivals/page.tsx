@@ -56,7 +56,7 @@ export default async function FestivalsPage() {
         </div>
       </PageHero>
 
-      <section className="site-surface py-18 sm:py-24">
+      <section className="site-surface py-12 sm:py-24">
         <Container>
           <div className="grid gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:items-end">
             {featuredFestival ? <SectionHeading
@@ -87,7 +87,7 @@ export default async function FestivalsPage() {
 
       <section
         id="archive"
-        className="science-grid border-y border-slate-200 bg-slate-50 py-18 sm:py-24"
+        className="science-grid border-y border-slate-200 bg-slate-50 py-12 sm:py-24"
       >
         <Container>
           <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">

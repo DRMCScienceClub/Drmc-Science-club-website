@@ -56,7 +56,7 @@ export default async function AboutPage() {
         </div>
       </PageHero>
 
-      <section aria-label="Our purpose" className="site-surface py-16 sm:py-20 lg:py-24">
+      <section aria-label="Our purpose" className="site-surface py-12 sm:py-20 lg:py-24">
         <Container className="grid gap-10 lg:grid-cols-[.82fr_1.18fr] lg:items-start lg:gap-16">
           <SectionHeading
             eyebrow="Our purpose"
@@ -147,7 +147,7 @@ export default async function AboutPage() {
         </Container>
       </section>
 
-      <section aria-label="How the club works" className="site-surface py-16 sm:py-20 lg:py-24">
+      <section aria-label="How the club works" className="site-surface py-12 sm:py-20 lg:py-24">
         <Container>
           <div className="grid gap-10 lg:grid-cols-[.72fr_1.28fr] lg:items-start lg:gap-16">
             <div>
@@ -268,7 +268,7 @@ export default async function AboutPage() {
         </Container>
       </section>
 
-      <section aria-labelledby="institutional-home" className="border-y border-slate-200 bg-slate-50 py-16 sm:py-20">
+      <section aria-labelledby="institutional-home" className="border-y border-slate-200 bg-slate-50 py-12 sm:py-20">
         <Container>
           <div className="surface-card rounded-[2rem] border border-surface-border p-7 shadow-soft sm:p-10 lg:grid lg:grid-cols-[auto_1fr_auto] lg:items-center lg:gap-9">
             <span className="inline-flex size-16 items-center justify-center rounded-2xl bg-navy-950">
@@ -288,7 +288,7 @@ export default async function AboutPage() {
         </Container>
       </section>
 
-      <section className="quiet-dark-band relative overflow-hidden py-16 sm:py-20">
+      <section className="quiet-dark-band relative overflow-hidden py-12 sm:py-20">
         <div aria-hidden="true" className="absolute -right-20 -top-28 size-80 rounded-full border border-teal-300/15" />
         <Container className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">

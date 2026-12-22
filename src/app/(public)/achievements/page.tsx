@@ -46,7 +46,7 @@ export default async function AchievementsPage() {
         </dl>
       </PageHero>
 
-      <section aria-labelledby="achievement-archive-title" className="site-surface py-16 sm:py-20 lg:py-24">
+      <section aria-labelledby="achievement-archive-title" className="site-surface py-12 sm:py-20 lg:py-24">
         <Container>
           <div className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:items-end">
             <SectionHeading

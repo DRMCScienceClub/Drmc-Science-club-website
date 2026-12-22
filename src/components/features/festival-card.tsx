@@ -50,7 +50,7 @@ export function FestivalCard({
           </>
         )}
       </Link>
-      <div className="p-5 sm:p-6">
+      <div className="p-4 sm:p-6">
         {isArchivePoster && (
           <StatusBadge tone="slate">Poster archive</StatusBadge>
         )}
@@ -62,11 +62,11 @@ export function FestivalCard({
         >
           {festival.theme}
         </p>
-        <h3 className="mt-3 font-display text-2xl font-extrabold tracking-[-0.03em] text-navy-950">
+        <h3 className="mt-2 font-display text-xl font-extrabold tracking-[-0.03em] text-navy-950 sm:mt-3 sm:text-2xl">
           <Link href={`/festivals/${festival.slug}`} className="rounded-sm transition-colors hover:text-science-700">{festival.title}</Link>
         </h3>
-        <p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-600">{festival.summary}</p>
-        <div className="mt-5 grid gap-2 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-500 sm:grid-cols-2">
+        <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600 sm:mt-3">{festival.summary}</p>
+        <div className="mt-4 grid gap-2 border-t border-slate-100 pt-3 text-xs font-semibold text-slate-500 sm:mt-5 sm:grid-cols-2 sm:pt-4">
           <span className="inline-flex items-center gap-2"><Icon name="calendar" className="size-4 text-science-600" />{festival.dateLabel}</span>
           {festival.venue && <span className="inline-flex items-center gap-2"><Icon name="location" className="size-4 text-science-600" />{festival.venue}</span>}
         </div>

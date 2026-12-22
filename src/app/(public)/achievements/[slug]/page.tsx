@@ -94,7 +94,7 @@ export default async function AchievementDetailPage({
           </Container>
         </header>
 
-        <section className="site-surface py-16 sm:py-20">
+        <section className="site-surface py-12 sm:py-20">
           <Container className="grid gap-10 lg:grid-cols-[1fr_20rem]">
             <div>
               <span className="eyebrow">Verified distinction</span>
@@ -125,7 +125,7 @@ export default async function AchievementDetailPage({
       </article>
 
       {Boolean(achievement.gallery?.length) && (
-        <section aria-label="Achievement gallery" className="science-grid border-t border-slate-200 bg-slate-50 py-16 sm:py-20">
+        <section aria-label="Achievement gallery" className="science-grid border-t border-slate-200 bg-slate-50 py-12 sm:py-20">
           <Container>
             <SectionHeading eyebrow="Supporting evidence" title="Additional approved photographs" />
             <div className="mt-9 grid gap-5 md:grid-cols-2">
@@ -136,7 +136,7 @@ export default async function AchievementDetailPage({
       )}
 
       {related.length > 0 && (
-        <section className="science-grid border-t border-slate-200 bg-slate-50 py-16 sm:py-20">
+        <section className="science-grid border-t border-slate-200 bg-slate-50 py-12 sm:py-20">
           <Container>
             <SectionHeading eyebrow="Keep exploring" title="More student achievements" />
             <div className="mt-9 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

@@ -59,7 +59,7 @@ export default async function MagazinesPage() {
       {featuredIssue ? (
         <FeaturedIssue issue={featuredIssue} />
       ) : (
-        <section className="site-surface py-18 sm:py-24">
+        <section className="site-surface py-12 sm:py-24">
           <Container>
             <EmptyState
               title="No magazine issues are published yet"
@@ -72,7 +72,7 @@ export default async function MagazinesPage() {
 
       <section
         id="archive"
-        className="science-grid border-y border-slate-200 bg-slate-50 py-18 sm:py-24"
+        className="science-grid border-y border-slate-200 bg-slate-50 py-12 sm:py-24"
       >
         <Container>
           <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
@@ -112,7 +112,7 @@ export default async function MagazinesPage() {
         </Container>
       </section>
 
-      <section className="site-surface py-18 sm:py-24">
+      <section className="site-surface py-12 sm:py-24">
         <Container>
           <SectionHeading
             eyebrow="Editorial practice"
@@ -195,7 +195,7 @@ export default async function MagazinesPage() {
 
 function FeaturedIssue({ issue }: { issue: MagazineIssue }) {
   return (
-    <section className="site-surface overflow-hidden py-18 sm:py-24">
+    <section className="site-surface overflow-hidden py-12 sm:py-24">
       <Container>
         <div className="science-grid-dark relative grid overflow-hidden rounded-[2rem] bg-navy-950 text-white shadow-soft lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
           <div className="relative flex items-center justify-center overflow-hidden px-8 py-10 sm:py-12">

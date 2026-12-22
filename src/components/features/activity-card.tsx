@@ -10,7 +10,7 @@ export function ActivityCard({ activity, featured = false }: { activity: Activit
 
   return (
     <article data-reveal="up" className={cn("surface-card group flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-surface-border shadow-card", featured && "lg:grid lg:grid-cols-[1.15fr_1fr]")}>
-      <Link href={`/activities/${activity.slug}`} className={cn("relative block h-56 overflow-hidden sm:h-60 lg:h-64", isPosterRecord ? "bg-slate-100" : "bg-navy-900", featured && "lg:h-full lg:min-h-64")} aria-label={`View ${activity.title}`}>
+      <Link href={`/activities/${activity.slug}`} className={cn("relative block h-44 overflow-hidden sm:h-60 lg:h-64", isPosterRecord ? "bg-slate-100" : "bg-navy-900", featured && "lg:h-full lg:min-h-64")} aria-label={`View ${activity.title}`}>
         <Image
           src={activity.image.src}
           alt={activity.image.alt}
@@ -37,7 +37,7 @@ export function ActivityCard({ activity, featured = false }: { activity: Activit
         <div className="mt-auto pt-5">
           <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-sm">
             <span className="inline-flex min-w-0 items-center gap-2 truncate text-slate-500"><Icon name="location" className="size-4 text-teal-600" /><span className="truncate">{activity.location}</span></span>
-            <Link href={`/activities/${activity.slug}`} aria-label={`Read more about ${activity.title}`} className="ml-3 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-science-50 text-science-700 transition-colors group-hover:bg-science-600 group-hover:text-white"><Icon name="arrow-right" className="size-4" /></Link>
+            <Link href={`/activities/${activity.slug}`} aria-label={`Read more about ${activity.title}`} className="ml-3 inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-science-50 text-science-700 transition-colors group-hover:bg-science-600 group-hover:text-white"><Icon name="arrow-right" className="size-4" /></Link>
           </div>
         </div>
       </div>

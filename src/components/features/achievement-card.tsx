@@ -21,7 +21,7 @@ export function AchievementCard({ achievement }: { achievement: Achievement & { 
       data-reveal="up"
       className="surface-card group flex h-full scroll-mt-28 flex-col overflow-hidden rounded-3xl border border-surface-border shadow-card"
     >
-      <div className={`relative h-56 overflow-hidden sm:h-60 lg:h-64 ${isPoster ? "bg-slate-100" : "bg-navy-900"}`}>
+      <div className={`relative h-44 overflow-hidden sm:h-60 lg:h-64 ${isPoster ? "bg-slate-100" : "bg-navy-900"}`}>
         <Image
           src={achievement.image.src}
           alt={achievement.image.alt}
@@ -86,7 +86,7 @@ export function AchievementCard({ achievement }: { achievement: Achievement & { 
         )}
         {achievement.slug && (
           <div className={hasMetadata ? "pt-4" : "mt-auto pt-5"}>
-            <Link href={`/achievements/${achievement.slug}`} className="inline-flex min-h-9 items-center gap-2 text-sm font-extrabold text-science-700 hover:text-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-600">
+            <Link href={`/achievements/${achievement.slug}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold text-science-700 hover:text-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-600">
               View achievement <Icon name="arrow-right" className="size-4" />
             </Link>
           </div>

@@ -63,6 +63,18 @@ export function SiteHeader() {
         </button>
       </div>
 
+      <nav aria-label="Quick links" className="border-t border-paper-200/70 xl:hidden">
+        <div className={cn(publicContainerClassName, "flex gap-1 overflow-x-auto py-1.5 [scrollbar-width:none]")}>
+          {[
+            { label: "Home", href: "/" },
+            { label: "Festivals", href: "/festivals" },
+            { label: "Activities", href: "/activities" },
+            { label: "Achievements", href: "/achievements" },
+            { label: "Contact", href: "/contact" },
+          ].map((item) => <Link key={item.href} href={item.href} aria-current={isActive(pathname, item.href) ? "page" : undefined} className={cn("inline-flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm font-bold", isActive(pathname, item.href) ? "bg-science-100 text-science-800" : "text-slate-600 hover:bg-paper-100 hover:text-navy-950")}>{item.label}</Link>)}
+        </div>
+      </nav>
+
       <div id="mobile-navigation" hidden={!open} className="mobile-menu-enter max-sm:max-h-[calc(100dvh-4.75rem)] max-sm:overflow-y-auto max-sm:overscroll-contain border-t border-paper-200 bg-paper-50 xl:hidden">
         <nav aria-label="Mobile navigation" className={cn(publicContainerClassName, "grid gap-1 py-3 sm:py-5")}>
           {standardNavigation.map((item) => (

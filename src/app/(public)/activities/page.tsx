@@ -58,7 +58,7 @@ export default async function ActivitiesPage() {
         </dl>
       </PageHero>
 
-      <section aria-label="Upcoming activities" className="site-surface py-16 sm:py-20 lg:py-24">
+      <section aria-label="Upcoming activities" className="site-surface py-12 sm:py-20 lg:py-24">
         <Container>
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <SectionHeading
@@ -117,7 +117,7 @@ export default async function ActivitiesPage() {
         </Container>
       </section>
 
-      <section id="activity-archive" aria-label="Completed activities" className="site-surface py-16 sm:py-20 lg:py-24">
+      <section id="activity-archive" aria-label="Completed activities" className="site-surface py-12 sm:py-20 lg:py-24">
         <Container>
           <SectionHeading
             eyebrow="Field notes"

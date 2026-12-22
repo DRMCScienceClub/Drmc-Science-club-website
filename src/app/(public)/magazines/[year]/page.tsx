@@ -85,7 +85,7 @@ export default async function MagazineDetailPage({
     <main>
       <MagazineHero issue={issue} />
 
-      <section className="site-surface py-18 sm:py-24">
+      <section className="site-surface py-12 sm:py-24">
         <Container className="grid gap-12 lg:grid-cols-[1fr_21rem] lg:gap-16">
           <article>
             <span className="eyebrow">About the issue</span>
@@ -173,7 +173,7 @@ export default async function MagazineDetailPage({
       </section>
 
       {otherIssues.length > 0 && (
-        <section className="site-surface py-18 sm:py-24">
+        <section className="site-surface py-12 sm:py-24">
           <Container>
             <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
               <SectionHeading

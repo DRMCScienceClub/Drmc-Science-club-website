@@ -42,7 +42,7 @@ export function RegistrationJourney({festival,segment,rules,state,initialStep}:P
     ["Registration opens",dhakaLabel(festival.registration.opensAt)],
     ["Registration closes",dhakaLabel(festival.registration.closesAt)],
   ].filter((item):item is [string,string]=>Boolean(item[1]));
-  return <main className="site-surface min-h-[70vh] py-10 sm:py-16"><div className="mx-auto max-w-4xl space-y-8 px-4 sm:px-8">
+  return <main className="site-surface min-h-[70vh] py-8 sm:py-16"><div className="mx-auto max-w-4xl space-y-6 px-4 sm:space-y-8 sm:px-8">
     <Link href={back} className="inline-flex min-h-11 items-center font-bold text-science-700 underline underline-offset-4">← Back to segment selection</Link>
     <header className="space-y-3"><p className="eyebrow">{step==="form"?"Step 2 · Registration form":"Step 1 · Information and rules"}</p><p className="font-bold text-teal-700">{festival.title}</p><h1 className="font-display text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">{segment.title}</h1></header>
     {step==="info"&&<div className="space-y-6">
