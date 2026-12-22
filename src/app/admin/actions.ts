@@ -918,7 +918,7 @@ export async function inviteAdministratorAction(
   }
   const kind = invitationKindForAccount(Boolean(knownProfile), earlierInvitations ?? []);
   const expiresAt = new Date(Date.now() + INVITE_LIFETIME_MINUTES * 60_000);
-  const inviterName = current.displayName || current.email || "A super administrator";
+  const inviterName = current.displayName || current.email || "A club administrator";
   const roleAccess = {
     editor: "edit and publish website content",
     executive_admin: "edit website content and manage editors and executive administrators",

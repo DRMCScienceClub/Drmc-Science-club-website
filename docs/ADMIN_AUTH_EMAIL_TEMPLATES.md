@@ -12,6 +12,13 @@ user receiving a renewed invitation), and **Reset password**. Save them in
 the matching Supabase dashboard sections. Subject lines are listed separately.
 Supabase applies its configured SMTP provider to all four.
 
+The role text is supplied by the website through `{{ .Data.intended_role }}`
+and `{{ .Data.role_access }}`. With the role transition migrations applied,
+these display **Editor**, **Executive admin**, or **Super admin** according to
+the role selected by the inviter. Existing pending invitations are superseded
+by the transition and must be resent; editing a template does not update an
+email that has already been sent.
+
 ## Invite user
 
 Subject: `You're invited to administer the DRMC Science Club website`
@@ -47,7 +54,7 @@ the link. Otherwise your existing password stays the same.”
 ## Confirm sign up
 
 Supabase sends this template when a previously invited Auth user is still
-unconfirmed and a super administrator resends the invitation with
+unconfirmed and an authorized administrator resends the invitation with
 `signInWithOtp`. This is **not** the Magic link template. Without the invitation
 ID and nonce in this template, the website rejects the new link even though
 Supabase sent a fresh OTP.
@@ -120,7 +127,7 @@ Paste this entire body into the **Confirm sign up** email template:
               </p>
               <p style="margin:24px 0 0;font-size:13px;line-height:1.7;color:#526378;">
                 If you were not expecting this invitation, you can safely ignore it. If this link expires,
-                ask a super administrator to send a new one.
+                ask an administrator with invitation access to send a new one.
               </p>
             </td>
           </tr>
