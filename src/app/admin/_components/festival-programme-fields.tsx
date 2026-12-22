@@ -17,6 +17,7 @@ type Segment = {
   title: string;
   category: string;
   summary: string;
+  instructions: string;
   eligibility: string;
   teamSize: string;
   fee: string;
@@ -96,7 +97,7 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
       maxMembers: value.maxMembers==null?undefined:Number(value.maxMembers), sameInstitution: value.sameInstitution === true,
       eligibleClasses:Array.isArray(value.eligibleClasses)?value.eligibleClasses.filter((v):v is string=>typeof v==="string"):[],
       categoryRules:Array.isArray(value.categoryRules)?value.categoryRules as CategoryRule[]:[],allowMixedClasses:value.allowMixedClasses===true,
-      summary: String(value.summary ?? ""), eligibility: String(value.eligibility ?? ""),
+      summary: String(value.summary ?? ""), instructions: String(value.instructions ?? ""), eligibility: String(value.eligibility ?? ""),
       teamSize: String(value.teamSize ?? ""), fee: String(value.fee ?? ""),
     };
   }));
@@ -108,7 +109,7 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
   const serialized = JSON.stringify(assignSegmentSlugs(segments), null, 2);
 
   return (
-    <FieldShell title="Festival segments" description="Add competitions, olympiads, exhibitions, workshops, and other programme segments." count={segments.length} addLabel="Add segment" onAdd={() => setSegments((current) => [...current, { slug: "", title: "", category: "", summary: "", eligibility: "", teamSize: "", fee: "" }])} errors={errors}>
+    <FieldShell title="Festival segments" description="Add competitions, olympiads, exhibitions, workshops, and other programme segments." count={segments.length} addLabel="Add segment" onAdd={() => setSegments((current) => [...current, { slug: "", title: "", category: "", summary: "", instructions: "", eligibility: "", teamSize: "", fee: "" }])} errors={errors}>
       <textarea name="segments_json" value={serialized} readOnly hidden />
       {segments.map((segment, index) => (
         <article key={index} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -136,7 +137,8 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
             <TextInput label="Eligibility" value={segment.eligibility} onChange={(value) => update(index, { eligibility: value })} />
             <TextInput label="Team size" value={segment.teamSize} onChange={(value) => update(index, { teamSize: value })} />
             <TextInput label="Fee" value={segment.fee} onChange={(value) => update(index, { fee: value })} />
-            <label className="block text-xs font-extrabold text-navy-900 sm:col-span-2 lg:col-span-3">Summary<textarea value={segment.summary} onChange={(event) => update(index, { summary: event.target.value })} rows={2} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold leading-6" /></label>
+            <label className="block text-xs font-extrabold text-navy-900 sm:col-span-2 lg:col-span-3">Short description<textarea value={segment.summary} onChange={(event) => update(index, { summary: event.target.value })} rows={2} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold leading-6" /><span className="mt-1 block font-normal text-slate-500">Only one line appears on the segment card. The full text appears before registration.</span></label>
+            <label className="block text-xs font-extrabold text-navy-900 sm:col-span-2 lg:col-span-3">Registration information and rules<textarea value={segment.instructions} onChange={(event) => update(index, { instructions: event.target.value })} rows={7} maxLength={20000} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold leading-6" /><span className="mt-1 block font-normal text-slate-500">Shown in full on the information step before the form. Separate paragraphs with a blank line. Optional for historical segments.</span></label>
           </div>
         </article>
       ))}

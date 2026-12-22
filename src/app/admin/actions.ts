@@ -495,6 +495,7 @@ export async function saveCmsRecordAction(
     const parsed = z.array(z.looseObject({
       title: z.string().trim().min(1),
       slug: z.string().optional(),
+      instructions: z.string().max(20000).optional(),
     })).safeParse(parseJsonField(values.segments_json, null));
     if (!parsed.success) {
       const message = "Give every festival segment a title or remove the empty segment.";

@@ -19,8 +19,6 @@ export function LogoMark({
   hero?: boolean;
   prominent?: boolean;
 }) {
-  const isPriorityArtwork = hero || prominent;
-
   return (
     <span
       aria-hidden="true"
@@ -38,7 +36,8 @@ export function LogoMark({
         src={clubLogoArtwork}
         alt=""
         fill
-        preload={isPriorityArtwork}
+        loading={hero ? "eager" : undefined}
+        preload={prominent}
         quality={100}
         sizes={hero ? "(min-width: 1280px) 560px, (min-width: 1024px) 42vw, 88vw" : prominent ? "192px" : "72px"}
         className="object-contain"

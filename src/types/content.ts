@@ -82,6 +82,7 @@ export interface FestivalSegment {
   title: string;
   category: string;
   summary?: string;
+  instructions?: string;
   eligibility?: string;
   teamSize?: string;
   fee?: string;

@@ -1,7 +1,7 @@
 import {groupResultsByCategory} from "@/lib/festival-results";
 import {FestivalResultDetails} from "@/components/festival-result-details";
 import type { Metadata } from "next";
-import {segmentDestinationState} from "@/lib/segment-registration";
+import {registrationRules,segmentDestinationState} from "@/lib/segment-registration";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -171,50 +171,45 @@ export default async function FestivalDetailPage({
             }
           />
           {festival.segments.length > 0 ? (
-            <ol className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <ol className="mt-10 flex flex-wrap justify-center gap-5">
               {festival.segments.map((segment, index) => (
                 <li
                   key={segment.slug}
-                  className="surface-card group flex h-full flex-col rounded-3xl border border-surface-border p-6 shadow-card transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-science-400 hover:shadow-soft sm:p-7"
+                  className="surface-card group flex min-w-0 w-full flex-col rounded-3xl border border-surface-border p-5 shadow-card transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-science-400 hover:shadow-soft md:w-[calc((100%_-_1.25rem)/2)] xl:w-[calc((100%_-_2.5rem)/3)]"
                 >
                   <div className="flex items-center justify-between gap-4">
-                    <span className="inline-flex size-10 items-center justify-center rounded-xl bg-science-50 font-display text-sm font-black text-science-700">
+                    <span className="inline-flex size-9 items-center justify-center rounded-xl bg-science-50 font-display text-xs font-black text-science-700">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <span className="text-right text-[0.68rem] font-extrabold uppercase tracking-[0.12em] text-teal-700">
                       {segment.category}
                     </span>
                   </div>
-                  <h3 className="mt-5 font-display text-2xl font-extrabold tracking-[-0.025em] text-navy-950">
+                  <h3 className="mt-4 font-display text-xl font-extrabold tracking-[-0.025em] text-navy-950">
                     {segment.title}
                   </h3>
-                  <p className="mt-3 flex-1 text-sm leading-6 text-slate-600">
-                    {segment.summary ??
-                      (usesPublishedProgramme
-                        ? "Recorded in the published event programme."
-                        : "Listed on the supplied archive poster.")}
-                  </p>
-                  {(segment.eligibility || segment.teamSize || segment.fee) && (
-                    <dl className="mt-6 grid gap-3 border-t border-slate-200 pt-5 text-sm">
+                  {segment.summary?.trim() && <p className="mt-2 truncate text-sm leading-6 text-slate-600" title={segment.summary}>{segment.summary.trim().split(/\r?\n/)[0]}</p>}
+                  {(segment.eligibility || segment.teamSize || segment.fee || registrationRules(segment)) && (
+                    <dl className="mt-4 grid gap-2 border-t border-surface-border pt-4 text-sm">
                       {segment.eligibility && (
                         <div>
                           <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
                             Eligibility
                           </dt>
-                          <dd className="mt-1 font-semibold leading-5 text-slate-700">
+                          <dd className="mt-1 truncate font-semibold leading-5 text-slate-700" title={segment.eligibility}>
                             {segment.eligibility}
                           </dd>
                         </div>
                       )}
                       {(segment.teamSize || segment.fee) && (
                         <div className="grid grid-cols-2 gap-3">
-                          {segment.teamSize && (
+                          {(registrationRules(segment)||segment.teamSize) && (
                             <div>
                               <dt className="text-xs font-bold uppercase tracking-wider text-slate-500">
                                 Entry
                               </dt>
                               <dd className="mt-1 font-semibold text-slate-700">
-                                {segment.teamSize}
+                                {registrationRules(segment)?.team?`${registrationRules(segment)!.min}–${registrationRules(segment)!.max}`:registrationRules(segment)?"Individual":segment.teamSize}
                               </dd>
                             </div>
                           )}
@@ -232,7 +227,7 @@ export default async function FestivalDetailPage({
                       )}
                     </dl>
                   )}
-                  <ButtonLink className="mt-5 w-full" href={segmentCta(festival,segment).href}>{segmentCta(festival,segment).label}</ButtonLink>
+                  <div className="mt-auto pt-5"><ButtonLink className="w-full" href={segmentCta(festival,segment).href}>{segmentCta(festival,segment).label}</ButtonLink></div>
                 </li>
               ))}
             </ol>
