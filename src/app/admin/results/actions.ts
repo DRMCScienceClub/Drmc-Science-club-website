@@ -52,10 +52,10 @@ export async function saveResult(form:FormData) {
 }
 
 
-export async function findRegistration(f:string,s:string,q:string){
+export async function findRegistration(f:string,s:string,q:string,page=0){
   await requireRole(["editor","super_admin"],"/admin/results");
   const db=await createSupabaseServerClient();
-  const {data,error}=await db.rpc("find_result_registrations",{f,s,q:q.slice(0,180)});
+  const {data,error}=await db.rpc("find_result_registrations_page",{f,s,q:q.trim().slice(0,180),page_offset:Math.max(0,page)*30,page_size:31});
   if(error)throw new Error("Registration search failed.");
   return data as {id:string;number:string;team:string;roster:{name:string;institution:string;grade:string;category:string}[]}[];
 }
