@@ -13,6 +13,8 @@
 .registration-paper table {width:100%;table-layout:fixed;border-collapse:collapse;font-size:8pt}
 .registration-paper th,.registration-paper td {border:.5pt solid #91a2b1;text-align:center;padding:1mm .5mm;min-height:5.5mm}
 .registration-paper td.registration-number {white-space:nowrap;overflow-wrap:normal;font-size:7pt;font-variant-numeric:tabular-nums}
+.sheet-group-label {display:block;margin-top:.6mm;text-align:left;font-size:6.5pt;font-weight:bold;color:#365672}
+.sheet-group-start td {border-top:1pt solid #365672}
 .registration-paper th {background:#eaf0f4;font-weight:bold}
 .attendance-box {display:inline-block;width:3mm;height:3mm;border:.65pt solid #62798a;vertical-align:middle}
 .registration-paper footer {margin-top:auto;border-top:.7pt solid #62798a;display:flex;justify-content:space-between;padding-top:1.5mm;font-size:7pt}
@@ -23,7 +25,8 @@
   html:has(.registration-paper),html:has(.registration-paper) body {background:white!important;margin:0!important}
   body:has(.registration-paper) .sheet-toolbar,body:has(.registration-paper) nextjs-portal {display:none!important}
   .sheet-preview {overflow:visible!important}
-  .registration-paper {margin:0;break-inside:avoid}
+  .registration-paper {margin:0}
   .registration-paper + .registration-paper {break-before:page}
-  .registration-paper tr {break-inside:avoid}
+  .registration-paper thead {display:table-header-group}
+  .registration-paper tr {break-inside:avoid-page;page-break-inside:avoid}
 }

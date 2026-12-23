@@ -250,25 +250,15 @@ The Contact page and `/join` offer online applications and separate official off
 
 Apply the new `202610070006_science_club_applications.sql` migration once before using online applications. See [membership setup and verification](./docs/membership-applications.md) for exact Supabase steps, permissions, routes, and the future blank-form download.
 
-# Registration email lookup
+# Festival registration cards and confirmation
 
-The public **Find my registration** page uses a separate email verification code, not a participant account. Apply `202612060019_registration_code_lookup.sql` after migration 018 in a staging Supabase project before using the lookup. Run `supabase/tests/registration_code_lookup.sql` there; its fixtures roll back. The administrator Supabase Auth session and its mail settings are separate.
+The public **Find my registration** page accepts one exact registration number and shows only that registration card. No email code, account, or existing session is needed to view and print it. The card contains festival and participant/team information and its current status; it never exposes email addresses, phone numbers, or private notes. Lookup is read-only and rate limited by hashed client address and registration number.
 
-To send registration codes without a domain, enable **2-Step Verification** on the club Gmail account, then create a Google **App Password** for this site. Put these values in `.env.local` for local use and in **Vercel → Project → Settings → Environment Variables** for Production (and Preview if testing there):
+Before enabling this flow, apply `supabase/migrations/202612230002_public_registration_card_lookup.sql` after all earlier registration migrations. It creates a private attempt log and a service-role-only card function. Apply it to staging first and test with synthetic individual and team registrations. The existing `REGISTRATION_LOOKUP_SECRET` (at least 32 characters) remains necessary to hash rate-limit keys and for short-lived confirmation card links. It must be server-only in `.env.local` and Vercel, never committed.
 
-```dotenv
-REGISTRATION_LOOKUP_SECRET=<random secret of at least 32 characters>
-REGISTRATION_SMTP_USER=<club-address@gmail.com>
-REGISTRATION_SMTP_APP_PASSWORD=<16-character Google App Password>
-```
+Participation confirmation remains separate: new registrations receive an email code and a link to `/festival-registration/confirm`. Entering that code verifies the participant's email and accepts that specific place. A card lookup never changes the registration. The confirmation code expires after 10 minutes; the participation deadline remains 24 hours from registration. To send confirmation codes, configure `REGISTRATION_SMTP_USER` and `REGISTRATION_SMTP_APP_PASSWORD` as server-only variables using a Gmail App Password. Supabase Dashboard SMTP settings do not supply these application variables. No change to administrator Auth SMTP is required.
 
-Use the same lookup secret across deployments that should share active verification codes. Set all three as server-only values; never prefix them with `NEXT_PUBLIC_`, commit them, or enter the normal Gmail password. The SMTP sender is the authenticated Gmail address with display name **DRMC Science Club**. The app connects to `smtp.gmail.com` on port 465 with TLS. Supabase Dashboard SMTP settings do **not** supply these Next.js/Vercel variables. Save the Vercel variables and redeploy to load them. No change to admin Auth SMTP is required.
-
-Codes expire after 10 minutes and can be used once; verified card access expires after 20 minutes. The request rate limits and resend cooldown are enforced by migration 019. Gmail can accept an SMTP message yet later delay or block delivery, so test an actual inbox in staging before relying on it.
-
-New festival registrations use a separate confirmation code for each participant. After the registration is saved, the app attempts to email each person a code and a link to `/festival-registration/confirm`; entering that code verifies the person's email and accepts only that person's place. General **Find my registration** codes continue to grant lookup access only. A leader can retry sending pending teammates' emails, but cannot use their codes. The participation deadline remains 24 hours from registration; resending a 10-minute code does not extend it. Existing pending registrations can still be confirmed through the lookup page.
-
-Before using the direct flow in staging, apply `202612090023_registration_confirmation.sql` after `202612090022_registration_contact_phone.sql` and the earlier registration migrations. It adds private confirmation challenges and acceptance timestamps. Keep `NEXT_PUBLIC_SITE_URL` set to the exact site origin used in email links, alongside the three server-only variables above. Test with controlled inboxes before deployment. No new SMTP provider or Supabase Auth configuration is needed.
+Older database lookup functions remain for compatibility with existing verification flows, but the public Find my registration page no longer invokes them. Already-issued email-authorized UUID card links remain protected by their existing 20-minute grant. Registration-number cards use the new restricted function.
 
 ## Achievement dates and ordering
 

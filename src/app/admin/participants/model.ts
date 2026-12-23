@@ -23,32 +23,27 @@ export function printRows(rows:Participant[], ids:Set<string>|null) {
   return ids ? rows.filter(r=>ids.has(r.id)) : rows;
 }
 export function sheetPages(rows:Participant[]) {
-  const groups = new Map<string,Participant[]>();
-  for(const row of rows) {
-    const key=JSON.stringify([row.festivalId,row.segment]);
-    if(!groups.has(key)) groups.set(key,[]);
-    groups.get(key)!.push(row);
-  }
   const pages:Participant[][]=[];
-  for(const group of groups.values()) {
-    const units=new Map<string,Participant[]>();
-    for(const row of group){
-      const key=row.groupId??row.id;
-      if(!units.has(key))units.set(key,[]);
-      units.get(key)!.push(row);
+  let page:Participant[]=[];
+  let used=0;
+  let previousGroup="";
+  const capacity=38;
+  for(const row of rows) {
+    const group=JSON.stringify([row.festivalId,row.segment,row.category]);
+    // Reserve space for a group heading and for names that need several lines.
+    const cost=Math.max(1,Math.ceil(row.name.length/26),Math.ceil(row.institution.length/25),Math.ceil(row.number.length/24))+(row.team?1:0);
+    const heading=group!==previousGroup?1:0;
+    if(page.length && used+cost+heading>capacity) {
+      pages.push(page);
+      page=[];
+      used=0;
+      previousGroup="";
     }
-    let page:Participant[]=[];
-    let used=0;
-    for(const unit of units.values()) {
-      const unitCost=unit.reduce((sum,row)=>sum+Math.max(1,Math.ceil(row.name.length/26),Math.ceil(row.institution.length/25))+(row.team?1:0),0);
-      if(page.length && used+unitCost>40) {pages.push(page);page=[];used=0;}
-      for(const row of unit){
-        const cost=Math.max(1,Math.ceil(row.name.length/26),Math.ceil(row.institution.length/25))+(row.team?1:0);
-        if(page.length && used+cost>40) {pages.push(page);page=[];used=0;}
-        page.push(row);used+=cost;
-      }
-    }
-    if(page.length) pages.push(page);
+    if(group!==previousGroup) used+=1;
+    page.push(row);
+    used+=cost;
+    previousGroup=group;
   }
+  if(page.length) pages.push(page);
   return pages;
 }

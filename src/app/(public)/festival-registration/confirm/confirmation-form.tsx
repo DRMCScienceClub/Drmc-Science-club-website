@@ -3,17 +3,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ConfirmationContext } from "@/lib/registration-confirmation";
-import { getLookupRows } from "../actions";
 import { getConfirmation, resendConfirmationCode, verifyAndConfirmRegistration } from "../confirmation-actions";
 
-type CardRow={id:string;verification:string;teamReady:boolean};
 function dhaka(value:string|null) {
   return value?new Date(value).toLocaleString("en-BD",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"})+" (Dhaka time)":"Not available";
 }
 export function ConfirmationForm({reference,initial}:{reference:string;initial:ConfirmationContext}) {
   const [context,setContext]=useState(initial),[code,setCode]=useState(""),[busy,setBusy]=useState(false);
   const [message,setMessage]=useState(""),[confirmed,setConfirmed]=useState(false);
-  const [card,setCard]=useState<CardRow|null>(null),[now,setNow]=useState(0);
+  const [now,setNow]=useState(0);
   useEffect(()=>{const update=()=>setNow(Date.now());const timer=window.setInterval(update,1000);update();return()=>window.clearInterval(timer)},[]);
   const wait=now?Math.max(0,Math.ceil((new Date(context.resendAfter??0).getTime()-now)/1000)):0;
   const pending=context.status==="registered"&&context.verification==="pending";
@@ -30,8 +28,6 @@ export function ConfirmationForm({reference,initial}:{reference:string;initial:C
       setMessage(result.message);
       if(result.state==="confirmed"){
         setConfirmed(true);
-        const found=await getLookupRows(context.number);
-        setCard((found.rows as CardRow[]).find(row=>row.verification==="verified")??null);
       }
       await refresh();
     }finally{setBusy(false);}
@@ -48,7 +44,7 @@ export function ConfirmationForm({reference,initial}:{reference:string;initial:C
         <button disabled={busy} className="rounded-xl bg-navy-950 px-5 py-3 font-bold text-white disabled:opacity-50">{busy?"Checking…":"Verify and confirm participation"}</button>
       </form>
       <div className="flex flex-wrap gap-4"><button type="button" disabled={busy||wait>0} onClick={()=>void resend()} className="font-bold text-science-700 underline disabled:opacity-50">{wait>0?`Resend code in ${wait}s`:"Resend code"}</button>{context.isLeader&&context.memberCount>1&&!context.teamReady&&<button type="button" disabled={busy} onClick={()=>void resend(true)} className="font-bold text-science-700 underline">Retry team emails</button>}</div>
-    </>:context.verification==="verified"?<div className="space-y-3"><h3 className="text-lg font-bold">{context.teamReady?"Your participation is confirmed":"Your participation is confirmed — waiting for other members"}</h3>{context.isLeader&&!context.teamReady&&<button type="button" disabled={busy} onClick={()=>void resend(true)} className="block font-bold text-science-700 underline">Retry sending team emails</button>}{confirmed&&card?.teamReady&&<Link className="inline-block font-bold text-science-700 underline" href={`/festival-registration/card/${encodeURIComponent(card.id)}`}>View and print card</Link>}{!confirmed&&<Link className="inline-block font-bold text-science-700 underline" href="/festival-registration">Find my registration to access your card</Link>}</div>:<p>This registration can no longer be confirmed here. If the code expired but the participation deadline is still open, request another code from this page. Otherwise, contact the organizers.</p>}
+    </>:context.verification==="verified"?<div className="space-y-3"><h3 className="text-lg font-bold">{context.teamReady?"Your participation is confirmed":"Your participation is confirmed — waiting for other members"}</h3>{context.isLeader&&!context.teamReady&&<button type="button" disabled={busy} onClick={()=>void resend(true)} className="block font-bold text-science-700 underline">Retry sending team emails</button>}{confirmed&&context.teamReady&&<Link className="inline-block font-bold text-science-700 underline" href={`/festival-registration/card/${encodeURIComponent(context.number)}`}>View and print card</Link>}{!confirmed&&<Link className="inline-block font-bold text-science-700 underline" href="/festival-registration">Find your registration card</Link>}</div>:<p>This registration can no longer be confirmed here. If the code expired but the participation deadline is still open, request another code from this page. Otherwise, contact the organizers.</p>}
     {message&&!(pending&&context.verification==="pending")&&<p role="status" className="rounded-xl border border-surface-border p-3">{message}</p>}
   </section>;
 }

@@ -506,13 +506,13 @@ html.theme-dark .accent-text { background-image: linear-gradient(100deg, #70decf
 /* The same restrained grid, orbit and signal points accompany every gridded
    section. Color variables keep the light sections softer than dark panels. */
 .science-grid {
-  --grid-teal-glow: rgba(25, 166, 154, .10);
-  --grid-gold-glow: rgba(210, 160, 61, .08);
-  --grid-teal-point: rgba(16, 134, 126, .52);
-  --grid-gold-point: rgba(185, 125, 35, .48);
-  --grid-orbit: rgba(16, 134, 126, .07);
-  --grid-line: rgba(17, 22, 28, .05);
-  --grid-step: 34px;
+  --grid-teal-glow: rgba(25, 166, 154, .16);
+  --grid-gold-glow: rgba(210, 160, 61, .12);
+  --grid-teal-point: rgba(112, 222, 207, .65);
+  --grid-gold-point: rgba(229, 191, 98, .62);
+  --grid-orbit: rgba(112, 222, 207, .05);
+  --grid-line: rgba(255, 253, 248, .045);
+  --grid-step: 38px;
 }
 .science-grid-dark, .dark-canvas, html.theme-dark .science-grid {
   --grid-teal-glow: rgba(25, 166, 154, .16);
@@ -536,6 +536,31 @@ html.theme-dark .accent-text { background-image: linear-gradient(100deg, #70decf
   background-size: auto, auto, auto, auto, auto, var(--grid-step) var(--grid-step), var(--grid-step) var(--grid-step);
 }
 html.theme-dark .surface-card.science-grid { background-image: var(--science-grid-image); }
+
+/* Gridded bands retain the club's night-sky treatment in both themes. The
+   plain bands remain light in light mode, preserving the intended alternation. */
+html:not(.theme-dark) .site-canvas .science-grid {
+  background-color: #090b0f;
+  color: #f2f5f6;
+  border-color: #293440;
+}
+html:not(.theme-dark) .site-canvas .science-grid :is(.text-navy-950, .text-navy-900) { color: #f2f5f6; }
+html:not(.theme-dark) .site-canvas .science-grid :is(.text-slate-700, .text-slate-600, .text-slate-500, .text-slate-400) { color: #c5c6c7; }
+html:not(.theme-dark) .site-canvas .science-grid :is(.text-teal-700, .text-teal-600) { color: #70decf; }
+html:not(.theme-dark) .site-canvas .science-grid :is(.text-science-700, .text-science-600) { color: #84c8ff; }
+html:not(.theme-dark) .site-canvas .science-grid .surface-card {
+  background-color: #1f2833;
+  background-image: radial-gradient(circle at 100% 0%, rgba(73,167,255,.1), transparent 44%), linear-gradient(145deg, #293440, #1f2833 70%);
+  border-color: #3b4a55;
+  color: #f2f5f6;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 16px 38px -32px rgba(0,0,0,.65);
+}
+html:not(.theme-dark) .site-canvas .science-grid .bg-white { background-color: #1f2833; }
+html:not(.theme-dark) .site-canvas .science-grid :is(.bg-slate-50, .bg-paper-50) { background-color: #1b232b; }
+html:not(.theme-dark) .site-canvas .science-grid .bg-science-50 { background-color: #0b2338; }
+html:not(.theme-dark) .site-canvas .science-grid :is(.border-surface-border, .border-slate-200, .border-paper-200) { border-color: #3b4a55; }
+html:not(.theme-dark) .site-canvas .science-grid :is(input, select, textarea) { background-color: #151d26; border-color: #3b4a55; color: #f2f5f6; }
+html:not(.theme-dark) .site-canvas .science-grid .pillar-number { color: #526474; }
 
 /* Homepage bands alternate a decorated grid with a quiet slate surface. */
 .home-grid-band { background-color: #f3faf8; }

@@ -1,25 +1,29 @@
 "use client";
-import Link from "next/link";
-import {useState} from "react";
-import {clearLookup,getLookupRows,requestLookupCode,respondToPlace,verifyLookupCode} from "./actions";
 
-type Row={id:string;festival:string;segment:string;number:string;name:string;team:string;institution:string;grade:string|null;category:string;status:string;verification:string;teamReady:boolean};
-export function EmailLookup(){
-  const [email,setEmail]=useState(""),[code,setCode]=useState(""),[number,setNumber]=useState("");
-  const [stage,setStage]=useState<"email"|"code"|"results">("email");
-  const [rows,setRows]=useState<Row[]>([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
-  async function request(){setBusy(true);try{const result=await requestLookupCode(email);setMessage(result.message);if(result.ok){if(result.verified){const found=await getLookupRows();if(found.ok){setRows(found.rows as Row[]);setStage("results");setMessage("");}else{setRows([]);setStage("email");setMessage("Your lookup session has expired or registrations could not be loaded. Request a new lookup code.");}}else setStage("code");}}finally{setBusy(false);}}
-  async function verify(){setBusy(true);try{const result=await verifyLookupCode(email,code);setMessage(result.message);if(result.ok){const found=await getLookupRows();if(found.ok){setRows(found.rows as Row[]);setStage("results");setMessage("");}else{setRows([]);setStage("email");setMessage("Your lookup session has expired or registrations could not be loaded. Request a new lookup code.");}}}finally{setBusy(false);}}
-  async function reset(){setBusy(true);try{await clearLookup();setEmail("");setCode("");setNumber("");setRows([]);setMessage("");setStage("email");}finally{setBusy(false);}}
-  return <section className="surface-card space-y-5 rounded-2xl border border-surface-border p-6">
-    {stage==="email"&&<form className="space-y-4" onSubmit={e=>{e.preventDefault();void request();}}><label className="block font-semibold">Email address<input className="mt-2 w-full rounded-xl border border-surface-border p-3" type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label><button disabled={busy} className="rounded-xl bg-navy-950 px-5 py-3 font-bold text-white disabled:opacity-50">{busy?"Sending…":"Find registration"}</button></form>}
-    {stage==="code"&&<div className="space-y-4"><h2 className="text-xl font-bold">Enter lookup code</h2><p>Check the inbox for {email}. This sign-in code lets you view your registration cards. It does not confirm participation. The code expires in 10 minutes.</p><form className="space-y-4" onSubmit={e=>{e.preventDefault();void verify();}}><label className="block font-semibold">Six-digit code<input className="mt-2 w-full rounded-xl border border-surface-border p-3" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" required value={code} onChange={e=>setCode(e.target.value)}/></label><button disabled={busy} className="rounded-xl bg-navy-950 px-5 py-3 font-bold text-white disabled:opacity-50">View my registrations</button></form><div className="flex gap-4"><button disabled={busy} className="font-bold text-science-700 underline" onClick={()=>void request()}>Resend code</button><button disabled={busy} className="font-bold text-science-700 underline" onClick={()=>void reset()}>Change email</button></div></div>}
-    {stage==="results"&&<div className="space-y-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-bold">Your registrations</h2><button className="font-bold text-science-700 underline" onClick={()=>void reset()}>Search another email</button></div><form className="flex flex-wrap gap-3" onSubmit={async e=>{e.preventDefault();setBusy(true);try{const found=await getLookupRows(number);if(found.ok){setRows(found.rows as Row[]);setMessage("");}else{setRows([]);setStage("email");setMessage("Your lookup session has expired or registrations could not be loaded. Request a new lookup code.");}}finally{setBusy(false);}}}><label className="flex-1">Registration number (optional)<input className="mt-2 w-full rounded-xl border border-surface-border p-3" value={number} maxLength={40} onChange={e=>setNumber(e.target.value)}/></label><button disabled={busy} className="self-end rounded-xl border border-surface-border px-5 py-3 font-bold">Search</button></form>{!rows.length&&!message?<p>No registrations found for this email.</p>:<div className="grid gap-4">{rows.map(row=><article key={row.id} className="rounded-xl border border-surface-border p-5"><h3 className="text-lg font-bold">{row.festival} · {row.segment}</h3><p>Registration No.: <strong>{row.number}</strong></p><p>{row.team||row.name} · {row.institution}{row.grade?` · Class ${row.grade}`:""}{row.category?` · ${row.category}`:""}</p><p>Status: {row.status==="cancelled"?"Cancelled":row.verification==="verified"?(row.teamReady?"Confirmed":"Waiting for teammates"):row.verification==="expired"?"Expired":"Pending participation confirmation"}</p>{row.status==="registered"&&row.verification==="pending"&&<PlaceResponse id={row.id} team={!!row.team} onDone={async()=>{const found=await getLookupRows(number);setRows(found.rows as Row[]);}}/>}{row.status==="registered"&&row.verification==="verified"&&row.teamReady&&<Link className="mt-3 inline-block font-bold text-science-700 underline" href={`/festival-registration/card/${encodeURIComponent(row.id)}`}>View and print card</Link>}</article>)}</div>}</div>}
-    {message&&<p role={stage==="code"&&message.includes("invalid")?"alert":"status"}>{message}</p>}
+import {useRouter} from "next/navigation";
+import {useState} from "react";
+
+export function NumberLookup(){
+  const router=useRouter();
+  const [number,setNumber]=useState("");
+  const [error,setError]=useState("");
+  function submit(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    const value=number.trim().toUpperCase();
+    if(!/^[A-Z0-9]{10,20}$/.test(value)){
+      setError("Enter the complete registration number shown on your confirmation.");
+      return;
+    }
+    setError("");
+    router.push(`/festival-registration/card/${encodeURIComponent(value)}`);
+  }
+  return <section className="surface-card rounded-2xl border border-surface-border p-6 sm:p-8">
+    <form className="space-y-5" onSubmit={submit}>
+      <label className="block font-semibold" htmlFor="registration-number">Registration number</label>
+      <input id="registration-number" name="registration-number" className="w-full rounded-xl border border-surface-border px-4 py-3 uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-500" autoComplete="off" autoCapitalize="characters" spellCheck={false} required maxLength={20} value={number} onChange={event=>{setNumber(event.target.value);setError("");}} aria-invalid={!!error} aria-describedby={error?"registration-number-error":undefined}/>
+      {error&&<p id="registration-number-error" role="alert" className="text-red-600">{error}</p>}
+      <button className="min-h-11 rounded-xl bg-navy-950 px-6 py-3 font-bold text-white shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-500">Find registration card</button>
+    </form>
+    <p className="mt-5 text-sm">This lookup only displays a registration card. To confirm or change participation, use the verification instructions sent to the registered email address.</p>
   </section>;
-}
-function PlaceResponse({id,team,onDone}:{id:string;team:boolean;onDone:()=>Promise<void>}){
-  const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
-  async function respond(accept:boolean){setBusy(true);try{const result=await respondToPlace(id,accept);setMessage(result.message);await onDone();}finally{setBusy(false);}}
-  return <div className="mt-3 flex flex-wrap gap-3">{team&&<p className="w-full text-sm">Declining cancels the entire team registration.</p>}<button disabled={busy} className="rounded-lg bg-science-700 px-3 py-2 font-bold text-white" onClick={()=>void respond(true)}>Confirm my participation</button><button disabled={busy} className="rounded-lg border px-3 py-2 font-bold" onClick={()=>void respond(false)}>{team?"Decline team place":"Decline registration"}</button>{message&&<p role="status">{message}</p>}</div>;
 }

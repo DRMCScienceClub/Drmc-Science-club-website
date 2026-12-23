@@ -4,7 +4,6 @@ import {cookies} from "next/headers";
 import nodemailer from "nodemailer";
 
 export const lookupCookie="festival_lookup";
-export const normalizeEmail=(email:string)=>email.trim().toLowerCase();
 export function lookupHash(value:string){
   const secret=process.env.REGISTRATION_LOOKUP_SECRET;
   if(!secret || secret.length<32) throw new Error("REGISTRATION_LOOKUP_SECRET must be at least 32 characters.");
@@ -32,14 +31,6 @@ async function sendRegistrationEmail(message:{to:string;subject:string;text:stri
 }
 
 const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,character=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[character]!);
-
-export async function sendLookupCode(email:string,code:string){
-  await sendRegistrationEmail({to:email,
-    subject:"Your DRMC Science Club registration verification code",
-    text:`Your verification code is ${code}.\n\nEnter this code on Find my registration. It expires in 10 minutes and can be used only once.\n\nIf you did not request this code, ignore this email.`,
-    html:`<div style="background:#eef6fb;padding:32px 16px;font-family:Arial,sans-serif;color:#102238"><div style="max-width:520px;margin:auto;background:#ffffff;border:1px solid #c9dbe8;border-radius:18px;padding:32px"><p style="color:#087d98;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase">DRMC Science Club</p><h1 style="font-size:25px;line-height:1.2;margin:16px 0">Find my registration</h1><p>Enter this verification code to view your registration cards:</p><p style="font-size:36px;font-weight:800;letter-spacing:8px;color:#075c80;margin:28px 0">${code}</p><p style="font-size:14px;color:#40566b">This code expires in 10 minutes and can be used only once.</p><p style="font-size:13px;color:#5b6b78;border-top:1px solid #d9e5ed;padding-top:18px">If you did not request this code, you can ignore this email.</p></div></div>`,
-  });
-}
 
 export async function sendConfirmationCode(input:{email:string;code:string;festival:string;segment:string;number:string;team:string;codeExpiry:string;participationDeadline:string;reference:string}){
   const base=process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/,"");

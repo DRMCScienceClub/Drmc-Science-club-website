@@ -37,10 +37,17 @@ test("selected IDs span list pages; all filtered rows print exactly once in grou
   assert.deepEqual(printRows(all,selected).map(r=>r.id),[all[0].id,all[54].id]);
   const pages=sheetPages(printRows(all,null));
   assert.deepEqual(pages.flat().map(r=>r.id).sort(),all.map(r=>r.id).sort());
-  assert.ok(pages.every(p=>p.every(r=>r.segment===p[0].segment && r.festivalId===p[0].festivalId)));
+  assert.ok(pages.length<all.length/4,"mixed groups share sheets instead of printing one row per page");
+  assert.ok(pages.every(p=>p.length>0));
   assert.deepEqual(sheetPages([]),[]);
   const long=rows.map(r=>({...rows[0],id:r.id,name:"W".repeat(120),institution:"W".repeat(180),team:"W".repeat(100)}));
   assert.ok(sheetPages(long).length>10);
+});
+test("short lists and sparse segment groups use the same sheet",()=>{
+  const sparse=rows.slice(0,6).map((r,i)=>({...r,festivalId:`festival-${i}`,segment:`segment-${i}`,category:`category-${i}`}));
+  assert.equal(sheetPages(sparse).length,1);
+  assert.deepEqual(sheetPages(sparse).flat().map(r=>r.id),sparse.map(r=>r.id));
+  assert.equal(sheetPages(sparse.slice(0,1)).length,1);
 });
 test("directory requires the server role gate before reading; migration grants only reviewer reads",()=>{
   const route=readFileSync("src/app/admin/participants/page.tsx","utf8");

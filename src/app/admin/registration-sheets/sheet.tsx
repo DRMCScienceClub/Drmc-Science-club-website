@@ -6,7 +6,7 @@ type SheetProps = {
   pages: number; rows: number; start: number; reference: string; timestamp: string;
   showCategory?:boolean;total?:number;
 };
-type FilledRow = {id:string; name:string; team:string; institution:string;grade:string;category:string};
+type FilledRow = {id:string; name:string; team:string; institution:string;grade:string;category:string;festival?:string;event?:string};
 export function BrandedSheet({page, options:o, entries}: {page:number; options:SheetProps; entries?: FilledRow[]}) {
   return <article className="registration-paper">
     <header><Image unoptimized loading="eager" src="/images/brand/drmc-college-crest.png" alt="DRMC crest" width={110} height={103}/>
@@ -17,7 +17,10 @@ export function BrandedSheet({page, options:o, entries}: {page:number; options:S
     <table><colgroup>{(o.showCategory?[5,20,24,22,7,10,5,7]:[5,20,26,27,8,6,8]).map((w,i) => <col key={i} style={{width:w+"%"}}/>)}</colgroup><thead><tr>{["SL","Registration No.","Participant Name","Institution","Class",...(o.showCategory?["Category"]:[]),"Present","Remarks"].map(label => <th key={label}>{label}</th>)}</tr></thead>
       <tbody>{Array.from({length:entries?.length ?? o.rows},(_,i) => {
         const entry=entries?.[i];
-        return <tr key={entry?.id??i}><td>{o.start+(entries?0:(page-1)*o.rows)+i}</td><td className="registration-number">{entry?.id}</td><td>{entry?.name}{entry?.team && <small className="block">Team: {entry.team}</small>}</td><td>{entry?.institution}</td><td>{entry?.grade}</td>{o.showCategory&&<td>{entry?.category||"Not recorded"}</td>}<td><span className="attendance-box"/></td><td/></tr>;
+        const previous=entries?.[i-1];
+        const group=entry && (!previous || entry.festival!==previous.festival || entry.event!==previous.event || entry.category!==previous.category);
+        return <tr key={entry?.id??i} className={group?"sheet-group-start":undefined}>
+          <td>{o.start+(entries?0:(page-1)*o.rows)+i}</td><td className="registration-number">{entry?.id}</td><td>{entry?.name}{entry?.team && <small className="block">Team: {entry.team}</small>}{group&&<small className="sheet-group-label">{[entry?.festival,entry?.event,entry?.category].filter(Boolean).join(" · ")}</small>}</td><td>{entry?.institution}</td><td>{entry?.grade}</td>{o.showCategory&&<td>{entry?.category||"Not recorded"}</td>}<td><span className="attendance-box"/></td><td/></tr>;
       })}</tbody></table>
     <footer><span>DRMC Science Club | Festival Operations</span><span>{o.reference} · {o.timestamp} (Dhaka)</span><span>Page {page} of {o.pages}</span></footer>
   </article>;

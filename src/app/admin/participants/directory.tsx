@@ -54,8 +54,7 @@ export function Directory({rows,festivals,canDelete}:{rows:Participant[];festiva
     const pages=sheetPages(entries).map(group=>{
       const start=serial;
       serial+=group.length;
-      const total=entries.filter(r=>r.festivalId===group[0].festivalId&&r.segment===group[0].segment).length;
-      return {entries:group,start,total};
+      return {entries:group,start,total:entries.length};
     });
     setPreview({pages,reference:crypto.randomUUID().slice(0,8).toUpperCase(),
       timestamp:new Date().toLocaleString("en-GB",{timeZone:"Asia/Dhaka",dateStyle:"short",timeStyle:"short"})});
@@ -66,7 +65,10 @@ export function Directory({rows,festivals,canDelete}:{rows:Participant[];festiva
         <p>A4 portrait · 100% scale · Browser headers and footers off</p><PrintButton/></div>
       {preview.pages.map(({entries,start,total},i)=>{
         const first=entries[0];
-        return <BrandedSheet key={i} entries={entries.map(r=>({id:r.number,name:r.name,team:r.team,institution:r.institution,grade:r.grade??"Not recorded",category:r.category}))} page={i+1} options={{...first,category:first.usesCategories&&new Set(entries.map(r=>r.category)).size===1?first.category:"",showCategory:entries.some(r=>r.usesCategories)&&new Set(entries.map(r=>r.category)).size>1,start,pages:preview.pages.length,rows:entries.length,timestamp:preview.timestamp,reference:preview.reference,total}}/>;
+        const sameFestival=preview.pages.every(p=>p.entries.every(r=>r.festivalId===first.festivalId));
+        const sameEvent=preview.pages.every(p=>p.entries.every(r=>r.festivalId===first.festivalId&&r.segment===first.segment));
+        const categories=new Set(preview.pages.flatMap(p=>p.entries.map(r=>r.category).filter(Boolean)));
+        return <BrandedSheet key={i} entries={entries.map(r=>({id:r.number,name:r.name,team:r.team,institution:r.institution,grade:r.grade??"Not recorded",category:r.category,festival:r.festival,event:r.event}))} page={i+1} options={{...first,festival:sameFestival?first.festival:"Festival participant lists",event:sameEvent?first.event:"Selected events",category:categories.size===1?first.category:"See rows",showCategory:entries.some(r=>r.usesCategories)&&categories.size>1,start,pages:preview.pages.length,rows:entries.length,timestamp:preview.timestamp,reference:preview.reference,total}}/>;
       })}
     </main>,document.body);
   }

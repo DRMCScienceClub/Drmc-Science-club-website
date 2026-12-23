@@ -136,7 +136,7 @@ export default async function AboutPage() {
                 <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-science-50 text-science-700">
                   <Icon name={pillarIcons[index]} className="size-6" />
                 </span>
-                <p className="absolute right-6 top-5 font-display text-5xl font-black text-slate-100" aria-hidden="true">
+                <p className="pillar-number absolute right-6 top-5 font-display text-5xl font-black text-slate-100" aria-hidden="true">
                   0{index + 1}
                 </p>
                 <h2 className="mt-6 font-display text-2xl font-extrabold tracking-[-0.025em] text-navy-950">{pillar.title}</h2>

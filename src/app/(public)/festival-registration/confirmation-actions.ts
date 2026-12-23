@@ -43,7 +43,7 @@ export async function verifyAndConfirmRegistration(reference:string,rawCode:stri
       (await cookies()).set(lookupCookie,token,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"strict",path:"/festival-registration",maxAge:1200});
       return {state:"confirmed",message:"Your email and participation are confirmed."};
     }
-    if(data==="already_confirmed")return {state:data,message:"Your participation was already confirmed. Use Find my registration if you need a new card-access code."};
+    if(data==="already_confirmed")return {state:data,message:"Your participation was already confirmed. Use its registration number to find the read-only card."};
     if(data==="expired")return {state:data,message:"Your code has expired. Request a new code to continue."};
     if(data==="limited")return {state:data,message:"Too many incorrect attempts. Request a new code after the resend cooldown."};
     return {state:"invalid",message:"That code is incorrect. Please check it and try again."};
