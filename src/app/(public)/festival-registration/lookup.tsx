@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useState} from "react";
+import {Select} from "@/components/ui/select";
 import {searchRegistrationCards} from "./contact-lookup-action";
 
 type Mode="number"|"email"|"phone";
@@ -38,11 +39,12 @@ export function NumberLookup(){
   return <section className="surface-card rounded-2xl border border-surface-border p-6 sm:p-8">
     <form className="space-y-5" onSubmit={event=>{event.preventDefault();void search();}}>
       <div className="grid gap-4 sm:grid-cols-[minmax(10rem,0.8fr)_minmax(0,2fr)]">
-        <label className="block font-semibold" htmlFor="lookup-mode">Search by
-          <select id="lookup-mode" disabled={busy} className="mt-2 block min-h-11 w-full rounded-xl border border-surface-border px-3 py-2" value={mode} onChange={event=>reset(event.target.value as Mode)}>
+        <div className="min-w-0">
+          <span id="lookup-mode-label" className="mb-2 block font-semibold">Search by</span>
+          <Select id="lookup-mode" aria-labelledby="lookup-mode-label" disabled={busy} className="border-surface-border" value={mode} onChange={event=>reset(event.target.value as Mode)}>
             <option value="number">Registration number</option><option value="email">Registered email</option><option value="phone">Registered phone</option>
-          </select>
-        </label>
+          </Select>
+        </div>
         <label className="block font-semibold" htmlFor="registration-lookup">{label}
           <input id="registration-lookup" disabled={busy} name="registration-lookup" className="mt-2 block min-h-11 w-full rounded-xl border border-surface-border px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-500" type={mode==="email"?"email":mode==="phone"?"tel":"text"} inputMode={mode==="phone"?"tel":mode==="email"?"email":"text"} autoComplete={mode==="email"?"email":mode==="phone"?"tel":"off"} autoCapitalize={mode==="number"?"characters":"none"} spellCheck={false} required maxLength={mode==="email"?254:mode==="phone"?32:20} value={value} onChange={event=>{setValue(event.target.value);setRows([]);setSearched(false);setMessage("");}} />
         </label>
