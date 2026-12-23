@@ -18,19 +18,21 @@ export default async function ExecutivesPage() {
 
   return (
     <main>
-      <PageHero eyebrow="Executives" title="The people who keep ideas moving." description="Student leaders organize the club's academic, technical, publication, and outreach work under the guidance of DRMC faculty." icon="users">
-        {current && (
-          <div className="grid grid-cols-2 gap-3 text-center">
-            <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4"><strong className="block text-2xl text-science-300">{current.session}</strong><span className="text-xs text-slate-400">Current session</span></div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4"><strong className="block text-2xl text-science-300">{getExecutiveMemberCount(current)}</strong><span className="text-xs text-slate-400">Panel members</span></div>
-          </div>
-        )}
-      </PageHero>
-      <section className="science-grid bg-slate-50 py-12 sm:py-20">
-        <Container>
-          <ExecutiveDirectory panels={executivePanels} />
-        </Container>
-      </section>
+      <div className="science-grid executives-continuous-grid">
+        <PageHero eyebrow="Executives" title="The people who keep ideas moving." description="Student leaders organize the club's academic, technical, publication, and outreach work under the guidance of DRMC faculty." icon="users">
+          {current && (
+            <div className="grid grid-cols-2 gap-3 text-center">
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4"><strong className="block text-2xl text-science-300">{current.session}</strong><span className="text-xs text-slate-400">Current session</span></div>
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4"><strong className="block text-2xl text-science-300">{getExecutiveMemberCount(current)}</strong><span className="text-xs text-slate-400">Panel members</span></div>
+            </div>
+          )}
+        </PageHero>
+        <section className="executives-directory-section pb-12 pt-5 sm:pb-20 sm:pt-6">
+          <Container>
+            <ExecutiveDirectory panels={executivePanels} />
+          </Container>
+        </section>
+      </div>
       <JoinCta />
     </main>
   );

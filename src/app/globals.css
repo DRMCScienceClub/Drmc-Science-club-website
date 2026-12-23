@@ -537,6 +537,17 @@ html.theme-dark .accent-text { background-image: linear-gradient(100deg, #70decf
 }
 html.theme-dark .surface-card.science-grid { background-image: var(--science-grid-image); }
 
+/* One background canvas keeps the Executive hero and directory grid aligned. */
+.executives-continuous-grid { background-color: #090b0f; }
+html.theme-dark .executives-continuous-grid { background-color: #05080d; }
+.executives-continuous-grid .page-hero-motion {
+  background: transparent;
+  padding-bottom: 1.5rem;
+}
+.executives-continuous-grid .executives-directory-section {
+  background: transparent;
+}
+
 /* Gridded bands retain the club's night-sky treatment in both themes. The
    plain bands remain light in light mode, preserving the intended alternation. */
 html:not(.theme-dark) .site-canvas .science-grid {
