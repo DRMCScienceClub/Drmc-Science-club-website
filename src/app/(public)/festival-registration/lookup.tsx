@@ -1,29 +1,62 @@
 "use client";
 
+import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useState} from "react";
+import {searchRegistrationCards} from "./contact-lookup-action";
+
+type Mode="number"|"email"|"phone";
+type Row={festival:string;segment:string;participant:string;team:string;category:string;number:string;status:string};
 
 export function NumberLookup(){
   const router=useRouter();
-  const [number,setNumber]=useState("");
-  const [error,setError]=useState("");
-  function submit(event:React.FormEvent<HTMLFormElement>){
-    event.preventDefault();
-    const value=number.trim().toUpperCase();
-    if(!/^[A-Z0-9]{10,20}$/.test(value)){
-      setError("Enter the complete registration number shown on your confirmation.");
+  const [mode,setMode]=useState<Mode>("number"),[value,setValue]=useState("");
+  const [rows,setRows]=useState<Row[]>([]),[page,setPage]=useState(0),[hasMore,setHasMore]=useState(false);
+  const [searched,setSearched]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+  const label=mode==="number"?"Registration number":mode==="email"?"Registered email address":"Registered phone number";
+  function reset(nextMode?:Mode){
+    if(nextMode)setMode(nextMode);
+    setValue("");setRows([]);setPage(0);setHasMore(false);setSearched(false);setMessage("");
+  }
+  async function search(nextPage=0){
+    if(busy)return;
+    const query=value.trim();
+    if(mode==="number"){
+      const number=query.toUpperCase();
+      if(!/^[A-Z0-9]{10,20}$/.test(number)){setMessage("Enter a complete registration number.");return;}
+      router.push(`/festival-registration/card/${encodeURIComponent(number)}`);
       return;
     }
-    setError("");
-    router.push(`/festival-registration/card/${encodeURIComponent(value)}`);
+    if(!query){setMessage("Enter your registered email address or phone number.");return;}
+    setBusy(true);setMessage("");
+    try{
+      const result=await searchRegistrationCards(mode,query,nextPage);
+      if(!result.ok){setRows([]);setSearched(false);setMessage(result.message);return;}
+      setRows(result.rows);setPage(nextPage);setHasMore(result.hasMore);setSearched(true);
+    }finally{setBusy(false);}
   }
   return <section className="surface-card rounded-2xl border border-surface-border p-6 sm:p-8">
-    <form className="space-y-5" onSubmit={submit}>
-      <label className="block font-semibold" htmlFor="registration-number">Registration number</label>
-      <input id="registration-number" name="registration-number" className="w-full rounded-xl border border-surface-border px-4 py-3 uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-500" autoComplete="off" autoCapitalize="characters" spellCheck={false} required maxLength={20} value={number} onChange={event=>{setNumber(event.target.value);setError("");}} aria-invalid={!!error} aria-describedby={error?"registration-number-error":undefined}/>
-      {error&&<p id="registration-number-error" role="alert" className="text-red-600">{error}</p>}
-      <button className="min-h-11 rounded-xl bg-navy-950 px-6 py-3 font-bold text-white shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-500">Find registration card</button>
+    <form className="space-y-5" onSubmit={event=>{event.preventDefault();void search();}}>
+      <div className="grid gap-4 sm:grid-cols-[minmax(10rem,0.8fr)_minmax(0,2fr)]">
+        <label className="block font-semibold" htmlFor="lookup-mode">Search by
+          <select id="lookup-mode" disabled={busy} className="mt-2 block min-h-11 w-full rounded-xl border border-surface-border px-3 py-2" value={mode} onChange={event=>reset(event.target.value as Mode)}>
+            <option value="number">Registration number</option><option value="email">Registered email</option><option value="phone">Registered phone</option>
+          </select>
+        </label>
+        <label className="block font-semibold" htmlFor="registration-lookup">{label}
+          <input id="registration-lookup" disabled={busy} name="registration-lookup" className="mt-2 block min-h-11 w-full rounded-xl border border-surface-border px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-500" type={mode==="email"?"email":mode==="phone"?"tel":"text"} inputMode={mode==="phone"?"tel":mode==="email"?"email":"text"} autoComplete={mode==="email"?"email":mode==="phone"?"tel":"off"} autoCapitalize={mode==="number"?"characters":"none"} spellCheck={false} required maxLength={mode==="email"?254:mode==="phone"?32:20} value={value} onChange={event=>{setValue(event.target.value);setRows([]);setSearched(false);setMessage("");}} />
+        </label>
+      </div>
+      <button disabled={busy} className="min-h-11 rounded-xl bg-navy-950 px-6 py-3 font-bold text-white shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-500 disabled:opacity-60">{busy?"Searching…":mode==="number"?"Open registration card":"Find registration cards"}</button>
     </form>
-    <p className="mt-5 text-sm">This lookup only displays a registration card. To confirm or change participation, use the verification instructions sent to the registered email address.</p>
+    {message&&<p role="alert" className="mt-4 text-sm text-red-600">{message}</p>}
+    {searched&&<div className="mt-7 border-t border-surface-border pt-6">
+      <h2 className="text-xl font-bold">Matching cards</h2>
+      {rows.length===0?<p className="mt-3 text-sm">No cards to show for this search. Check the details and try again.</p>:<ul className="mt-4 grid gap-3">{rows.map(row=><li key={row.number} className="rounded-xl border border-surface-border p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="font-bold">{row.festival} · {row.segment}</p><p className="mt-1 text-sm">{row.team?`${row.team} · ${row.participant}`:row.participant}{row.category?` · ${row.category}`:""}</p><p className="mt-1 text-sm">Registration No. <strong>{row.number}</strong> · {row.status}</p></div><Link href={`/festival-registration/card/${encodeURIComponent(row.number)}`} className="inline-flex min-h-11 items-center rounded-xl border border-surface-border px-4 py-2 font-bold text-science-700 hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-500">View card</Link></div>
+      </li>)}</ul>}
+      {(page>0||hasMore)&&<div className="mt-5 flex gap-3"><button type="button" disabled={busy||page===0} onClick={()=>void search(page-1)} className="min-h-11 rounded-xl border border-surface-border px-4 py-2 font-bold disabled:opacity-50">Previous</button><button type="button" disabled={busy||!hasMore} onClick={()=>void search(page+1)} className="min-h-11 rounded-xl border border-surface-border px-4 py-2 font-bold disabled:opacity-50">Next</button></div>}
+    </div>}
+    <p className="mt-5 text-sm">Card lookup is read-only. Confirming or changing participation still requires the verification instructions sent to the registered email address.</p>
   </section>;
 }

@@ -25,8 +25,25 @@ test("individual and team card fields exclude private contacts and cannot change
   assert.doesNotMatch(card,/respondToPlace|confirm_festival_registration|cancel_festival_registration/);
 });
 
-test("find my registration accepts a number only and preserves separate confirmation",()=>{
+test("find my registration supports number and contact searches without a lookup code",()=>{
   assert.match(lookup,/\^\[A-Z0-9\]\{10,20\}\$/);
-  assert.doesNotMatch(lookup,/type="email"|requestLookupCode|verifyLookupCode|respondToPlace/i);
+  assert.match(lookup,/value="email"/);
+  assert.match(lookup,/value="phone"/);
+  assert.match(lookup,/searchRegistrationCards/);
+  assert.doesNotMatch(lookup,/requestLookupCode|verifyLookupCode|respondToPlace/i);
   assert.equal(existsSync(new URL("../src/app/(public)/festival-registration/actions.ts",import.meta.url)),false);
+});
+
+const contactMigration=readFileSync(new URL("../supabase/migrations/202612240001_registration_contact_card_lookup.sql",import.meta.url),"utf8");
+const contactAction=readFileSync(new URL("../src/app/(public)/festival-registration/contact-lookup-action.ts",import.meta.url),"utf8");
+test("contact searches are exact, limited, paged, and return no private fields",()=>{
+  assert.match(contactMigration,/lower\(r\.contact_email\)=p_lookup/);
+  assert.match(contactMigration,/r\.contact_phone=p_lookup/);
+  assert.match(contactMigration,/limit 11 offset \(p_page\*10\)/);
+  assert.match(contactMigration,/created_at>now\(\)-interval '1 hour'/);
+  assert.match(contactMigration,/revoke all on function public\.lookup_festival_cards_by_contact[\s\S]+from public,anon,authenticated,service_role/);
+  assert.doesNotMatch(contactMigration,/jsonb_build_object\([\s\S]*?'(?:email|phone|contact_email|contact_phone)',/i);
+  assert.doesNotMatch(contactMigration,/update public\.festival_registrations/i);
+  assert.match(contactAction,/normalized=phone.startsWith\("01"\)/);
+  assert.match(contactAction,/8801\[3-9\]\[0-9\]\{8\}/);
 });
