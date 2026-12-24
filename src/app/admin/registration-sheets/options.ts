@@ -14,5 +14,5 @@ export const sheetOptions = z.object({
 
 export type FestivalChoice = {
   id: string; title: string; venue: string; session: string;
-  segments: {slug: string; title: string; category: string; eligibleClasses:string[]; categoryRules:CategoryRule[]}[];
+  segments: {slug: string; title: string; category: string; registrationKind?:"standard"|"project-display"; eligibleClasses:string[]; categoryRules:CategoryRule[]}[];
 };

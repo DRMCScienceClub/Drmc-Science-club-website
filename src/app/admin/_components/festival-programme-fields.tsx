@@ -7,10 +7,11 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
-import { registrationRules, registrationClasses, registrationCategories, type CategoryRule } from "@/lib/segment-registration";
+import { registrationRules, registrationCategories, classRanges, fixedCategoryRules, offeredCategories, type CategoryRule } from "@/lib/segment-registration";
 
 type Segment = {
   resultCategories?:string; requiresProject?:boolean;
+  registrationKind?: "standard"|"project-display";
   registrationMode?: string; minMembers?: number; maxMembers?: number; sameInstitution?: boolean;
   eligibleClasses?:string[]; categoryRules?:CategoryRule[]; allowMixedClasses?:boolean;
   slug: string;
@@ -93,6 +94,7 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
     return {
       slug: String(value.slug ?? ""), title: String(value.title ?? ""), category: String(value.category ?? ""),
       resultCategories:String(value.resultCategories??""), requiresProject:value.requiresProject===true,
+      registrationKind:value.registrationKind==="project-display"?"project-display":"standard",
       registrationMode: String(value.registrationMode ?? ""), minMembers: value.minMembers==null?undefined:Number(value.minMembers),
       maxMembers: value.maxMembers==null?undefined:Number(value.maxMembers), sameInstitution: value.sameInstitution === true,
       eligibleClasses:Array.isArray(value.eligibleClasses)?value.eligibleClasses.filter((v):v is string=>typeof v==="string"):[],
@@ -102,11 +104,10 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
     };
   }));
   const update = (index: number, changes: Partial<Segment>) => setSegments((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, ...changes } : item));
-  const updateEligible = (index:number, segment:Segment, classes:string[]) => update(index,{
-    eligibleClasses:classes,
-    categoryRules:(segment.categoryRules??[]).map(rule=>({...rule,classes:rule.classes.filter(c=>classes.includes(c))})),
-  });
-  const serialized = JSON.stringify(assignSegmentSlugs(segments), null, 2);
+  const serialized = JSON.stringify(assignSegmentSlugs(segments.map(segment=>{
+    const categoryRules=fixedCategoryRules(offeredCategories(segment));
+    return {...segment,categoryRules,eligibleClasses:categoryRules.flatMap(rule=>rule.classes)};
+  })), null, 2);
 
   return (
     <FieldShell title="Festival segments" description="Add competitions, olympiads, exhibitions, workshops, and other programme segments." count={segments.length} addLabel="Add segment" onAdd={() => setSegments((current) => [...current, { slug: "", title: "", category: "", summary: "", instructions: "", eligibility: "", teamSize: "", fee: "" }])} errors={errors}>
@@ -123,17 +124,17 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
             <label>Registration mode<Select value={segment.registrationMode ?? ""} onChange={e=>update(index,{registrationMode:e.target.value})}>
               <option value="">Not configured</option><option value="closed">Closed</option><option value="individual">Individual</option><option value="team">Team</option>
             </Select></label>
+            <label>Event kind<Select value={segment.registrationKind??"standard"} onChange={e=>update(index,{registrationKind:e.target.value as Segment["registrationKind"]})}><option value="standard">Standard event</option><option value="project-display">Project Display</option></Select></label>
             {segment.registrationMode==="team" && <>
               {(["minMembers","maxMembers"] as const).map(key=><label key={key}>{key==="minMembers"?"Minimum":"Maximum"} members (including leader)
                 <input className="block w-full rounded-lg border p-2" type="number" required min={key==="minMembers"?1:segment.minMembers??1} max={100} value={segment[key]??""} onChange={e=>update(index,{[key]:e.target.value===""?undefined:Number(e.target.value)})}/></label>)}
               <label className="checkbox-choice"><Checkbox checked={!!segment.sameInstitution} onChange={e=>update(index,{sameInstitution:e.target.checked})}/> Require one institution for all members</label>
               <label className="checkbox-choice"><Checkbox checked={!!segment.allowMixedClasses} onChange={e=>update(index,{allowMixedClasses:e.target.checked})}/> Allow team members from different classes or categories</label>
             </>}
-            <fieldset className="sm:col-span-2 lg:col-span-3 rounded-xl border p-3"><legend className="font-bold">Eligible classes</legend><div className="mb-3 flex flex-wrap gap-2"><button type="button" className="rounded-lg border px-3 py-1.5 text-xs font-bold" onClick={()=>updateEligible(index,segment,[...registrationClasses])}>Select all classes</button><button type="button" className="rounded-lg border px-3 py-1.5 text-xs font-bold" onClick={()=>updateEligible(index,segment,[])}>Clear classes</button></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{registrationClasses.map(c=><label key={c} className="checkbox-choice text-xs font-semibold"><Checkbox checked={segment.eligibleClasses?.includes(c)??false} onChange={e=>updateEligible(index,segment,e.target.checked?[...(segment.eligibleClasses??[]),c]:(segment.eligibleClasses??[]).filter(v=>v!==c))}/>{c==="University"?c:`Class ${c}`}</label>)}</div></fieldset>
-            <fieldset className="sm:col-span-2 lg:col-span-3 rounded-xl border p-3"><legend className="font-bold">Registration categories (optional)</legend><p className="mb-2 text-xs">Select each category and the eligible classes that belong to it. A class may be in multiple categories.</p>{registrationCategories.map(name=>{
-              const rule=segment.categoryRules?.find(r=>r.name===name);
-              return <div key={name} className="mb-3 rounded-xl border border-surface-border bg-white p-3"><label className="checkbox-choice w-full font-semibold"><Checkbox checked={!!rule} onChange={e=>update(index,{categoryRules:e.target.checked?[...(segment.categoryRules??[]),{name,classes:[]}]:segment.categoryRules?.filter(r=>r.name!==name)})}/> {name}</label>{rule && <><div className="mt-2 flex gap-2"><button type="button" className="rounded-lg border px-2 py-1 text-xs font-bold" onClick={()=>update(index,{categoryRules:segment.categoryRules?.map(r=>r.name===name?{...r,classes:[...(segment.eligibleClasses??[])]}:r)})}>Select all {name} classes</button><button type="button" className="rounded-lg border px-2 py-1 text-xs font-bold" onClick={()=>update(index,{categoryRules:segment.categoryRules?.map(r=>r.name===name?{...r,classes:[]}:r)})}>Clear {name}</button></div><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{(segment.eligibleClasses??[]).map(c=><label key={c} className="checkbox-choice text-xs"><Checkbox checked={rule.classes.includes(c)} onChange={e=>update(index,{categoryRules:segment.categoryRules?.map(r=>r.name===name?{...r,classes:e.target.checked?[...r.classes,c]:r.classes.filter(v=>v!==c)}:r)})}/>{c==="University"?c:`Class ${c}`}</label>)}</div></>}</div>;
-            })}</fieldset>
+            <fieldset className="sm:col-span-2 lg:col-span-3 rounded-xl border border-surface-border p-3"><legend className="font-bold">Offered registration categories</legend><p className="mb-3 text-xs">Club class ranges are fixed and cannot be edited here. Select the categories this segment offers.</p><div className="grid gap-2 sm:grid-cols-2">{registrationCategories.map(name=>{
+              const selected=offeredCategories(segment).includes(name);
+              return <label key={name} className="checkbox-choice rounded-xl border border-surface-border p-3"><Checkbox checked={selected} onChange={e=>{const names=e.target.checked?[...offeredCategories(segment),name]:offeredCategories(segment).filter(value=>value!==name);const rules=fixedCategoryRules(names);update(index,{categoryRules:rules,eligibleClasses:rules.flatMap(rule=>rule.classes)})}}/><span><strong>{name}</strong><small className="block font-normal">{classRanges[name].map(value=>value==="University"?value:`Class ${value}`).join(", ")}</small></span></label>;
+            })}</div></fieldset>
             <TextInput label="Eligibility" value={segment.eligibility} onChange={(value) => update(index, { eligibility: value })} />
             <TextInput label="Team size" value={segment.teamSize} onChange={(value) => update(index, { teamSize: value })} />
             <TextInput label="Fee" value={segment.fee} onChange={(value) => update(index, { fee: value })} />

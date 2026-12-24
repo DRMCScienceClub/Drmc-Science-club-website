@@ -12,7 +12,7 @@ import { parseJsonField, validateCmsForm, type CmsFormResult } from "@/lib/cms/v
 import { resolveInlineMediaValues } from "@/lib/media/inline-reference";
 import { safeOriginalName, validateMediaBytes } from "@/lib/media/validation";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
-import { festivalPhaseForSave,registrationRules } from "@/lib/segment-registration";
+import { festivalPhaseForSave,registrationRules,fixedCategoryRules,offeredCategories } from "@/lib/segment-registration";
 import {dhakaIsoOrNull,dhakaLocalInput} from "@/lib/dhaka-time";
 import { normalizeContactPhone } from "@/lib/registration-phone";
 import { approvedRoleContacts, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
@@ -496,21 +496,31 @@ export async function saveCmsRecordAction(
       title: z.string().trim().min(1),
       slug: z.string().optional(),
       instructions: z.string().max(20000).optional(),
+      registrationMode:z.string().optional(),registrationKind:z.string().optional(),
+      minMembers:z.number().optional(),maxMembers:z.number().optional(),
+      sameInstitution:z.boolean().optional(),allowMixedClasses:z.boolean().optional(),
+      eligibleClasses:z.array(z.string()).optional(),
+      categoryRules:z.array(z.object({name:z.enum(["Primary","Junior","Secondary","Senior"]),classes:z.array(z.string())})).optional(),
     })).safeParse(parseJsonField(values.segments_json, null));
     if (!parsed.success) {
       const message = "Give every festival segment a title or remove the empty segment.";
       return { ok: false, message, fieldErrors: { segments_json: [message] } };
     }
-    for(const segment of parsed.data) {
+    const normalizedSegments=parsed.data.map(segment=>{
+      const categoryRules=fixedCategoryRules(offeredCategories(segment));
+      return {...segment,registrationKind:segment.registrationKind==="project-display"?"project-display":"standard",
+        categoryRules,eligibleClasses:categoryRules.flatMap(rule=>rule.classes)};
+    });
+    for(const segment of normalizedSegments) {
       if(segment.registrationMode && segment.registrationMode!=="closed" && !registrationRules({
         registrationMode:segment.registrationMode,minMembers:segment.minMembers,maxMembers:segment.maxMembers,sameInstitution:segment.sameInstitution,
-        eligibleClasses:segment.eligibleClasses,categoryRules:segment.categoryRules,allowMixedClasses:segment.allowMixedClasses
+        registrationKind:segment.registrationKind,eligibleClasses:segment.eligibleClasses,categoryRules:segment.categoryRules,allowMixedClasses:segment.allowMixedClasses
       })) {
-        const message=`Check registration mode, member limits, eligible classes and category mappings for “${segment.title}”.`;
+        const message=`Check registration mode, member limits and offered categories for “${segment.title}”.`;
         return {ok:false,message,fieldErrors:{segments_json:[message]}};
       }
     }
-    values.segments_json = JSON.stringify(assignSegmentSlugs(parsed.data));
+    values.segments_json = JSON.stringify(assignSegmentSlugs(normalizedSegments));
   }
   const requestedStatus = values.status as PublicationStatus;
   if (resource.key === "festivals" && Boolean(values.is_featured) && requestedStatus !== "published") {

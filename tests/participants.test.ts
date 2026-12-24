@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {counts,initialFilters,matching,printRows,sheetPages} from "../src/app/admin/participants/model";
-import {registrationRules,categoriesForClass,registrationClasses} from "../src/lib/segment-registration";
+import {registrationRules,categoriesForClass,registrationClasses,classRanges,categoryForClass,fixedCategoryRules,projectTypesForCategory,validateRegistrationSelection} from "../src/lib/segment-registration";
 const rows=Array.from({length:66},(_,i)=>({
   id:"reg-"+i,number:"NC01S"+String(i).padStart(8,"0"),grade:"1",usesCategories:true,festivalId:"f"+(i%2),festival:"Festival "+(i%2),segment:"s"+(i%3),event:"Event "+(i%3),
   category:i%2?"Junior":"Senior",name:"Participant "+i,institution:"Institution "+(i%2),
@@ -57,14 +57,44 @@ test("directory requires the server role gate before reading; migration grants o
   assert.match(migration,/for select to authenticated\s+using \(public.current_admin_role\(\) in \('super_admin','editor'\)\)/);
   assert.doesNotMatch(migration,/grant (insert|update|delete|all) on public.festival_registrations/i);
 });
-test("segment classes and category mappings are explicit",()=>{
-  assert.equal(registrationClasses.length,13);
-  const rules=registrationRules({registrationMode:"individual",eligibleClasses:["1","University"],categoryRules:[{name:"Senior",classes:["1"]},{name:"Junior",classes:["University"]}]});
+test("permanent category boundaries include University and exclude classes 1 and 2",()=>{
+  assert.deepEqual(registrationClasses,["3","4","5","6","7","8","9","10","11","12","University"]);
+  for(const [grade,category] of [["3","Primary"],["5","Primary"],["6","Junior"],["8","Junior"],["9","Secondary"],["10","Secondary"],["11","Senior"],["12","Senior"],["University","Senior"]])
+    assert.equal(categoryForClass(grade),category);
+  for(const grade of ["1","2","13",""])assert.equal(categoryForClass(grade),null);
+  const fixed=fixedCategoryRules(["Primary","Senior"]);
+  const rules=registrationRules({registrationMode:"individual",eligibleClasses:fixed.flatMap(rule=>rule.classes),categoryRules:fixed});
   assert.ok(rules);
-  assert.deepEqual(categoriesForClass(rules,"1"),["Senior"]);
-  assert.deepEqual(categoriesForClass(rules,"University"),["Junior"]);
-  const overlapping=registrationRules({registrationMode:"individual",eligibleClasses:["1"],categoryRules:[{name:"Primary",classes:["1"]},{name:"Junior",classes:["1"]}]});
-  assert.deepEqual(overlapping&&categoriesForClass(overlapping,"1"),["Primary","Junior"]);
-  assert.equal(registrationRules({registrationMode:"individual",eligibleClasses:["1"],categoryRules:[{name:"Senior",classes:["12"]}]}),null);
-  assert.equal(registrationRules({registrationMode:"team",minMembers:2,maxMembers:3,eligibleClasses:["9","10"],categoryRules:[]})?.team,true);
+  assert.deepEqual(categoriesForClass(rules,"3"),["Primary"]);
+  assert.deepEqual(categoriesForClass(rules,"University"),["Senior"]);
+  assert.deepEqual(categoriesForClass(rules,"6"),[]);
+  assert.equal(registrationRules({registrationMode:"individual",eligibleClasses:["1"],categoryRules:[{name:"Primary",classes:["1"]}]}),null);
+  assert.equal(validateRegistrationSelection({eligibleClasses:["1"],categoryRules:[{name:"Primary",classes:["1"]}]},[{grade:"3",category:"Primary"}],""),"invalid_eligibility");
+});
+test("Project Display project types and direct submission selection validation",()=>{
+  const rules=fixedCategoryRules(["Primary","Junior","Secondary","Senior"]);
+  const segment={registrationMode:"team",registrationKind:"project-display",minMembers:2,maxMembers:3,eligibleClasses:rules.flatMap(rule=>rule.classes),categoryRules:rules};
+  assert.equal(registrationRules(segment)?.team,true);
+  assert.deepEqual(projectTypesForCategory("Primary","project-display"),[]);
+  assert.deepEqual(projectTypesForCategory("Junior","project-display"),[]);
+  assert.deepEqual(projectTypesForCategory("Secondary","project-display"),["Mechanical","Non-mechanical","IT"]);
+  assert.deepEqual(projectTypesForCategory("Senior","project-display"),["Mechanical","Non-mechanical","IT"]);
+  for(const projectType of ["Mechanical","Non-mechanical","IT"])
+    assert.equal(validateRegistrationSelection(segment,[{grade:"9",category:"Secondary"},{grade:"10",category:"Secondary"}],projectType),null);
+  assert.equal(validateRegistrationSelection(segment,[{grade:"3",category:"Primary"}],""),null);
+  assert.equal(validateRegistrationSelection(segment,[{grade:"1",category:"Primary"}],""),"invalid_eligibility");
+  assert.equal(validateRegistrationSelection(segment,[{grade:"8",category:"Primary"}],""),"invalid_eligibility");
+  assert.equal(validateRegistrationSelection(segment,[{grade:"9",category:"Secondary"}],""),"invalid_project_type");
+  assert.equal(validateRegistrationSelection(segment,[{grade:"9",category:"Secondary"}],"Art"),"invalid_project_type");
+  assert.equal(validateRegistrationSelection(segment,[{grade:"3",category:"Primary"}],"IT"),"invalid_project_type");
+  assert.equal(validateRegistrationSelection(segment,[{grade:"9",category:"Secondary"},{grade:"11",category:"Senior"}],"IT"),"invalid_eligibility");
+});
+test("database migration mirrors the fixed club ranges and guards new rows",()=>{
+  const sql=readFileSync("supabase/migrations/202612240002_club_registration_rules.sql","utf8");
+  for(const [category,grades] of Object.entries(classRanges))
+    assert.ok(sql.includes(`when p_grade in (${grades.map(grade=>`'${grade}'`).join(",")}) then '${category}'`));
+  assert.match(sql,/after insert on public\.festival_registrations deferrable initially deferred/);
+  assert.match(sql,/grant execute on function public\.register_festival_roster\(text,text,text,uuid,text,jsonb\) to service_role/);
+  assert.match(sql,/grant execute on function public\.transcribe_festival_registration_club_rules[\s\S]*to authenticated/);
+  assert.doesNotMatch(sql,/grant (insert|update|delete) on public\.festival_registrations to anon/i);
 });

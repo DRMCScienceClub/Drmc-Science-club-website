@@ -72,6 +72,7 @@ export interface FestivalRegistration {
 
 export interface FestivalSegment {
   registrationMode?: "individual" | "team" | "closed" | "";
+  registrationKind?: "standard" | "project-display";
   minMembers?: number;
   maxMembers?: number;
   sameInstitution?: boolean;

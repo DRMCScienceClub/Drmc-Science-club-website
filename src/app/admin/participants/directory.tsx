@@ -84,7 +84,7 @@ export function Directory({rows,festivals,canDelete}:{rows:Participant[];festiva
       <label>Search<input className={control+" block w-full"} placeholder="Name, registration no., institution or team" value={filters.search} onChange={e=>change("search",e.target.value)}/></label>
       {dropdown("festivalId","Festival",[["","All festivals"],...options(activeRows,"festivalId","festival")])}
       {dropdown("segment","Segment",[["","All segments"],...options(scoped,"segment","event")])}
-      {dropdown("grade","Class",[["","All classes"],...registrationClasses.filter(c=>festivals.some(f=>(!filters.festivalId||f.id===filters.festivalId)&&f.segments.some(s=>(!filters.segment||s.slug===filters.segment)&&s.eligibleClasses.includes(c)))).map(v=>[v,v==="University"?v:`Class ${v}`])])}
+      {dropdown("grade","Class",[["","All classes"],...[...new Set([...registrationClasses,...activeRows.map(row=>row.grade).filter((grade):grade is string=>!!grade)])].filter(c=>scoped.some(row=>(!filters.segment||row.segment===filters.segment)&&row.grade===c)).map(v=>[v,v==="University"?v:`Class ${v}`])])}
       {dropdown("category","Category",[["","All categories"],...[...new Set(festivals.filter(f=>!filters.festivalId||f.id===filters.festivalId).flatMap(f=>f.segments.filter(s=>!filters.segment||s.slug===filters.segment).flatMap(s=>s.categoryRules.map(c=>c.name))))].sort().map(v=>[v,v])])}
       {dropdown("status","Registration status",[["registered","Registered"],["","Include cancelled"],["cancelled","Cancelled only"]])}
       {dropdown("sort","Sort by",[["name","Participant name"],["institution","Institution"],["newest","Newest first"]])}

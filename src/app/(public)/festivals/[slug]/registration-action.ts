@@ -4,7 +4,7 @@ import {createHmac} from "node:crypto";
 import {headers} from "next/headers";
 import {z} from "zod";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
-import {registrationClasses,registrationCategories} from "@/lib/segment-registration";
+import {registrationClasses,registrationCategories,validateRegistrationSelection} from "@/lib/segment-registration";
 import {normalizeContactPhone} from "@/lib/registration-phone";
 import {ensureConfirmationReference,sendInitialConfirmations} from "@/lib/registration-confirmation";
 import {lookupHash} from "@/lib/registration-lookup";
@@ -15,7 +15,7 @@ const member = z.object({
   phone:z.string().trim().max(24),
 });
 const submission=z.object({festival:z.string().min(1).max(200),segment:z.string().min(1).max(200),
-  team:z.string().trim().max(100),request:z.uuid(),members:z.array(member).min(1).max(100),
+  team:z.string().trim().max(100),projectType:z.string().max(40).default(""),request:z.uuid(),members:z.array(member).min(1).max(100),
   confirmed:z.literal(true),website:z.string().max(500).default("")});
 
 export async function registerParticipant(input:unknown) {
@@ -27,6 +27,14 @@ export async function registerParticipant(input:unknown) {
     return {message:prefix+"Check "+String(issue.path.at(-1))+". "+issue.message};
   }
   const entry=result.data;
+  const client=createSupabaseAdminClient();
+  const {data:festivalRow,error:festivalError}=await client.from("festivals").select("data").eq("slug",entry.festival).maybeSingle();
+  if(festivalError || !festivalRow) return {message:"Registration is temporarily unavailable. Please try again later."};
+  const festivalData=festivalRow.data as {segments?:Array<Record<string,unknown>>};
+  const settings=festivalData?.segments?.find(segment=>segment.slug===entry.segment);
+  if(!settings) return {message:"Registration is unavailable for this segment."};
+  const selectionError=validateRegistrationSelection(settings,entry.members,entry.projectType);
+  if(selectionError) return {message:selectionError==="invalid_project_type"?"Choose a project type available for this Project Display category.":"The selected class or category is not eligible for this segment."};
   const phones=entry.members.map(member=>member.phone ? normalizeContactPhone(member.phone) : null);
   if(!phones[0]) return {message:"Contact phone number is required. Enter a valid Bangladesh mobile number (01XXXXXXXXX or +8801XXXXXXXXX)."};
   if(phones.some((phone,index)=>entry.members[index].phone && !phone)) return {message:"Enter a valid Bangladesh mobile number for each contact phone number provided."};
@@ -45,9 +53,8 @@ export async function registerParticipant(input:unknown) {
       const email=m.email;
       const name=m.name.normalize("NFKC").replace(/\s+/g," ").toLowerCase();
       const identity=[entry.festival,entry.segment,email,entry.request];
-      return {...m,phone:phones[index],email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
+      return {...m,projectType:entry.projectType,phone:phones[index],email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
     });
-    const client=createSupabaseAdminClient();
     const {data:wasExisting,error:existingError}=await client.rpc("festival_registration_request_exists",{p_request:entry.request});
     if(existingError) return {message:"Registration is temporarily unavailable. Please try again later."};
     const {data,error}=await client.rpc("register_festival_roster",{
@@ -66,6 +73,7 @@ export async function registerParticipant(input:unknown) {
         invalid_roster:"Check the team size, class and institution requirements.",
         registration_unavailable:"This segment is unavailable for registration.",
         invalid_eligibility:"The selected class or category is not eligible for this segment.",
+        invalid_project_type:"Choose a project type available for this Project Display category.",
       };
       return {message:messages[error.message]??"Registration could not be confirmed. Please try again."};
     }

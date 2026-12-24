@@ -4,13 +4,13 @@ import {z} from "zod";
 import {revalidatePath} from "next/cache";
 import {requireRole} from "@/lib/auth";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
-import {registrationClasses,registrationCategories} from "@/lib/segment-registration";
+import {registrationClasses,registrationCategories,validateRegistrationSelection} from "@/lib/segment-registration";
 import {normalizeContactPhone} from "@/lib/registration-phone";
 
 const paper=z.object({
   festival:z.uuid(),segment:z.string().min(1).max(200),name:z.string().trim().min(2).max(120),
   institution:z.string().trim().min(2).max(180),team:z.string().trim().max(100),
-  grade:z.enum(registrationClasses),category:z.union([z.literal(""),z.enum(registrationCategories)]),
+  grade:z.enum(registrationClasses),category:z.union([z.literal(""),z.enum(registrationCategories)]),projectType:z.string().max(40).default(""),
   email:z.email().max(254).transform(value=>value.trim().toLowerCase()),
   phone:z.string().trim().min(1).max(24).refine(value=>!!normalizeContactPhone(value)),
   sheet:z.string().trim().toUpperCase().regex(/^[A-F0-9]{8}$/),serial:z.coerce.number().int().min(1).max(1000500),
@@ -23,14 +23,20 @@ export async function transcribe(form:FormData) {
   if(!input.success) return {message:"Check the participant details, eight-character sheet reference and positive serial number."};
   const v=input.data;
   const client=await createSupabaseServerClient();
-  const {data,error}=await client.rpc("transcribe_festival_registration_v2",{
+  const {data:festival,error:festivalError}=await client.from("festivals").select("data").eq("id",v.festival).maybeSingle();
+  if(festivalError || !festival) return {message:"Festival rules could not be loaded. Please retry."};
+  const settings=(festival.data as {segments?:Array<Record<string,unknown>>})?.segments?.find(item=>item.slug===v.segment);
+  const selectionError=settings?validateRegistrationSelection(settings,[v],v.projectType):"invalid_eligibility";
+  if(selectionError) return {message:selectionError==="invalid_project_type"?"Choose a project type available for this Project Display category.":"The selected class or category is not eligible for this segment."};
+  const {data,error}=await client.rpc("transcribe_festival_registration_club_rules",{
     p_festival:v.festival,p_segment:v.segment,p_name:v.name,p_institution:v.institution,
     p_team:v.team,p_sheet:v.sheet,p_serial:v.serial,p_confirm:form.get("confirm")==="on",p_grade:v.grade,p_category:v.category,
-    p_email:v.email,p_phone:normalizeContactPhone(v.phone),
+    p_email:v.email,p_phone:normalizeContactPhone(v.phone),p_project_type:v.projectType,
   });
   if(error?.message.includes("possible_duplicate")) return {duplicate:true,message:"A registration with this name and institution already exists in this segment. Check the directory before adding a different participant."};
   if(error?.message.includes("paper_row_used")) return {message:"This sheet and serial number have already been entered. Check the directory for the saved entry."};
   if(error?.message.includes("invalid_eligibility")) return {message:"This class and category are not eligible for the selected segment."};
+  if(error?.message.includes("invalid_project_type")) return {message:"Choose a project type available for this Project Display category."};
   if(error?.message.includes("email_already_registered")) return {message:"This email is already registered for the selected segment."};
   if(error) return {message:"Entry could not be saved. Check that the segment still exists and try again."};
   revalidatePath("/admin/participants");
