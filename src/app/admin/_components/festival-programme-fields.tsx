@@ -4,7 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import { Select } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
 import { registrationRules, registrationCategories, classRanges, fixedCategoryRules, offeredCategories, type CategoryRule } from "@/lib/segment-registration";
@@ -47,17 +47,18 @@ function arrayFrom(value: string) {
   }
 }
 
-function TextInput({ value, onChange, label, type = "text", placeholder, className = "" }: {
+function TextInput({ value, onChange, label, type = "text", placeholder, className = "", id }: {
   value: string;
   onChange: (value: string) => void;
   label: string;
   type?: "text" | "date";
   placeholder?: string;
   className?: string;
+  id?: string;
 }) {
   return (
     <label className={`block text-xs font-extrabold text-navy-900 ${className}`}>{label}
-      {type === "date" ? <DatePicker value={value} onValueChange={onChange} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold" /> : <input type={type} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold" />}
+      {type === "date" ? <DatePicker value={value} onValueChange={onChange} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold" /> : <input id={id} data-segment-field={id ? "title" : undefined} type={type} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold" />}
     </label>
   );
 }
@@ -89,9 +90,13 @@ function FieldShell({ title, description, count, children, addLabel, onAdd, erro
 }
 
 export function FestivalSegmentsField({ initialValue, errors }: { initialValue: string; errors?: string[] }) {
-  const [segments, setSegments] = useState<Segment[]>(() => arrayFrom(initialValue).map((item) => {
+  type EditorSegment = Segment & { editorKey: number; saved: boolean };
+  const nextKey = useRef(arrayFrom(initialValue).length);
+  const lastErrors = useRef<string[] | undefined>(undefined);
+  const [segments, setSegments] = useState<EditorSegment[]>(() => arrayFrom(initialValue).map((item, index) => {
     const value = item as Record<string, unknown>;
     return {
+      editorKey: index, saved: true,
       slug: String(value.slug ?? ""), title: String(value.title ?? ""), category: String(value.category ?? ""),
       resultCategories:String(value.resultCategories??""), requiresProject:value.requiresProject===true,
       registrationKind:value.registrationKind==="project-display"?"project-display":"standard",
@@ -103,31 +108,70 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
       teamSize: String(value.teamSize ?? ""), fee: String(value.fee ?? ""),
     };
   }));
-  const update = (index: number, changes: Partial<Segment>) => setSegments((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, ...changes } : item));
+  const [expanded, setExpanded] = useState<number[]>([]);
+  const [segmentError, setSegmentError] = useState<{ key: number; message: string } | null>(null);
+  // Initial records are collapsed; newly added records are expanded below.
+  useEffect(() => {
+    if (lastErrors.current === errors) return;
+    lastErrors.current = errors;
+    const message = errors?.find((entry) => /^Segment \d+ \(/.test(entry));
+    const match = message?.match(/^Segment (\d+) \(([^)]+)\):/);
+    if (!message || !match) return;
+    const segment = segments[Number(match[1]) - 1];
+    if (!segment) return;
+    queueMicrotask(() => {
+      setExpanded((current) => current.includes(segment.editorKey) ? current : [...current, segment.editorKey]);
+      setSegmentError({ key: segment.editorKey, message });
+      requestAnimationFrame(() => {
+        const section = document.getElementById(`segment-fields-${segment.editorKey}`);
+        const target = section?.querySelector<HTMLElement>(`[data-segment-field="${match[2]}"]`) ?? section?.querySelector<HTMLElement>("input, select, textarea");
+        target?.focus();
+      });
+    });
+  }, [errors, segments]);
+  const update = (index: number, changes: Partial<Segment>) => { setSegmentError(null); setSegments((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, ...changes } : item)); };
   const serialized = JSON.stringify(assignSegmentSlugs(segments.map(segment=>{
+    const { editorKey: _editorKey, saved: _saved, ...data } = segment;
+    void _editorKey;
+    void _saved;
     const categoryRules=fixedCategoryRules(offeredCategories(segment));
-    return {...segment,categoryRules,eligibleClasses:categoryRules.flatMap(rule=>rule.classes)};
+    return {...data,categoryRules,eligibleClasses:categoryRules.flatMap(rule=>rule.classes)};
   })), null, 2);
 
   return (
-    <FieldShell title="Festival segments" description="Add competitions, olympiads, exhibitions, workshops, and other programme segments." count={segments.length} addLabel="Add segment" onAdd={() => setSegments((current) => [...current, { slug: "", title: "", category: "", summary: "", instructions: "", eligibility: "", teamSize: "", fee: "" }])} errors={errors}>
+    <FieldShell title="Festival segments" description="Add competitions, olympiads, exhibitions, workshops, and other programme segments." count={segments.length} addLabel="Add segment" onAdd={() => { const editorKey = nextKey.current++; setSegments((current) => [...current, { editorKey, saved: false, slug: "", title: "", category: "", summary: "", instructions: "", eligibility: "", teamSize: "", fee: "" }]); setExpanded((current) => [...current, editorKey]); }} errors={errors}>
       <textarea name="segments_json" value={serialized} readOnly hidden />
+      {segments.length > 0 && <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setExpanded(segments.map((segment) => segment.editorKey))} className="min-h-11 rounded-lg border border-surface-border px-3 text-sm font-bold text-navy-900 hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">Expand all</button>
+        <button type="button" onClick={() => setExpanded([])} className="min-h-11 rounded-lg border border-surface-border px-3 text-sm font-bold text-navy-900 hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">Collapse all</button>
+      </div>}
       {segments.map((segment, index) => (
-        <article key={index} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-3"><p className="text-xs font-extrabold uppercase tracking-[0.12em] text-science-700">Segment {index + 1}</p><button type="button" onClick={() => setSegments((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-extrabold text-red-700 hover:bg-red-50"><Icon name="close" className="size-3.5" /> Remove</button></div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <TextInput label="Title" value={segment.title} onChange={(value) => update(index, { title: value })} className="lg:col-span-2" />
+        <article key={segment.editorKey} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+            <button type="button" aria-expanded={expanded.includes(segment.editorKey)} aria-controls={`segment-fields-${segment.editorKey}`} onClick={() => setExpanded((current) => current.includes(segment.editorKey) ? current.filter((key) => key !== segment.editorKey) : [...current, segment.editorKey])} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-left hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">
+              <Icon name="chevron-down" className={`size-4 shrink-0 text-science-700 ${expanded.includes(segment.editorKey) ? "rotate-180" : ""}`} />
+              <span className="min-w-0"><span className="block break-words text-sm font-extrabold text-navy-950">{segment.title.trim() || "Untitled segment"}</span><span className="block text-xs font-bold text-slate-500">Segment {index + 1} · {expanded.includes(segment.editorKey) ? "Collapse" : "Expand"}</span></span>
+            </button>
+            <div className="flex flex-wrap gap-1">
+              <button type="button" disabled={index === 0} onClick={() => setSegments((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })} aria-label={`Move segment ${index + 1} up`} className="min-h-10 rounded-lg px-2 text-xs font-bold text-navy-900 hover:bg-science-50 disabled:opacity-40">Up</button>
+              <button type="button" disabled={index === segments.length - 1} onClick={() => setSegments((current) => { const next = [...current]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next; })} aria-label={`Move segment ${index + 1} down`} className="min-h-10 rounded-lg px-2 text-xs font-bold text-navy-900 hover:bg-science-50 disabled:opacity-40">Down</button>
+              <button type="button" onClick={() => { if (segment.saved && !window.confirm(`Remove saved segment “${segment.title || `Segment ${index + 1}`}”? This change takes effect when you save the festival.`)) return; setSegments((current) => current.filter((item) => item.editorKey !== segment.editorKey)); setExpanded((current) => current.filter((key) => key !== segment.editorKey)); }} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-extrabold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"><Icon name="close" className="size-3.5" /> Remove</button>
+            </div>
+          </div>
+          {expanded.includes(segment.editorKey) && <div id={`segment-fields-${segment.editorKey}`} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {segmentError?.key === segment.editorKey && <p role="alert" className="text-sm font-bold text-red-700 sm:col-span-2 lg:col-span-3">{segmentError.message}</p>}
+            <TextInput id={`segment-title-${segment.editorKey}`} label="Title" value={segment.title} onChange={(value) => update(index, { title: value })} className="lg:col-span-2" />
             <TextInput label="Programme category (display)" value={segment.category} onChange={(value) => update(index, { category: value })} />
             <TextInput label="Additional historical result categories (comma separated)" value={segment.resultCategories??""} onChange={value=>update(index,{resultCategories:value})}/>
             <label className="checkbox-choice"><Checkbox checked={!!segment.requiresProject} onChange={e=>update(index,{requiresProject:e.target.checked})}/> Require project title for results</label>
             {segment.registrationMode!=="closed" && !registrationRules(segment) && <p className="sm:col-span-2 text-sm font-bold">Online registration needs setup. Choose a registration mode below and save the festival.</p>}
-            <label>Registration mode<Select value={segment.registrationMode ?? ""} onChange={e=>update(index,{registrationMode:e.target.value})}>
+            <label>Registration mode<Select data-segment-field="registrationMode" value={segment.registrationMode ?? ""} onChange={e=>update(index,{registrationMode:e.target.value})}>
               <option value="">Not configured</option><option value="closed">Closed</option><option value="individual">Individual</option><option value="team">Team</option>
             </Select></label>
             <label>Event kind<Select value={segment.registrationKind??"standard"} onChange={e=>update(index,{registrationKind:e.target.value as Segment["registrationKind"]})}><option value="standard">Standard event</option><option value="project-display">Project Display</option></Select></label>
             {segment.registrationMode==="team" && <>
               {(["minMembers","maxMembers"] as const).map(key=><label key={key}>{key==="minMembers"?"Minimum":"Maximum"} members (including leader)
-                <input className="block w-full rounded-lg border p-2" type="number" required min={key==="minMembers"?1:segment.minMembers??1} max={100} value={segment[key]??""} onChange={e=>update(index,{[key]:e.target.value===""?undefined:Number(e.target.value)})}/></label>)}
+                <input data-segment-field={key} className="block w-full rounded-lg border p-2" type="number" required min={key==="minMembers"?1:segment.minMembers??1} max={100} value={segment[key]??""} onChange={e=>update(index,{[key]:e.target.value===""?undefined:Number(e.target.value)})}/></label>)}
               <label className="checkbox-choice"><Checkbox checked={!!segment.sameInstitution} onChange={e=>update(index,{sameInstitution:e.target.checked})}/> Require one institution for all members</label>
               <label className="checkbox-choice"><Checkbox checked={!!segment.allowMixedClasses} onChange={e=>update(index,{allowMixedClasses:e.target.checked})}/> Allow team members from different classes or categories</label>
             </>}
@@ -139,8 +183,8 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
             <TextInput label="Team size" value={segment.teamSize} onChange={(value) => update(index, { teamSize: value })} />
             <TextInput label="Fee" value={segment.fee} onChange={(value) => update(index, { fee: value })} />
             <label className="block text-xs font-extrabold text-navy-900 sm:col-span-2 lg:col-span-3">Short description<textarea value={segment.summary} onChange={(event) => update(index, { summary: event.target.value })} rows={2} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold leading-6" /><span className="mt-1 block font-normal text-slate-500">Only one line appears on the segment card. The full text appears before registration.</span></label>
-            <label className="block text-xs font-extrabold text-navy-900 sm:col-span-2 lg:col-span-3">Registration information and rules<textarea value={segment.instructions} onChange={(event) => update(index, { instructions: event.target.value })} rows={7} maxLength={20000} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold leading-6" /><span className="mt-1 block font-normal text-slate-500">Shown in full on the information step before the form. Separate paragraphs with a blank line. Optional for historical segments.</span></label>
-          </div>
+            <label className="block text-xs font-extrabold text-navy-900 sm:col-span-2 lg:col-span-3">Registration information and rules<textarea data-segment-field="instructions" value={segment.instructions} onChange={(event) => update(index, { instructions: event.target.value })} rows={7} maxLength={20000} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold leading-6" /><span className="mt-1 block font-normal text-slate-500">Shown in full on the information step before the form. Separate paragraphs with a blank line. Optional for historical segments.</span></label>
+          </div>}
         </article>
       ))}
       {!segments.length && <EmptyRows>No festival segments added yet.</EmptyRows>}

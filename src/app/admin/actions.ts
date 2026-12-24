@@ -503,7 +503,10 @@ export async function saveCmsRecordAction(
       categoryRules:z.array(z.object({name:z.enum(["Primary","Junior","Secondary","Senior"]),classes:z.array(z.string())})).optional(),
     })).safeParse(parseJsonField(values.segments_json, null));
     if (!parsed.success) {
-      const message = "Give every festival segment a title or remove the empty segment.";
+      const issue = parsed.error.issues[0];
+      const index = typeof issue?.path[0] === "number" ? issue.path[0] : 0;
+      const field = typeof issue?.path[1] === "string" ? issue.path[1] : "title";
+      const message = `Segment ${index + 1} (${field}): ${field === "title" ? "Enter a title or remove this segment." : issue?.message ?? "Check this field."}`;
       return { ok: false, message, fieldErrors: { segments_json: [message] } };
     }
     const normalizedSegments=parsed.data.map(segment=>{
@@ -511,12 +514,12 @@ export async function saveCmsRecordAction(
       return {...segment,registrationKind:segment.registrationKind==="project-display"?"project-display":"standard",
         categoryRules,eligibleClasses:categoryRules.flatMap(rule=>rule.classes)};
     });
-    for(const segment of normalizedSegments) {
+    for(const [index, segment] of normalizedSegments.entries()) {
       if(segment.registrationMode && segment.registrationMode!=="closed" && !registrationRules({
         registrationMode:segment.registrationMode,minMembers:segment.minMembers,maxMembers:segment.maxMembers,sameInstitution:segment.sameInstitution,
         registrationKind:segment.registrationKind,eligibleClasses:segment.eligibleClasses,categoryRules:segment.categoryRules,allowMixedClasses:segment.allowMixedClasses
       })) {
-        const message=`Check registration mode, member limits and offered categories for “${segment.title}”.`;
+        const message=`Segment ${index + 1} (registrationMode): Check registration mode, member limits and offered categories for “${segment.title}”.`;
         return {ok:false,message,fieldErrors:{segments_json:[message]}};
       }
     }
