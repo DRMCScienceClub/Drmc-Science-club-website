@@ -5,13 +5,14 @@ import type {
   SiteConfig,
   SocialLink,
 } from "@/types/content";
+import { configuredSiteOrigin } from "@/lib/site-origin";
 
 export const siteConfig: SiteConfig = {
   name: "DRMC Science Club",
   shortName: "DRMCSC",
   description:
     "The student science community of Dhaka Residential Model College—questioning carefully, building responsibly and sharing what we discover.",
-  url: process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://drmcsc.org",
+  url: configuredSiteOrigin(),
   locale: "en_BD",
   established: 2008,
   institution: "Dhaka Residential Model College",

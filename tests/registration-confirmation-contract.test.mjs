@@ -18,6 +18,6 @@ test("confirmation challenges are separate from lookup and private to the server
 });
 
 test("confirmation email keeps codes out of links",()=>{
-  assert.match(delivery,/festival-registration\/confirm\?ref=\$\{encodeURIComponent\(input\.reference\)\}/);
+  assert.match(delivery,/participantConfirmationUrl\(input\.reference\)/);
   assert.doesNotMatch(delivery,/confirm\?[^`]*code=/);
 });

@@ -32,8 +32,6 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "DRMC Science Club",
-    description: "Curiosity into discovery at Dhaka Residential Model College.",
   },
 };
 

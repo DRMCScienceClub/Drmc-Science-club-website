@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PRODUCTION_SITE_ORIGIN } from "./src/lib/site-origin";
 
 const remotePatterns: NonNullable<NextConfig["images"]>["remotePatterns"] = [];
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -21,12 +22,12 @@ if (supabaseUrl) {
 
 const nextConfig: NextConfig = {
   async redirects() {
-    return [{
+    return ["www.drmcsc.org", "drmc-science-club-website.vercel.app"].map((host) => ({
       source: "/:path*",
-      has: [{ type: "host", value: "www.drmcsc.org" }],
-      destination: "https://drmcsc.org/:path*",
+      has: [{ type: "host" as const, value: host }],
+      destination: `${PRODUCTION_SITE_ORIGIN}/:path*`,
       permanent: true,
-    }];
+    }));
   },
   experimental: {
     // Next's CLI checker currently loses captured tsc output under Node 24.

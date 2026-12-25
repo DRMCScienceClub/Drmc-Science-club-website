@@ -1,14 +1,14 @@
 "use server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { canonicalSiteOrigin } from "@/lib/auth/admin-invitations";
+import { administratorResetUrl } from "@/lib/site-origin";
 
 export async function requestPasswordResetAction(_previous: { message?: string }, formData: FormData) {
   const email = z.email().safeParse(formData.get("email"));
   if (!email.success) return { message: "Enter a valid email address." };
   let redirectTo: string;
   try {
-    redirectTo = new URL("/auth/reset-password", canonicalSiteOrigin()).toString();
+    redirectTo = administratorResetUrl();
   } catch {
     return { message: "Password reset is temporarily unavailable. Please contact a super administrator." };
   }

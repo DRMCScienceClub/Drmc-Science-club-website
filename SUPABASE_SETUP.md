@@ -386,10 +386,9 @@ Resetting a password never activates an administrator role.
 
 In **Authentication → URL Configuration** set:
 
-- local site URL: `http://localhost:3000`;
-- local redirect: `http://localhost:3000/auth/confirm`;
-- production site URL: the canonical HTTPS domain; and
-- production redirect: `https://YOUR_DOMAIN/auth/confirm`.
+- Site URL: `https://drmcsc.org`;
+- production Redirect URLs: `https://drmcsc.org/auth/confirm` and `https://drmcsc.org/auth/reset-password`;
+- local Redirect URLs, when testing Auth locally: `http://localhost:3000/auth/confirm` and `http://localhost:3000/auth/reset-password`.
 
 Add staging separately. Never use a wildcard broader than the deployment
 provider requires.

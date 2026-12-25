@@ -1,16 +1,16 @@
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { invitationLinkState, validatedSiteOrigin } from "@/lib/auth/admin-invitation-utils";
+import { invitationLinkState } from "@/lib/auth/admin-invitation-utils";
+import { administratorConfirmUrl, configuredSiteOrigin } from "@/lib/site-origin";
 export { invitationTokenDigest, invitationTokenMatches } from "@/lib/auth/admin-invitation-utils";
 
 export const INVITE_LIFETIME_MINUTES = 60;
 export function canonicalSiteOrigin() {
-  return validatedSiteOrigin(process.env.NEXT_PUBLIC_SITE_URL?.trim());
+  return configuredSiteOrigin();
 }
 
 export function invitationDestination() {
-  const url = new URL("/auth/confirm", canonicalSiteOrigin());
-  return url.toString();
+  return administratorConfirmUrl();
 }
 
 export async function pendingInvitation(id: string, userId?: string) {

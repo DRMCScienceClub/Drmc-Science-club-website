@@ -2,6 +2,7 @@ import "server-only";
 import {createHmac} from "node:crypto";
 import {cookies} from "next/headers";
 import nodemailer from "nodemailer";
+import { participantConfirmationUrl } from "@/lib/site-origin";
 
 export const lookupCookie="festival_lookup";
 export function lookupHash(value:string){
@@ -33,9 +34,7 @@ async function sendRegistrationEmail(message:{to:string;subject:string;text:stri
 const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,character=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[character]!);
 
 export async function sendConfirmationCode(input:{email:string;code:string;festival:string;segment:string;number:string;team:string;codeExpiry:string;participationDeadline:string;reference:string}){
-  const base=process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/,"");
-  if(!base || !/^https?:\/\/[^/]+$/.test(base)) throw new Error("Site URL is not configured for confirmation emails.");
-  const link=`${base}/festival-registration/confirm?ref=${encodeURIComponent(input.reference)}`;
+  const link=participantConfirmationUrl(input.reference);
   const codeExpires=new Date(input.codeExpiry).toLocaleString("en-BD",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"});
   const deadline=new Date(input.participationDeadline).toLocaleString("en-BD",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"});
   const detail=`${input.festival} · ${input.segment}${input.team?` · ${input.team}`:""}`;

@@ -6,6 +6,16 @@ set the following four templates. The invitation action passes the exact
 `/auth/confirm` website redirect and stores the invitation ID and random nonce
 in Auth email metadata. Do not replace `{{ .RedirectTo }}` with a Preview URL.
 
+For the official production site, set Supabase Authentication → URL Configuration
+**Site URL** to `https://drmcsc.org` and add only
+`https://drmcsc.org/auth/confirm` and
+`https://drmcsc.org/auth/reset-password` as production Redirect URLs. The
+website passes `/auth/confirm` for new and renewed invitations and
+`/auth/reset-password` for reset requests. The recovery template below uses
+`{{ .SiteURL }}/auth/confirm`, so the Site URL must also be correct. Keep
+localhost or intentionally accessible staging callbacks separately if tested;
+do not paste a protected Vercel Preview URL into production templates.
+
 These templates are for **Invite user**, **Confirm sign up** (an unconfirmed Auth
 user receiving a renewed invitation), **Magic link or OTP** (a confirmed Auth
 user receiving a renewed invitation), and **Reset password**. Save them in

@@ -14,6 +14,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getFestival, getFestivals } from "@/lib/content";
 import { festivalScheduleHeading } from "@/lib/festival-duration";
+import { isIndexableFestivalSlug } from "@/lib/search-index";
 import { FestivalScheduleDay } from "./festival-schedule-day";
 import type {
   Festival,
@@ -60,6 +61,7 @@ export async function generateMetadata({
       ...festival.segments.map((segment) => segment.title),
     ],
     alternates: { canonical: `/festivals/${festival.slug}` },
+    robots: isIndexableFestivalSlug(festival.slug) ? undefined : { index: false, follow: false },
     openGraph: {
       title: festival.title,
       description: festival.summary,

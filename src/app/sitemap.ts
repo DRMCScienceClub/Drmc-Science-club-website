@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/data";
 import { getAchievements, getActivities, getFestivals, getMagazines } from "@/lib/content";
+import { getPublishedHomepageMentors } from "@/lib/content/mentors";
+import { isIndexableFestivalSlug } from "@/lib/search-index";
 
 function validDate(value: string | undefined): Date | undefined {
   if (!value) return undefined;
@@ -9,11 +11,12 @@ function validDate(value: string | undefined): Date | undefined {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [activities, achievements, festivals, magazines] = await Promise.all([
+  const [activities, achievements, festivals, magazines, mentors] = await Promise.all([
     getActivities(),
     getAchievements(),
     getFestivals(),
     getMagazines(),
+    getPublishedHomepageMentors(),
   ]);
   const staticPages: MetadataRoute.Sitemap = [
     { url: siteConfig.url, changeFrequency: "weekly", priority: 1 },
@@ -34,7 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  const festivalPages: MetadataRoute.Sitemap = festivals.map((festival) => ({
+  const festivalPages: MetadataRoute.Sitemap = festivals.filter((festival) => isIndexableFestivalSlug(festival.slug)).map((festival) => ({
     url: `${siteConfig.url}/festivals/${festival.slug}`,
     lastModified: validDate(festival.endDate ? `${festival.endDate}T00:00:00+06:00` : undefined),
     changeFrequency: festival.status === "completed" ? "yearly" : "weekly",
@@ -54,5 +57,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticPages, ...activityPages, ...achievementPages, ...festivalPages, ...magazinePages];
+  const mentorPages: MetadataRoute.Sitemap = mentors.map((mentor) => ({
+    url: `${siteConfig.url}/mentors/${mentor.position}`,
+    changeFrequency: "monthly",
+    priority: 0.6,
+  }));
+
+  return [...staticPages, ...activityPages, ...achievementPages, ...festivalPages, ...magazinePages, ...mentorPages];
 }
