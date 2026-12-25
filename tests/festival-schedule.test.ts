@@ -52,7 +52,12 @@ test("reject invalid dates, reversed times, false cross-day sessions and exact d
   assert.match(validateSchedule([duplicate], segments).join(" "), /duplicate/);
 });
 
-test("editor presents linked names and flags unmatched legacy slugs without a manual slug field", () => {
+test("a start time can be saved without an end time; an end time needs a start", () => {
+  assert.deepEqual(validateSchedule([day("2026-12-17", [{ title: "Prayer break", startAt: "2026-12-17T13:00" }])], segments), []);
+  assert.match(validateSchedule([day("2026-12-17", [{ title: "Lunch break", endAt: "2026-12-17T14:00" }])], segments).join(" "), /start time/);
+});
+
+test("collapsed schedule day summarizes linked names and flags unmatched legacy slugs", () => {
   const html = renderToStaticMarkup(createElement(FestivalScheduleField, {
     initialValue: JSON.stringify([day("2026-12-17", [
       { title: "Old label", segmentSlug: "chess", time: "10:00" },
@@ -61,7 +66,21 @@ test("editor presents linked names and flags unmatched legacy slugs without a ma
     segments,
   }));
   assert.match(html, /Chess/);
-  assert.match(html, /Legacy slug/);
-  assert.match(html, /Search festival segments|Linked segment/);
+  assert.match(html, /Review link/);
+  assert.match(html, /aria-expanded="false"/);
+  assert.match(html, /2 events/);
   assert.doesNotMatch(html, /Segment slug<\/th>/);
+});
+
+test("new schedule starts with the configured festival dates", () => {
+  const html = renderToStaticMarkup(createElement(FestivalScheduleField, {
+    initialValue: "[]",
+    segments,
+    festivalStartsAt: "2026-12-17T09:00",
+    festivalEndsAt: "2026-12-19T17:00",
+  }));
+  assert.match(html, /2026-12-17/);
+  assert.match(html, /2026-12-18/);
+  assert.match(html, /2026-12-19/);
+  assert.match(html, /3 events|0 events/);
 });

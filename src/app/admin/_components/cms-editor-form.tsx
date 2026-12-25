@@ -171,6 +171,8 @@ function CmsEditorFormContent({
   const [title, setTitle] = useState(initialTitle);
   const [slug, setSlug] = useState(initialSlug);
   const [slugEdited, setSlugEdited] = useState(Boolean(initialSlug));
+  const [festivalStartsAt, setFestivalStartsAt] = useState(() => resource.key === "festivals" ? valueFor(resource.fields.find(field => field.name === "starts_at")!, record) : "");
+  const [festivalEndsAt, setFestivalEndsAt] = useState(() => resource.key === "festivals" ? valueFor(resource.fields.find(field => field.name === "ends_at")!, record) : "");
   const [festivalSegments, setFestivalSegments] = useState<ScheduleSegment[]>(() => {
     const value = nestedData(record, "segments");
     return Array.isArray(value) ? value as ScheduleSegment[] : [];
@@ -216,7 +218,14 @@ function CmsEditorFormContent({
             ) : field.name === "segments_json" ? (
               <FestivalSegmentsField key={field.name} initialValue={valueFor(field, record)} errors={state.fieldErrors?.[field.name]} onChange={onFestivalSegmentsChange}/>
             ) : field.name === "schedule_json" ? (
-              <FestivalScheduleField key={field.name} initialValue={valueFor(field, record)} segments={festivalSegments} errors={state.fieldErrors?.[field.name]} />
+              <FestivalScheduleField key={field.name} initialValue={valueFor(field, record)} segments={festivalSegments} festivalStartsAt={festivalStartsAt} festivalEndsAt={festivalEndsAt} errors={state.fieldErrors?.[field.name]} />
+            ) : resource.key === "festivals" && (field.name === "starts_at" || field.name === "ends_at") ? (
+              <div key={field.name}>
+                <label htmlFor={`cms-${field.name}`} className="text-sm font-extrabold text-navy-900">{field.label}</label>
+                <DatePicker id={`cms-${field.name}`} name={field.name} type="datetime-local" value={field.name === "starts_at" ? festivalStartsAt : festivalEndsAt} onValueChange={field.name === "starts_at" ? setFestivalStartsAt : setFestivalEndsAt} className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-navy-950 shadow-sm" />
+                {field.help && <p className="mt-1.5 text-xs leading-5 text-slate-500">{field.help}</p>}
+                <FieldError messages={state.fieldErrors?.[field.name]} />
+              </div>
             ) : field.name === "results_json" ? (
               <div key={field.name}>{record?.id ? <a className="font-bold text-science-700 underline" href={`/admin/results?festival=${record.id}`}>Manage festival results</a> : "Save this festival to manage its results."}</div>
             ) : field.name === "data_json" ? (

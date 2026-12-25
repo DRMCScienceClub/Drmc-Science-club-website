@@ -51,7 +51,8 @@ export function validateSchedule(days: ScheduleDay[], segments: ScheduleSegment[
       // An unmatched historical slug is retained and flagged in the editor.
       const start = item.startAt?.trim() ?? "";
       const end = item.endAt?.trim() ?? "";
-      if (Boolean(start) !== Boolean(end)) errors.push(`${prefix}: enter both start and end, or leave both blank for time to be announced.`);
+      if (end && !start) errors.push(`${prefix}: enter a start time before the end time.`);
+      if (start && !end && !dhakaIsoOrNull(start)) errors.push(`${prefix}: enter a valid start time (Asia/Dhaka).`);
       if (start && end) {
         const startIso = dhakaIsoOrNull(start);
         const endIso = dhakaIsoOrNull(end);

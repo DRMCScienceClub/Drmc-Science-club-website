@@ -10,6 +10,7 @@ import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
 import { registrationRules, registrationCategories, classRanges, fixedCategoryRules, offeredCategories, type CategoryRule } from "@/lib/segment-registration";
 import { dhakaLocalInput } from "@/lib/dhaka-time";
 import { resolveLegacySchedule, type ScheduleDay, type ScheduleItem, type ScheduleSegment } from "@/lib/festival-schedule";
+import { festivalScheduleDates } from "@/lib/festival-schedule-dates";
 
 type Segment = {
   id?: string;
@@ -209,46 +210,110 @@ function SegmentPicker({ value, segments, onChange }: { value: string; segments:
   </div>;
 }
 
-export function FestivalScheduleField({ initialValue, segments, errors }: { initialValue: string; segments: ScheduleSegment[]; errors?: string[] }) {
-  const [days, setDays] = useState<ScheduleDay[]>(() => resolveLegacySchedule(arrayFrom(initialValue).map((item, dayIndex) => {
+function scheduleEntryType(item: ScheduleItem) {
+  if (item.segmentId || item.segmentSlug) return "segment";
+  if (item.title === "Prayer break") return "prayer";
+  if (item.title === "Lunch break") return "lunch";
+  return "festival";
+}
+
+function scheduleTime(value: string | undefined) {
+  return value && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) ? value.slice(11, 16) : "";
+}
+
+export function FestivalScheduleField({ initialValue, segments, festivalStartsAt = "", festivalEndsAt = "", errors }: { initialValue: string; segments: ScheduleSegment[]; festivalStartsAt?: string; festivalEndsAt?: string; errors?: string[] }) {
+  const [days, setDays] = useState<ScheduleDay[]>(() => {
+    const saved = resolveLegacySchedule(arrayFrom(initialValue).map((item, dayIndex) => {
     const day = item as Record<string, unknown>;
     return { date: String(day.date ?? ""), label: String(day.label ?? ""), items: Array.isArray(day.items) ? day.items.map((entry, itemIndex) => {
       const row = entry as Record<string, unknown>;
       return { id: String(row.id ?? `existing-${dayIndex}-${itemIndex}`), segmentId: String(row.segmentId ?? ""), segmentSlug: String(row.segmentSlug ?? ""), title: String(row.title ?? ""), description: String(row.description ?? ""), venue: String(row.venue ?? ""), time: String(row.time ?? ""), startAt: row.startAt ? dhakaLocalInput(String(row.startAt)) : "", endAt: row.endAt ? dhakaLocalInput(String(row.endAt)) : "", kind: row.kind === "continuous" ? "continuous" as const : "session" as const };
     }) : [] };
-  }), segments));
+    }), segments);
+    if (saved.length) return saved;
+    return festivalScheduleDates(festivalStartsAt, festivalEndsAt || festivalStartsAt).map((date, index) => ({ date, label: `Day ${index + 1}`, items: [] }));
+  });
+  const festivalDates = festivalScheduleDates(festivalStartsAt, festivalEndsAt || festivalStartsAt);
+  const missingFestivalDates = festivalDates.filter(date => !days.some(day => day.date === date));
+  const [openDays, setOpenDays] = useState<number[]>([]);
+  const [openEntries, setOpenEntries] = useState<string[]>([]);
+  const toggleDay = (index: number) => setOpenDays(current => current.includes(index) ? current.filter(value => value !== index) : [...current, index]);
+  const toggleEntry = (id: string) => setOpenEntries(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
+  const addDay = () => {
+    const date = festivalDates.find(value => !days.some(day => day.date === value)) ?? "";
+    setOpenDays(current => [...current, days.length]);
+    setDays(current => [...current, { date, label: `Day ${current.length + 1}`, items: [] }]);
+  };
+  const removeDay = (dayIndex: number) => {
+    setDays(current => current.filter((_, index) => index !== dayIndex));
+    setOpenDays(current => current.filter(index => index !== dayIndex).map(index => index > dayIndex ? index - 1 : index));
+  };
   const updateDay = (dayIndex: number, changes: Partial<ScheduleDay>) => setDays(current => current.map((day, index) => index === dayIndex ? { ...day, ...changes } : day));
   const updateItem = (dayIndex: number, itemIndex: number, changes: Partial<ScheduleItem>) => setDays(current => current.map((day, index) => index === dayIndex ? { ...day, items: day.items.map((item, index) => index === itemIndex ? { ...item, ...changes } : item) } : day));
   const moveItem = (dayIndex: number, itemIndex: number, direction: number) => setDays(current => current.map((day, index) => { if (index !== dayIndex) return day; const items = [...day.items]; [items[itemIndex], items[itemIndex + direction]] = [items[itemIndex + direction], items[itemIndex]]; return { ...day, items }; }));
-  return <FieldShell title="Schedule builder" description="Link sessions to segments or add festival-wide events. Times are in Asia/Dhaka; leave both times blank when not announced." count={days.reduce((total, day) => total + day.items.length, 0)} addLabel="Add schedule day" onAdd={() => setDays(current => [...current, { date: "", label: `Day ${current.length + 1}`, items: [] }])} errors={errors}>
+  return <FieldShell title="Schedule builder" description="Link sessions to segments or add festival-wide events. Times are in Asia/Dhaka; leave both times blank when not announced." count={days.reduce((total, day) => total + day.items.length, 0)} addLabel="Add schedule day" onAdd={addDay} errors={errors}>
     <textarea name="schedule_json" value={JSON.stringify(days)} readOnly hidden />
+    {festivalDates.length > 0 && <p className="text-xs font-semibold text-slate-600">Festival dates: {festivalDates[0]}{festivalDates.length > 1 ? ` to ${festivalDates.at(-1)}` : ""}. New schedule days use these dates.</p>}
+    {missingFestivalDates.length > 0 && <button type="button" onClick={() => setDays(current => {
+      const datesToAdd = festivalDates.filter(date => !current.some(day => day.date === date));
+      return [...current, ...datesToAdd.map((date, index) => ({ date, label: `Day ${current.length + index + 1}`, items: [] }))];
+    })} className="min-h-11 self-start rounded-lg border border-science-700 px-3 text-sm font-bold text-science-700 hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">Add {missingFestivalDates.length === 1 ? "missing festival day" : `${missingFestivalDates.length} missing festival days`}</button>}
     {days.map((day, dayIndex) => <article key={dayIndex} className="min-w-0 overflow-visible rounded-xl border border-surface-border bg-white shadow-sm">
-      <div className="grid gap-3 border-b border-surface-border bg-slate-50 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <button type="button" aria-expanded={openDays.includes(dayIndex)} aria-controls={`schedule-day-${dayIndex}`} onClick={() => toggleDay(dayIndex)} className="flex min-h-14 w-full min-w-0 items-center gap-3 rounded-xl px-4 py-3 text-left hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">
+        <Icon name="chevron-down" className={`size-4 shrink-0 text-science-700 ${openDays.includes(dayIndex) ? "rotate-180" : ""}`} />
+        <span className="min-w-0 flex-1"><strong className="block truncate text-sm text-navy-950">{day.label.trim() || `Day ${dayIndex + 1}`}</strong><span className="block truncate text-xs text-slate-600">{day.date || "Date not set"} · {day.items.length} {day.items.length === 1 ? "event" : "events"}{day.items.length > 0 ? ` · ${day.items.slice(0, 3).map((item, index) => segments.find(segment => segment.id === item.segmentId)?.title || item.title || `Event ${index + 1}`).join(", ")}${day.items.length > 3 ? ` +${day.items.length - 3} more` : ""}` : ""}</span></span>
+        {day.items.some(item => item.needsReview) && <span className="shrink-0 text-xs font-bold text-amber-800">Review link</span>}
+        <span className="shrink-0 text-xs font-bold text-science-700">{openDays.includes(dayIndex) ? "Minimise" : "Edit day"}</span>
+      </button>
+      {openDays.includes(dayIndex) && <div id={`schedule-day-${dayIndex}`} className="border-t border-surface-border">
+      <div className="grid gap-3 bg-slate-50 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <TextInput label="Festival date" type="date" value={day.date} onChange={date => updateDay(dayIndex, { date })} />
         <TextInput label="Day label" value={day.label} onChange={label => updateDay(dayIndex, { label })} />
-        <button type="button" onClick={() => setDays(current => current.filter((_, index) => index !== dayIndex))} className="min-h-11 rounded-lg px-3 text-sm font-bold text-red-700 hover:bg-red-50">Remove day</button>
+        <button type="button" onClick={() => removeDay(dayIndex)} className="min-h-11 rounded-lg px-3 text-sm font-bold text-red-700 hover:bg-red-50">Remove day</button>
       </div>
+      {festivalDates.length > 0 && day.date && !festivalDates.includes(day.date) && <p role="alert" className="px-4 py-2 text-xs font-semibold text-amber-800">This day is outside the festival dates above. Review it before saving.</p>}
       <div className="space-y-3 p-3 sm:p-4">{day.items.map((item, itemIndex) => {
         const linked = segments.find(segment => segment.id === item.segmentId);
-        return <div key={item.id ?? itemIndex} className="min-w-0 rounded-xl border border-surface-border bg-slate-50 p-3 sm:p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><strong className="break-words text-sm text-navy-950">{linked?.title || item.title || `Entry ${itemIndex + 1}`}</strong><span className="text-xs text-slate-500">{item.startAt ? item.startAt.slice(11, 16) : item.time || "Time to be announced"}{item.venue ? ` · ${item.venue}` : ""}</span></div>
+        const entryKey = item.id ?? `${dayIndex}-${itemIndex}`;
+        return <div key={entryKey} className="min-w-0 rounded-lg border border-surface-border bg-slate-50">
+          <button type="button" aria-expanded={openEntries.includes(entryKey)} aria-controls={`schedule-entry-${entryKey}`} onClick={() => toggleEntry(entryKey)} className="flex min-h-12 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-left hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">
+            <Icon name="chevron-down" className={`size-4 shrink-0 text-science-700 ${openEntries.includes(entryKey) ? "rotate-180" : ""}`} />
+            <strong className="min-w-0 flex-1 break-words text-sm text-navy-950">{linked?.title || item.title || `Event ${itemIndex + 1}`}</strong>
+            <span className="text-xs text-slate-600">{scheduleTime(item.startAt) || item.time || "Time to be announced"}{item.venue ? ` · ${item.venue}` : ""}</span>
+            {item.needsReview && <span className="text-xs font-bold text-amber-800">Review link</span>}
+          </button>
+          {openEntries.includes(entryKey) && <div id={`schedule-entry-${entryKey}`} className="border-t border-surface-border p-3 sm:p-4">
           {item.needsReview && <p className="mb-3 rounded-lg border border-amber-400 p-2 text-sm text-amber-800">Legacy slug “{item.segmentSlug}” has no exact match. Select the correct segment or mark this festival-wide.</p>}
           {item.time && !item.startAt && item.time !== "Time to be announced" && <p className="mb-3 text-xs text-slate-600">Existing time label: {item.time}. Add a start and end to replace it with precise Dhaka time.</p>}
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-            <SegmentPicker value={item.segmentId ?? ""} segments={segments} onChange={id => { const segment = segments.find(value => value.id === id); updateItem(dayIndex, itemIndex, { segmentId: id, segmentSlug: segment?.slug ?? "", needsReview: false, title: segment?.title ?? (item.segmentId ? "" : item.title) }); }} />
-            {!item.segmentId && <TextInput label="Festival-wide title" value={item.title} onChange={title => updateItem(dayIndex, itemIndex, { title })} />}
-            <label className="text-xs font-extrabold text-navy-900">Period type<Select value={item.kind ?? "session"} onChange={event => updateItem(dayIndex, itemIndex, { kind: event.target.value as "session" | "continuous" })}><option value="session">Separate daily session</option><option value="continuous">One continuous period</option></Select></label>
-            <div className="hidden sm:block" />
-            <label className="text-xs font-extrabold text-navy-900">Starts (Dhaka time)<input type="datetime-local" value={item.startAt ?? ""} onChange={event => updateItem(dayIndex, itemIndex, { startAt: event.target.value })} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-surface-border bg-white px-3 text-sm" /></label>
-            <label className="text-xs font-extrabold text-navy-900">Ends (Dhaka time)<input type="datetime-local" value={item.endAt ?? ""} onChange={event => updateItem(dayIndex, itemIndex, { endAt: event.target.value })} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-surface-border bg-white px-3 text-sm" /></label>
+            <label className="text-xs font-extrabold text-navy-900">Event type<Select value={scheduleEntryType(item)} onChange={event => {
+              const type = event.target.value;
+              updateItem(dayIndex, itemIndex, type === "segment" ? { segmentId: "", segmentSlug: "__select_segment__", title: "", needsReview: false } : { segmentId: "", segmentSlug: "", title: type === "prayer" ? "Prayer break" : type === "lunch" ? "Lunch break" : "", needsReview: false });
+            }}><option value="festival">Festival-wide event</option><option value="segment">Festival segment</option><option value="prayer">Prayer break</option><option value="lunch">Lunch break</option></Select></label>
+            {scheduleEntryType(item) === "segment" ? <SegmentPicker value={item.segmentId ?? ""} segments={segments} onChange={id => { const segment = segments.find(value => value.id === id); updateItem(dayIndex, itemIndex, { segmentId: id, segmentSlug: segment?.slug ?? "", needsReview: false, title: segment?.title ?? item.title }); }} /> : <TextInput label="Event name" value={item.title} onChange={title => updateItem(dayIndex, itemIndex, { title })} />}
+            {item.kind !== "continuous" && <>
+              <label className="text-xs font-extrabold text-navy-900">Start time (optional)<input type="time" value={scheduleTime(item.startAt)} onChange={event => updateItem(dayIndex, itemIndex, { startAt: event.target.value ? `${day.date}T${event.target.value}` : "", time: event.target.value || "Time to be announced" })} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-surface-border bg-white px-3 text-sm" /></label>
+              <label className="text-xs font-extrabold text-navy-900">End time (optional)<input type="time" value={scheduleTime(item.endAt)} onChange={event => updateItem(dayIndex, itemIndex, { endAt: event.target.value ? `${day.date}T${event.target.value}` : "" })} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-surface-border bg-white px-3 text-sm" /></label>
+            </>}
             <TextInput label="Venue (optional)" value={item.venue ?? ""} onChange={venue => updateItem(dayIndex, itemIndex, { venue })} />
-            <TextInput label="Description (optional)" value={item.description ?? ""} onChange={description => updateItem(dayIndex, itemIndex, { description })} />
+            <TextInput label="Note (optional)" value={item.description ?? ""} onChange={description => updateItem(dayIndex, itemIndex, { description })} />
           </div>
+          <details className="mt-3 rounded-lg border border-surface-border px-3 py-2 text-sm"><summary className="cursor-pointer font-semibold text-science-700">More timing options</summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="text-xs font-extrabold text-navy-900">Period type<Select value={item.kind ?? "session"} onChange={event => updateItem(dayIndex, itemIndex, { kind: event.target.value as "session" | "continuous" })}><option value="session">One day</option><option value="continuous">Continuous across days</option></Select></label>
+              <span className="self-end text-xs text-slate-600">Use a continuous period only when an event really runs across days.</span>
+              {item.kind === "continuous" && <><label className="text-xs font-extrabold text-navy-900">Starts (Dhaka time)<input type="datetime-local" value={item.startAt ?? ""} onChange={event => updateItem(dayIndex, itemIndex, { startAt: event.target.value })} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-surface-border bg-white px-3 text-sm" /></label>
+              <label className="text-xs font-extrabold text-navy-900">Ends (Dhaka time)<input type="datetime-local" value={item.endAt ?? ""} onChange={event => updateItem(dayIndex, itemIndex, { endAt: event.target.value })} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-surface-border bg-white px-3 text-sm" /></label></>}
+              {item.time && !scheduleTime(item.startAt) && <p className="text-xs text-slate-600">Saved time label: {item.time}</p>}
+            </div>
+          </details>
           <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={itemIndex === 0} onClick={() => moveItem(dayIndex, itemIndex, -1)} className="min-h-10 rounded-lg px-3 text-sm font-bold hover:bg-science-50 disabled:opacity-40">Move up</button><button type="button" disabled={itemIndex === day.items.length - 1} onClick={() => moveItem(dayIndex, itemIndex, 1)} className="min-h-10 rounded-lg px-3 text-sm font-bold hover:bg-science-50 disabled:opacity-40">Move down</button><button type="button" onClick={() => updateDay(dayIndex, { items: day.items.filter((_, index) => index !== itemIndex) })} className="min-h-10 rounded-lg px-3 text-sm font-bold text-red-700 hover:bg-red-50">Remove entry</button></div>
+          </div>}
         </div>;
       })}
       {!day.items.length && <p className="text-sm text-slate-500">No entries for this day yet.</p>}
-      <button type="button" onClick={() => updateDay(dayIndex, { items: [...day.items, { id: crypto.randomUUID(), title: "", venue: "", description: "", kind: "session" }] })} className="min-h-11 rounded-lg bg-navy-950 px-4 text-sm font-bold text-white">+ Add entry</button></div>
+      <button type="button" onClick={() => { const id = crypto.randomUUID(); updateDay(dayIndex, { items: [...day.items, { id, title: "", venue: "", description: "", kind: "session" }] }); setOpenEntries(current => [...current, id]); }} className="min-h-11 rounded-lg bg-navy-950 px-4 text-sm font-bold text-white">+ Add event</button></div>
+      </div>}
     </article>)}
     {!days.length && <EmptyRows>No schedule days added yet.</EmptyRows>}
   </FieldShell>;
