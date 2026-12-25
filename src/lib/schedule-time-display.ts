@@ -13,3 +13,8 @@ export function storeScheduleTime(text: string, meridiem: Meridiem): string | nu
   const hour = Number(match[1]) % 12 + (meridiem === "PM" ? 12 : 0);
   return `${String(hour).padStart(2, "0")}:${match[2]}`;
 }
+
+export function storeTwentyFourHourTime(text: string): string | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(text.trim());
+  return match ? `${match[1]}:${match[2]}` : null;
+}

@@ -1176,6 +1176,9 @@ html.theme-dark .notice-accent-announcement .notice-kind { color: var(--color-te
 .schedule-time-input::placeholder { color: var(--theme-ink-muted); opacity: 1; }
 .schedule-time-icon { display: grid; width: 2.5rem; height: 2.5rem; flex: none; place-items: center; border-radius: .5rem; color: var(--theme-focus); }
 .schedule-time-icon:hover { background: var(--theme-highlight); }
+.schedule-format-switch { display: flex; gap: .2rem; border: 1px solid var(--theme-border); border-radius: .55rem; padding: .15rem; background: var(--theme-surface); }
+.schedule-format-switch button { min-height: 2rem; border-radius: .4rem; padding: 0 .55rem; color: var(--theme-ink-muted); font-size: .72rem; font-weight: 800; }
+.schedule-format-switch button[aria-pressed="true"] { background: var(--theme-highlight); color: var(--theme-focus); }
 .schedule-meridiem { border: 1px solid var(--theme-border); background: var(--theme-highlight); }
 .schedule-meridiem button { color: var(--theme-ink-muted); }
 .schedule-meridiem button[aria-pressed="true"] { background: var(--color-teal-700); color: white; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
@@ -1183,7 +1186,7 @@ html.theme-dark .notice-accent-announcement .notice-kind { color: var(--color-te
 .schedule-time-options { max-height: 12rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--theme-focus) transparent; scrollbar-width: thin; }
 .schedule-time-options button { display: block; min-height: 2.75rem; width: 100%; border-radius: .5rem; font-size: .9rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .schedule-time-options button:hover, .schedule-time-options button[aria-pressed="true"] { background: var(--theme-highlight); color: var(--theme-focus); }
-.schedule-time-icon:focus-visible, .schedule-meridiem button:focus-visible, .schedule-time-options button:focus-visible, .schedule-time-picker > button:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 2px; }
+.schedule-time-icon:focus-visible, .schedule-format-switch button:focus-visible, .schedule-meridiem button:focus-visible, .schedule-time-options button:focus-visible, .schedule-time-picker > button:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 2px; }
 .notice-action:hover { background: var(--color-teal-600); }
 .notice-bell-button { position: relative; display: flex; width: 3.5rem; height: 3.5rem; align-items: center; justify-content: center; margin-left: auto; border: 2px solid var(--color-gold-400); border-radius: 1rem; background: #0b2745; color: var(--color-gold-200); box-shadow: 0 10px 30px rgba(4,15,29,.25); }
 .notice-bell-button:hover { background: #123d66; }
