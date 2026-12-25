@@ -1168,6 +1168,12 @@ html.theme-dark .notice-accent-announcement .notice-kind { color: var(--color-te
 .notice-title { min-width: 0; flex: 1; overflow: hidden; color: var(--theme-ink); font-size: 1.05rem; line-height: 1.35; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
 .notice-message { margin-top: .45rem; color: var(--theme-ink-muted); font-size: .92rem; line-height: 1.55; overflow-wrap: anywhere; }
 .notice-action { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: .55rem; margin-top: 1rem; padding: .6rem 1rem; border-radius: .7rem; background: var(--color-teal-700); color: white; font-size: .88rem; font-weight: 800; }
+.schedule-time-shell { border: 1px solid var(--theme-border); background: var(--theme-surface); color: var(--theme-ink); transition: border-color 150ms ease, box-shadow 150ms ease; }
+.schedule-time-shell:hover { border-color: var(--theme-focus); }
+.schedule-time-shell:focus-within { border-color: var(--theme-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-focus) 22%, transparent); }
+.schedule-time-shell:has(input[aria-invalid="true"]) { border-color: var(--theme-error); }
+.schedule-time-input, html.theme-dark .schedule-time-input { border: 0 !important; background: transparent !important; color: var(--theme-ink) !important; box-shadow: none !important; }
+.schedule-time-input::placeholder { color: var(--theme-ink-muted); opacity: 1; }
 .notice-action:hover { background: var(--color-teal-600); }
 .notice-bell-button { position: relative; display: flex; width: 3.5rem; height: 3.5rem; align-items: center; justify-content: center; margin-left: auto; border: 2px solid var(--color-gold-400); border-radius: 1rem; background: #0b2745; color: var(--color-gold-200); box-shadow: 0 10px 30px rgba(4,15,29,.25); }
 .notice-bell-button:hover { background: #123d66; }

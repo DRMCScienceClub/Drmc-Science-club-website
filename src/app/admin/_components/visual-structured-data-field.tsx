@@ -8,7 +8,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { MediaChoicePicker } from "@/app/admin/_components/media-choice-picker";
-import { DirectMediaUpload } from "@/app/admin/_components/direct-media-upload";
+import { DirectMediaUpload, GalleryUpload, type GalleryPhoto } from "@/app/admin/_components/direct-media-upload";
 import type { PublishedMediaChoice } from "@/lib/cms/admin-repository";
 import type { CmsResourceKey } from "@/lib/cms/resources";
 
@@ -185,6 +185,13 @@ function ValueEditor({ value, path, label, resource, update, media }: {
   media: PublishedMediaChoice[];
 }) {
   const key = String(path.at(-1) ?? "");
+
+  if (key === "gallery" && Array.isArray(value)) {
+    const photos: GalleryPhoto[] = value.filter(isObject).filter(item => typeof item.src === "string" && item.src.length > 0).map(item => ({
+      src: String(item.src), alt: String(item.alt ?? ""), width: Number(item.width) || 1600, height: Number(item.height) || 900,
+    }));
+    return <GalleryUpload label={resource === "festivals" ? "Festival" : resource === "activities" ? "Activity" : "Achievement"} photos={photos} onChange={next => update(path, next.map(photo => value.find(item => isObject(item) && item.src === photo.src) ?? photo))} />;
+  }
 
   if (Array.isArray(value)) {
     const objectItems = value.some((item) => isObject(item)) || isObject(itemTemplate(path));
