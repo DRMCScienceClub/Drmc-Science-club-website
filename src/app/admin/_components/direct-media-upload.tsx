@@ -8,7 +8,7 @@ type UploadKind = "image" | "document" | "either";
 type UploadResult = { reference: string; previewUrl: string; name: string; mimeType: string; width?: number; height?: number; altText: string };
 type UploadContextValue = { busy: boolean; setUploading: (id: string, uploading: boolean) => void };
 const UploadContext = createContext<UploadContextValue | null>(null);
-const allowed = "JPEG, PNG, WebP, AVIF, or PDF · maximum 25 MB";
+const allowed = "JPEG, PNG, WebP, AVIF · maximum 1 MB; PDF · maximum 25 MB";
 
 export function DirectUploadProvider({ children }: { children: React.ReactNode }) {
   const [active, setActive] = useState<string[]>([]);
@@ -62,6 +62,7 @@ export function DirectMediaUpload({ label, value, kind = "image", altText = "", 
     if (!file || busy) return;
     setError("");
     setMessage("");
+    if (file.type.startsWith("image/") && file.size > 1024 * 1024) { setError("Images must be 1 MB or smaller. Compress the image and try again."); return; }
     if (file.size > 25 * 1024 * 1024) { setError("The file exceeds the 25 MB limit."); return; }
     if (!accept.split(",").includes(file.type)) { setError(`Choose ${kind === "document" ? "a PDF" : kind === "image" ? "an image" : "a supported image or PDF"}.`); return; }
     setBusy(true);
@@ -72,7 +73,10 @@ export function DirectMediaUpload({ label, value, kind = "image", altText = "", 
       form.set("alt_text", description.trim() || `${label} for this record`);
       form.set("kind", kind);
       const response = await fetch("/api/admin/media", { method: "POST", body: form });
-      const result = await response.json() as { ok?: boolean; id?: string; url?: string; name?: string; mimeType?: string; width?: number; height?: number; message?: string };
+      const result = response.headers.get("content-type")?.includes("application/json")
+        ? await response.json().catch(() => null) as { ok?: boolean; id?: string; url?: string; name?: string; mimeType?: string; width?: number; height?: number; message?: string } | null
+        : null;
+      if (!result) throw new Error(response.status === 413 ? "The upload request is too large. Images must be 1 MB or smaller." : `Upload failed (${response.status}). Please try again.`);
       if (!response.ok || !result.ok || !result.id) throw new Error(result.message ?? "Upload failed.");
       if (kind === "document" && result.mimeType !== "application/pdf") throw new Error("This field needs a PDF.");
       if (kind === "image" && !result.mimeType?.startsWith("image/")) throw new Error("This field needs an image.");
@@ -103,7 +107,7 @@ export function DirectMediaUpload({ label, value, kind = "image", altText = "", 
       <div className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-surface-border bg-white">
         {displayedPreview && previewIsImage ? <Image src={displayedPreview} alt="Selected media preview" fill sizes="64px" className="object-contain p-1" unoptimized={displayedPreview.includes("/storage/v1/object/sign/")} /> : <Icon name={kind === "document" ? "book" : "download"} className="size-6 text-science-700" />}
       </div>
-      <div className="min-w-0"><p className="truncate text-xs font-bold text-navy-950" title={displayName}>{displayName}</p><p className="mt-1 text-xs leading-5 text-slate-600">{kind === "document" ? "PDF · maximum 25 MB" : kind === "image" ? "JPEG, PNG, WebP, AVIF · maximum 25 MB" : allowed}</p></div>
+      <div className="min-w-0"><p className="truncate text-xs font-bold text-navy-950" title={displayName}>{displayName}</p><p className="mt-1 text-xs leading-5 text-slate-600">{kind === "document" ? "PDF · maximum 25 MB" : kind === "image" ? "JPEG, PNG, WebP, AVIF · maximum 1 MB" : allowed}</p></div>
     </div>
     <div className="mt-3 flex min-w-0 flex-wrap gap-2">
       <button type="button" disabled={busy} onClick={() => input.current?.click()} className="min-h-10 whitespace-nowrap rounded-lg bg-science-700 px-3 text-xs font-extrabold text-white disabled:opacity-50">{busy ? "Uploading…" : value ? "Replace file" : `Upload ${kind === "document" ? "PDF" : "image"}`}</button>

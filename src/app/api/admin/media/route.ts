@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { getAdminIdentity } from "@/lib/auth";
 import {
   MAX_MEDIA_BYTES,
+  MAX_IMAGE_UPLOAD_BYTES,
   safeOriginalName,
   validateMediaBytes,
 } from "@/lib/media/validation";
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
     if (!(file instanceof File)) return jsonError("Choose a file to upload.", 400);
 
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const validated = validateMediaBytes(bytes, file.type || null);
+    const validated = validateMediaBytes(bytes, file.type || null, MAX_IMAGE_UPLOAD_BYTES);
     const kind = textValue(formData, "kind", 12);
     if (kind === "image" && !validated.isImage) return jsonError("This field needs an image.", 400);
     if (kind === "document" && validated.mimeType !== "application/pdf") return jsonError("This field needs a PDF.", 400);

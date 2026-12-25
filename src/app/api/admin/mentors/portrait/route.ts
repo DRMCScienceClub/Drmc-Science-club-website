@@ -1,5 +1,5 @@
 import { getAdminIdentity } from "@/lib/auth";
-import { MAX_MEDIA_BYTES, safeOriginalName, validateMediaBytes } from "@/lib/media/validation";
+import { MAX_IMAGE_UPLOAD_BYTES, MAX_MEDIA_BYTES, safeOriginalName, validateMediaBytes } from "@/lib/media/validation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const file = form.get("file");
     if (!(file instanceof File)) return failure("Choose a portrait image.", 400);
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const valid = validateMediaBytes(bytes, file.type || null);
+    const valid = validateMediaBytes(bytes, file.type || null, MAX_IMAGE_UPLOAD_BYTES);
     if (!valid.isImage) return failure("Portraits must be JPEG, PNG, WebP, or AVIF images.", 400);
 
     const supabase = await createSupabaseServerClient();

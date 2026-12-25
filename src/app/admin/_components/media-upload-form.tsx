@@ -138,6 +138,12 @@ export function MediaUploadForm() {
       return;
     }
 
+    const oversizedImage = pendingFiles.find((item) => item.file.type.startsWith("image/") && item.file.size > 1024 * 1024);
+    if (oversizedImage) {
+      setState({ kind: "error", message: `${oversizedImage.file.name}: images must be 1 MB or smaller. Compress the image and try again.` });
+      return;
+    }
+
     const missingAltText = pendingFiles.find(
       (item) => item.file.type.startsWith("image/") && item.altText.trim().length < 3,
     );
@@ -220,7 +226,7 @@ export function MediaUploadForm() {
             disabled={state.kind === "uploading"}
             className="mt-2 block min-h-12 w-full cursor-pointer rounded-xl border border-dashed border-science-300 bg-science-50 px-3 py-2 text-sm font-semibold text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-navy-950 file:px-4 file:py-2 file:text-xs file:font-extrabold file:text-white disabled:cursor-wait disabled:opacity-60"
           />
-          <p className="mt-1.5 text-xs leading-5 text-slate-500">Select up to {maximumBatchSize} JPEG, PNG, WebP, AVIF, or PDF files. Maximum 25 MB per file. SVG and HTML are blocked.</p>
+          <p className="mt-1.5 text-xs leading-5 text-slate-500">Select up to {maximumBatchSize} files. JPEG, PNG, WebP, and AVIF images: maximum 1 MB each. PDFs: maximum 25 MB. SVG and HTML are blocked.</p>
         </div>
 
         {files.length > 0 && (

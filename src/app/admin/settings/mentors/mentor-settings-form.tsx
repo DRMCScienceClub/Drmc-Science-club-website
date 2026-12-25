@@ -45,6 +45,10 @@ function MentorEditor({ initial, media }: { initial: Mentor; media: PublishedMed
 
   async function uploadPortrait(file: File | undefined) {
     if (!file) return;
+    if (file.size > 1024 * 1024) {
+      setResult({ message: "Portrait images must be 1 MB or smaller. Compress the image and try again." });
+      return;
+    }
     if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
     const localUrl = URL.createObjectURL(file);
     previewUrl.current = localUrl;
@@ -55,7 +59,10 @@ function MentorEditor({ initial, media }: { initial: Mentor; media: PublishedMed
       const data = new FormData();
       data.set("file", file);
       const response = await fetch("/api/admin/mentors/portrait", { method: "POST", body: data });
-      const body = await response.json() as { id?: string; url?: string; message?: string };
+      const body = response.headers.get("content-type")?.includes("application/json")
+        ? await response.json().catch(() => null) as { id?: string; url?: string; message?: string } | null
+        : null;
+      if (!body) throw new Error(response.status === 413 ? "Portrait images must be 1 MB or smaller." : `Upload failed (${response.status}). Please try again.`);
       if (!response.ok || !body.id || !body.url) throw new Error(body.message ?? "Upload failed.");
       setValue((current) => ({ ...current, portrait_media_id: body.id!, portrait_url: body.url! }));
       setResult({ ok: true, message: "Portrait uploaded to private staging. Save this entry to keep it as a draft or publish it." });
@@ -103,7 +110,7 @@ function MentorEditor({ initial, media }: { initial: Mentor; media: PublishedMed
           <label className="text-sm font-bold text-navy-950">Name<input className={fieldClass} value={value.name} maxLength={120} onChange={(event) => change("name", event.target.value)} aria-invalid={Boolean(result.fieldErrors?.name)} /></label>
           <label className="text-sm font-bold text-navy-950">Displayed role/title<input className={fieldClass} value={value.role_title} maxLength={120} onChange={(event) => change("role_title", event.target.value)} aria-invalid={Boolean(result.fieldErrors?.role_title)} /></label>
           <label className="text-sm font-bold text-navy-950 sm:col-span-2">Message / quote<textarea className={`${fieldClass} min-h-64 resize-y leading-6`} rows={10} value={value.quote} maxLength={MENTOR_QUOTE_LIMIT} onChange={(event) => change("quote", event.target.value)} aria-invalid={Boolean(result.fieldErrors?.quote)} /><span className="mt-1 block text-right text-xs font-medium text-slate-600">{value.quote.length}/{MENTOR_QUOTE_LIMIT} characters · The homepage shows five lines; the full message appears on the mentor page.</span></label>
-          <div className="min-w-0 sm:col-span-2"><label className="block min-w-0 text-sm font-bold text-navy-950">Portrait image<input className={`${fieldClass} min-w-0 file:mr-3 file:rounded-lg file:border-0 file:bg-science-100 file:px-3 file:py-1 file:font-bold file:text-science-700`} type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploading || pending} onChange={(event) => { void uploadPortrait(event.target.files?.[0]); event.target.value = ""; }} /></label><p className="mt-1 text-xs text-slate-600">JPEG, PNG, WebP or AVIF; maximum 25 MB. New uploads stay private until you publish the entry. Save this entry to attach the portrait.</p>{uploading && <p role="status" className="mt-2 text-sm font-bold text-science-700">Uploading portrait…</p>}</div>
+          <div className="min-w-0 sm:col-span-2"><label className="block min-w-0 text-sm font-bold text-navy-950">Portrait image<input className={`${fieldClass} min-w-0 file:mr-3 file:rounded-lg file:border-0 file:bg-science-100 file:px-3 file:py-1 file:font-bold file:text-science-700`} type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploading || pending} onChange={(event) => { void uploadPortrait(event.target.files?.[0]); event.target.value = ""; }} /></label><p className="mt-1 text-xs text-slate-600">JPEG, PNG, WebP or AVIF; maximum 1 MB. New uploads stay private until you publish the entry. Save this entry to attach the portrait.</p>{uploading && <p role="status" className="mt-2 text-sm font-bold text-science-700">Uploading portrait…</p>}</div>
           <div className="sm:col-span-2"><MediaChoicePicker choices={media} selectedUrl={value.portrait_url ?? undefined} onSelect={(asset) => setValue((current) => ({ ...current, portrait_media_id: asset.id, portrait_url: asset.public_url }))} placeholder="Or choose an existing published image…" /></div>
           {value.portrait_media_id && <button type="button" className="justify-self-start text-sm font-bold text-red-700 underline" onClick={() => { change("portrait_media_id", null); setValue((current) => ({ ...current, portrait_media_id: null, portrait_url: null })); }}>Remove portrait from this entry</button>}
           <label className="text-sm font-bold text-navy-950">Horizontal portrait position: {value.portrait_x}%<input className="mt-3 w-full accent-teal-600" type="range" min="0" max="100" value={value.portrait_x} onChange={(event) => change("portrait_x", Number(event.target.value))} /></label>

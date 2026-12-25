@@ -1,6 +1,7 @@
 import "server-only";
 
 export const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
+export const MAX_IMAGE_UPLOAD_BYTES = 1024 * 1024;
 
 export const acceptedMediaTypes = [
   "image/jpeg",
@@ -47,6 +48,7 @@ export function detectMediaType(bytes: Uint8Array): AcceptedMediaType | null {
 export function validateMediaBytes(
   bytes: Uint8Array,
   declaredType?: string | null,
+  imageUploadLimit?: number,
 ) {
   if (!bytes.length) throw new Error("Choose a non-empty file.");
   if (bytes.length > MAX_MEDIA_BYTES) {
@@ -56,6 +58,9 @@ export function validateMediaBytes(
   const detectedType = detectMediaType(bytes);
   if (!detectedType) {
     throw new Error("Unsupported file signature. Use JPEG, PNG, WebP, AVIF, or PDF.");
+  }
+  if (detectedType.startsWith("image/") && imageUploadLimit && bytes.length > imageUploadLimit) {
+    throw new Error("Images must be 1 MB or smaller. Compress the image and try again.");
   }
   if (declaredType && declaredType !== detectedType) {
     throw new Error("The file contents do not match the browser-reported file type.");
