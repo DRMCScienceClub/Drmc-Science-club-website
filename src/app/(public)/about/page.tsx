@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   description:
     "Learn about the purpose, history, values, programme structure, and institutional relationship of DRMC Science Club.",
   alternates: { canonical: "/about" },
+  openGraph: { url: "/about" },
 };
 
 const pillarIcons: IconName[] = ["target", "flask", "users"];

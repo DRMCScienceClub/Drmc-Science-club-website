@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/ui/icon";
+import Link from "next/link";
 import type { FestivalScheduleDay as ScheduleDay } from "@/types/content";
 
 function startMinutes(time: string) {
@@ -50,11 +51,12 @@ export function FestivalScheduleDay({ day, dayNumber }: { day: ScheduleDay; dayN
         aria-label={scrollable ? `${day.label} events, scroll to see all ${items.length}` : undefined}
         onScroll={() => { const list = listRef.current; if (list) setMoreBelow(list.scrollTop + list.clientHeight < list.scrollHeight - 2); }}>
         {items.map((item, index) => <li key={`${item.time}-${item.title}-${index}`} className="grid gap-3 py-5 sm:grid-cols-[5.5rem_1fr]">
-          <time dateTime={`${day.date}T${item.time}:00+06:00`} className="font-display text-lg font-black text-science-700">{item.time}</time>
+          {/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(item.time) ? <time dateTime={`${day.date}T${item.time}:00+06:00`} className="font-display text-lg font-black text-science-700">{item.time}{item.endTime && item.endDate === day.date ? `–${item.endTime}` : ""}</time> : <span className="text-sm font-bold text-science-700">{item.time || "Time to be announced"}</span>}
           <div className="min-w-0">
-            <h4 className="break-words font-bold text-navy-950">{item.title}</h4>
+            <h4 className="break-words font-bold text-navy-950">{item.segmentSlug ? <Link href={`#segment-${encodeURIComponent(item.segmentSlug)}`} className="hover:underline focus-visible:underline">{item.title}</Link> : item.title}</h4>
+            {item.kind === "continuous" && item.endDate && item.endDate !== day.date && <p className="mt-1 text-xs font-bold text-science-700">Continuous period through {item.endDate}{item.endTime ? `, ${item.endTime}` : ""}</p>}
             {item.description && <p className="mt-1 break-words text-sm leading-6 text-slate-600">{item.description}</p>}
-            <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500"><Icon name="location" className="size-3.5" />{item.venue}</p>
+            {item.venue && <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500"><Icon name="location" className="size-3.5" />{item.venue}</p>}
           </div>
         </li>)}
       </ol>

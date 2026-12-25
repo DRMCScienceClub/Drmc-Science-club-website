@@ -18,6 +18,7 @@ import type {
 } from "@/types/content";
 import { festivalDurationDays } from "@/lib/festival-duration";
 import { achievementDate, compareAchievements } from "@/lib/achievement-date";
+import { publicSchedule } from "@/lib/festival-schedule";
 
 type ContentTable =
   | "festivals"
@@ -133,6 +134,7 @@ function festivalFromRow(row: ContentRow): Festival {
   const data = (row.data ?? {}) as unknown as Festival;
   return {
     ...data,
+    schedule: publicSchedule(Array.isArray(data.schedule) ? data.schedule : [], Array.isArray(data.segments) ? data.segments : []),
     publicationStatus:row.status,
     results:data.resultsManaged?[]:Array.isArray(data.results)?data.results.filter(result=>result.status==="published" || result.status===undefined):[],
     slug: row.slug,

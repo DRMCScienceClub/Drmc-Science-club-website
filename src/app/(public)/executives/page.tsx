@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "Executive Panels",
   description: "Meet the current DRMC Science Club executive panel, moderator and advisers, and explore archived panels by session.",
   alternates: { canonical: "/executives" },
+  openGraph: { url: "/executives" },
 };
 
 export default async function ExecutivesPage() {

@@ -8,8 +8,11 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
 import { registrationRules, registrationCategories, classRanges, fixedCategoryRules, offeredCategories, type CategoryRule } from "@/lib/segment-registration";
+import { dhakaLocalInput } from "@/lib/dhaka-time";
+import { resolveLegacySchedule, type ScheduleDay, type ScheduleItem, type ScheduleSegment } from "@/lib/festival-schedule";
 
 type Segment = {
+  id?: string;
   resultCategories?:string; requiresProject?:boolean;
   registrationKind?: "standard"|"project-display";
   registrationMode?: string; minMembers?: number; maxMembers?: number; sameInstitution?: boolean;
@@ -22,20 +25,6 @@ type Segment = {
   eligibility: string;
   teamSize: string;
   fee: string;
-};
-
-type ScheduleItem = {
-  time: string;
-  title: string;
-  description: string;
-  venue: string;
-  segmentSlug: string;
-};
-
-type ScheduleDay = {
-  date: string;
-  label: string;
-  items: ScheduleItem[];
 };
 
 function arrayFrom(value: string) {
@@ -89,7 +78,7 @@ function FieldShell({ title, description, count, children, addLabel, onAdd, erro
   );
 }
 
-export function FestivalSegmentsField({ initialValue, errors }: { initialValue: string; errors?: string[] }) {
+export function FestivalSegmentsField({ initialValue, errors, onChange }: { initialValue: string; errors?: string[]; onChange?: (segments: ScheduleSegment[]) => void }) {
   type EditorSegment = Segment & { editorKey: number; saved: boolean };
   const nextKey = useRef(arrayFrom(initialValue).length);
   const lastErrors = useRef<string[] | undefined>(undefined);
@@ -97,6 +86,7 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
     const value = item as Record<string, unknown>;
     return {
       editorKey: index, saved: true,
+      id: typeof value.id === "string" ? value.id : undefined,
       slug: String(value.slug ?? ""), title: String(value.title ?? ""), category: String(value.category ?? ""),
       resultCategories:String(value.resultCategories??""), requiresProject:value.requiresProject===true,
       registrationKind:value.registrationKind==="project-display"?"project-display":"standard",
@@ -137,9 +127,10 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
     const categoryRules=fixedCategoryRules(offeredCategories(segment));
     return {...data,categoryRules,eligibleClasses:categoryRules.flatMap(rule=>rule.classes)};
   })), null, 2);
+  useEffect(() => { onChange?.(JSON.parse(serialized) as ScheduleSegment[]); }, [serialized, onChange]);
 
   return (
-    <FieldShell title="Festival segments" description="Add competitions, olympiads, exhibitions, workshops, and other programme segments." count={segments.length} addLabel="Add segment" onAdd={() => { const editorKey = nextKey.current++; setSegments((current) => [...current, { editorKey, saved: false, slug: "", title: "", category: "", summary: "", instructions: "", eligibility: "", teamSize: "", fee: "" }]); setExpanded((current) => [...current, editorKey]); }} errors={errors}>
+    <FieldShell title="Festival segments" description="Add competitions, olympiads, exhibitions, workshops, and other programme segments." count={segments.length} addLabel="Add segment" onAdd={() => { const editorKey = nextKey.current++; setSegments((current) => [...current, { editorKey, saved: false, id: crypto.randomUUID(), slug: "", title: "", category: "", summary: "", instructions: "", eligibility: "", teamSize: "", fee: "" }]); setExpanded((current) => [...current, editorKey]); }} errors={errors}>
       <textarea name="segments_json" value={serialized} readOnly hidden />
       {segments.length > 0 && <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setExpanded(segments.map((segment) => segment.editorKey))} className="min-h-11 rounded-lg border border-surface-border px-3 text-sm font-bold text-navy-900 hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">Expand all</button>
@@ -192,50 +183,73 @@ export function FestivalSegmentsField({ initialValue, errors }: { initialValue: 
   );
 }
 
-export function FestivalScheduleField({ initialValue, errors }: { initialValue: string; errors?: string[] }) {
-  const [days, setDays] = useState<ScheduleDay[]>(() => arrayFrom(initialValue).map((item) => {
-    const value = item as Record<string, unknown>;
-    return {
-      date: String(value.date ?? ""),
-      label: String(value.label ?? ""),
-      items: Array.isArray(value.items) ? value.items.map((entry) => {
-        const row = entry as Record<string, unknown>;
-        return { time: String(row.time ?? ""), title: String(row.title ?? ""), description: String(row.description ?? ""), venue: String(row.venue ?? ""), segmentSlug: String(row.segmentSlug ?? "") };
-      }) : [],
-    };
-  }));
-  const updateDay = (dayIndex: number, changes: Partial<ScheduleDay>) => setDays((current) => current.map((day, index) => index === dayIndex ? { ...day, ...changes } : day));
-  const updateItem = (dayIndex: number, itemIndex: number, changes: Partial<ScheduleItem>) => setDays((current) => current.map((day, index) => index === dayIndex ? { ...day, items: day.items.map((item, rowIndex) => rowIndex === itemIndex ? { ...item, ...changes } : item) } : day));
-  const serialized = JSON.stringify(days, null, 2);
+function SegmentPicker({ value, segments, onChange }: { value: string; segments: ScheduleSegment[]; onChange: (id: string) => void }) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [open]);
+  const selected = segments.find(segment => segment.id === value);
+  const matches = segments.filter(segment => segment.id && segment.title.toLowerCase().includes(query.toLowerCase()));
+  return <div ref={root} className="relative min-w-0" onKeyDown={event => { if (event.key === "Escape") { setOpen(false); event.stopPropagation(); } }}>
+    <label className="block text-xs font-extrabold text-navy-900">Linked segment</label>
+    <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-1.5 flex min-h-11 w-full items-center justify-between rounded-lg border border-surface-border bg-white px-3 text-left text-sm font-semibold text-navy-950 focus-visible:outline-2 focus-visible:outline-science-700">{selected?.title || (value ? "Missing segment — review" : "Festival-wide item")} <Icon name="chevron-down" className="size-4" /></button>
+    {open && <div className="absolute z-20 mt-1 w-full rounded-xl border border-surface-border bg-white p-2 shadow-card">
+      <input type="search" autoFocus aria-label="Search festival segments" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search segments…" className="min-h-11 w-full rounded-lg border border-surface-border bg-white px-3 text-sm" />
+      <div className="mt-1 max-h-52 overflow-y-auto" role="listbox" aria-label="Festival segments">
+        <button type="button" role="option" aria-selected={!value} onClick={() => { onChange(""); setOpen(false); }} className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-science-50">Festival-wide item</button>
+        {matches.map(segment => <button key={segment.id} type="button" role="option" aria-selected={value === segment.id} onClick={() => { onChange(segment.id!); setOpen(false); }} className="block min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-science-50">{segment.title} <span className="text-xs text-slate-500">({segment.slug})</span></button>)}
+        {!matches.length && <p className="p-3 text-sm text-slate-500">No matching segments</p>}
+      </div>
+    </div>}
+  </div>;
+}
 
-  return (
-    <FieldShell title="Schedule builder" description="Create one or more programme days, then edit their timetable in table rows." count={days.reduce((total, day) => total + day.items.length, 0)} addLabel="Add schedule day" onAdd={() => setDays((current) => [...current, { date: "", label: `Day ${current.length + 1}`, items: [] }])} errors={errors}>
-      <textarea name="schedule_json" value={serialized} readOnly hidden />
-      {days.map((day, dayIndex) => (
-        <article key={dayIndex} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 bg-slate-50 p-4">
-            <div className="grid flex-1 gap-3 sm:grid-cols-2">
-              <TextInput label="Date" type="date" value={day.date} onChange={(value) => updateDay(dayIndex, { date: value })} />
-              <TextInput label="Day label" value={day.label} onChange={(value) => updateDay(dayIndex, { label: value })} placeholder={`Day ${dayIndex + 1}`} />
-            </div>
-            <button type="button" onClick={() => setDays((current) => current.filter((_, index) => index !== dayIndex))} className="inline-flex min-h-9 items-center gap-1 rounded-lg px-3 text-xs font-extrabold text-red-700 hover:bg-red-50"><Icon name="close" className="size-3.5" /> Remove day</button>
+export function FestivalScheduleField({ initialValue, segments, errors }: { initialValue: string; segments: ScheduleSegment[]; errors?: string[] }) {
+  const [days, setDays] = useState<ScheduleDay[]>(() => resolveLegacySchedule(arrayFrom(initialValue).map((item, dayIndex) => {
+    const day = item as Record<string, unknown>;
+    return { date: String(day.date ?? ""), label: String(day.label ?? ""), items: Array.isArray(day.items) ? day.items.map((entry, itemIndex) => {
+      const row = entry as Record<string, unknown>;
+      return { id: String(row.id ?? `existing-${dayIndex}-${itemIndex}`), segmentId: String(row.segmentId ?? ""), segmentSlug: String(row.segmentSlug ?? ""), title: String(row.title ?? ""), description: String(row.description ?? ""), venue: String(row.venue ?? ""), time: String(row.time ?? ""), startAt: row.startAt ? dhakaLocalInput(String(row.startAt)) : "", endAt: row.endAt ? dhakaLocalInput(String(row.endAt)) : "", kind: row.kind === "continuous" ? "continuous" as const : "session" as const };
+    }) : [] };
+  }), segments));
+  const updateDay = (dayIndex: number, changes: Partial<ScheduleDay>) => setDays(current => current.map((day, index) => index === dayIndex ? { ...day, ...changes } : day));
+  const updateItem = (dayIndex: number, itemIndex: number, changes: Partial<ScheduleItem>) => setDays(current => current.map((day, index) => index === dayIndex ? { ...day, items: day.items.map((item, index) => index === itemIndex ? { ...item, ...changes } : item) } : day));
+  const moveItem = (dayIndex: number, itemIndex: number, direction: number) => setDays(current => current.map((day, index) => { if (index !== dayIndex) return day; const items = [...day.items]; [items[itemIndex], items[itemIndex + direction]] = [items[itemIndex + direction], items[itemIndex]]; return { ...day, items }; }));
+  return <FieldShell title="Schedule builder" description="Link sessions to segments or add festival-wide events. Times are in Asia/Dhaka; leave both times blank when not announced." count={days.reduce((total, day) => total + day.items.length, 0)} addLabel="Add schedule day" onAdd={() => setDays(current => [...current, { date: "", label: `Day ${current.length + 1}`, items: [] }])} errors={errors}>
+    <textarea name="schedule_json" value={JSON.stringify(days)} readOnly hidden />
+    {days.map((day, dayIndex) => <article key={dayIndex} className="min-w-0 overflow-visible rounded-xl border border-surface-border bg-white shadow-sm">
+      <div className="grid gap-3 border-b border-surface-border bg-slate-50 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <TextInput label="Festival date" type="date" value={day.date} onChange={date => updateDay(dayIndex, { date })} />
+        <TextInput label="Day label" value={day.label} onChange={label => updateDay(dayIndex, { label })} />
+        <button type="button" onClick={() => setDays(current => current.filter((_, index) => index !== dayIndex))} className="min-h-11 rounded-lg px-3 text-sm font-bold text-red-700 hover:bg-red-50">Remove day</button>
+      </div>
+      <div className="space-y-3 p-3 sm:p-4">{day.items.map((item, itemIndex) => {
+        const linked = segments.find(segment => segment.id === item.segmentId);
+        return <div key={item.id ?? itemIndex} className="min-w-0 rounded-xl border border-surface-border bg-slate-50 p-3 sm:p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><strong className="break-words text-sm text-navy-950">{linked?.title || item.title || `Entry ${itemIndex + 1}`}</strong><span className="text-xs text-slate-500">{item.startAt ? item.startAt.slice(11, 16) : item.time || "Time to be announced"}{item.venue ? ` · ${item.venue}` : ""}</span></div>
+          {item.needsReview && <p className="mb-3 rounded-lg border border-amber-400 p-2 text-sm text-amber-800">Legacy slug “{item.segmentSlug}” has no exact match. Select the correct segment or mark this festival-wide.</p>}
+          {item.time && !item.startAt && item.time !== "Time to be announced" && <p className="mb-3 text-xs text-slate-600">Existing time label: {item.time}. Add a start and end to replace it with precise Dhaka time.</p>}
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <SegmentPicker value={item.segmentId ?? ""} segments={segments} onChange={id => { const segment = segments.find(value => value.id === id); updateItem(dayIndex, itemIndex, { segmentId: id, segmentSlug: segment?.slug ?? "", needsReview: false, title: segment?.title ?? (item.segmentId ? "" : item.title) }); }} />
+            {!item.segmentId && <TextInput label="Festival-wide title" value={item.title} onChange={title => updateItem(dayIndex, itemIndex, { title })} />}
+            <label className="text-xs font-extrabold text-navy-900">Period type<Select value={item.kind ?? "session"} onChange={event => updateItem(dayIndex, itemIndex, { kind: event.target.value as "session" | "continuous" })}><option value="session">Separate daily session</option><option value="continuous">One continuous period</option></Select></label>
+            <div className="hidden sm:block" />
+            <label className="text-xs font-extrabold text-navy-900">Starts (Dhaka time)<input type="datetime-local" value={item.startAt ?? ""} onChange={event => updateItem(dayIndex, itemIndex, { startAt: event.target.value })} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-surface-border bg-white px-3 text-sm" /></label>
+            <label className="text-xs font-extrabold text-navy-900">Ends (Dhaka time)<input type="datetime-local" value={item.endAt ?? ""} onChange={event => updateItem(dayIndex, itemIndex, { endAt: event.target.value })} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-surface-border bg-white px-3 text-sm" /></label>
+            <TextInput label="Venue (optional)" value={item.venue ?? ""} onChange={venue => updateItem(dayIndex, itemIndex, { venue })} />
+            <TextInput label="Description (optional)" value={item.description ?? ""} onChange={description => updateItem(dayIndex, itemIndex, { description })} />
           </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-[940px] w-full border-collapse text-left">
-              <thead><tr className="border-b border-slate-200 bg-white text-[0.65rem] uppercase tracking-[0.1em] text-slate-500"><th className="px-3 py-3">Time</th><th className="px-3 py-3">Programme item</th><th className="px-3 py-3">Venue</th><th className="px-3 py-3">Segment slug</th><th className="px-3 py-3">Description</th><th className="w-12 px-2"><span className="sr-only">Actions</span></th></tr></thead>
-              <tbody>{day.items.map((item, itemIndex) => (
-                <tr key={itemIndex} className="border-b border-slate-100 align-top last:border-0">
-                  {(["time", "title", "venue", "segmentSlug", "description"] as const).map((key) => <td key={key} className="p-2"><input value={item[key]} onChange={(event) => updateItem(dayIndex, itemIndex, { [key]: event.target.value })} className={`min-h-10 w-full rounded-lg border border-slate-300 px-2.5 text-sm font-semibold ${key === "description" ? "min-w-56" : "min-w-32"}`} /></td>)}
-                  <td className="p-2"><button type="button" title="Remove schedule row" onClick={() => updateDay(dayIndex, { items: day.items.filter((_, index) => index !== itemIndex) })} className="grid size-10 place-items-center rounded-lg text-red-700 hover:bg-red-50"><Icon name="close" className="size-4" /></button></td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-          {!day.items.length && <div className="px-4 py-6 text-center text-sm font-semibold text-slate-500">No rows in this day yet.</div>}
-          <div className="border-t border-slate-200 p-3"><button type="button" onClick={() => updateDay(dayIndex, { items: [...day.items, { time: "", title: "", description: "", venue: "", segmentSlug: "" }] })} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-navy-950 px-3 text-xs font-extrabold text-white">+ Add timetable row</button></div>
-        </article>
-      ))}
-      {!days.length && <EmptyRows>No schedule days added yet. Add a day to create the timetable.</EmptyRows>}
-    </FieldShell>
-  );
+          <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={itemIndex === 0} onClick={() => moveItem(dayIndex, itemIndex, -1)} className="min-h-10 rounded-lg px-3 text-sm font-bold hover:bg-science-50 disabled:opacity-40">Move up</button><button type="button" disabled={itemIndex === day.items.length - 1} onClick={() => moveItem(dayIndex, itemIndex, 1)} className="min-h-10 rounded-lg px-3 text-sm font-bold hover:bg-science-50 disabled:opacity-40">Move down</button><button type="button" onClick={() => updateDay(dayIndex, { items: day.items.filter((_, index) => index !== itemIndex) })} className="min-h-10 rounded-lg px-3 text-sm font-bold text-red-700 hover:bg-red-50">Remove entry</button></div>
+        </div>;
+      })}
+      {!day.items.length && <p className="text-sm text-slate-500">No entries for this day yet.</p>}
+      <button type="button" onClick={() => updateDay(dayIndex, { items: [...day.items, { id: crypto.randomUUID(), title: "", venue: "", description: "", kind: "session" }] })} className="min-h-11 rounded-lg bg-navy-950 px-4 text-sm font-bold text-white">+ Add entry</button></div>
+    </article>)}
+    {!days.length && <EmptyRows>No schedule days added yet.</EmptyRows>}
+  </FieldShell>;
 }

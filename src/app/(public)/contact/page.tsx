@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   title: "Contact",
   description: "Contact DRMC Science Club at Dhaka Residential Model College for programmes, festival participation, publications, and official enquiries.",
   alternates: { canonical: "/contact" },
+  openGraph: { url: "/contact" },
 };
 
 export default async function ContactPage() {

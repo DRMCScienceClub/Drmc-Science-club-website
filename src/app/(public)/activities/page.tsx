@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   description:
     "Explore upcoming and completed DRMC Science Club workshops, observations, competitions, seminars, and student learning programmes.",
   alternates: { canonical: "/activities" },
+  openGraph: { url: "/activities" },
 };
 
 const categoryIcons: Record<ActivityCategory, IconName> = {

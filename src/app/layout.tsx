@@ -23,6 +23,7 @@ export const metadata: Metadata = {
   creator: "DRMC Science Club",
   openGraph: {
     type: "website",
+    url: siteConfig.url,
     locale: "en_BD",
     siteName: "DRMC Science Club",
     title: "DRMC Science Club",

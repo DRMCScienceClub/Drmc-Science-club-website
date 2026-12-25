@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${mentor.name} | ${mentorPositionLabels[mentor.position]}`,
     description: `Read the message from ${mentor.name}, ${mentor.role_title}.`,
     alternates: { canonical: `/mentors/${mentor.position}` },
+    openGraph: { url: `/mentors/${mentor.position}` },
   };
 }
 

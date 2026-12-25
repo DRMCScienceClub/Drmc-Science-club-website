@@ -132,7 +132,15 @@ export async function getCmsRecord(resource: CmsResource, id: string) {
     .maybeSingle();
 
   if (error) throw new Error(`Unable to load this ${resource.singular}: ${error.message}`);
-  return data as CmsRecord | null;
+  if (!data || resource.key !== "festivals") return data as CmsRecord | null;
+  const record = data as CmsRecord;
+  const source = record.data ?? {};
+  const segments = Array.isArray(source.segments) ? source.segments as Array<Record<string, unknown>> : [];
+  const { data: rows, error: segmentError } = await supabase.from("festival_segments").select("id,slug").eq("festival_id", id);
+  if (segmentError) throw new Error(`Unable to load festival segments: ${segmentError.message}`);
+  const bySlug = new Map((rows ?? []).map(row => [row.slug, row.id]));
+  record.data = { ...source, segments: segments.map(segment => ({ ...segment, id: segment.id ?? bySlug.get(String(segment.slug ?? "")) })) };
+  return record;
 }
 
 export async function getCmsOverview() {

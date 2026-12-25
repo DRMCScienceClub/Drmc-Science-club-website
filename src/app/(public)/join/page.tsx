@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "Join the Club",
   description: "Learn how current DRMC students can take part in DRMC Science Club activities and future membership intake.",
   alternates: { canonical: "/join" },
+  openGraph: { url: "/join" },
 };
 
 const interestAreas: Array<{ title: string; description: string; icon: IconName }> = [

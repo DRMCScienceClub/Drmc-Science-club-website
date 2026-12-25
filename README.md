@@ -230,7 +230,9 @@ When extending the prototype, preserve keyboard access, useful alternative text,
 
 ## SEO and content quality
 
-The root layout provides shared metadata while each route supplies a meaningful title and description. Dynamic detail routes derive metadata from their matching content record and return a true not-found state for unknown identifiers. Phase 1 also includes generated `robots.txt`, `sitemap.xml`, a club-logo favicon, Apple touch icon, and manifest-ready application icons. Before production launch, verify the canonical domain, add approved Open Graph imagery and organization/event structured data, and confirm whether bilingual content is required.
+The root layout provides shared metadata while each route supplies a meaningful title and description. Dynamic detail routes derive metadata from their matching content record and return a true not-found state for unknown identifiers. Phase 1 also includes generated `robots.txt`, `sitemap.xml`, a club-logo favicon, Apple touch icon, and manifest-ready application icons. Add approved Open Graph imagery and organization/event structured data, and confirm whether bilingual content is required.
+
+For production, set Vercel's `NEXT_PUBLIC_SITE_URL` to `https://drmcsc.org` (without a trailing slash) and redeploy. This one origin supplies sitemap URLs, the robots sitemap reference, canonical metadata, Open Graph URLs, and administrator email links. The code defaults to that origin when the variable is absent, but a Vercel value for the older `.vercel.app` address overrides the default. Add both `drmcsc.org` and `www.drmcsc.org` to the Vercel project; the application redirects `www` to the apex domain. Keep the existing `.vercel.app` deployment address available. After deployment, verify `/sitemap.xml`, `/robots.txt`, and the homepage canonical tag on the production domain. Update Supabase Auth Site URL and redirect allowlist for administrator email links separately before sending invitations from the new domain.
 
 ## Environment and secrets
 

@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   description:
     "Explore published awards and distinctions earned by DRMC Science Club students and teams.",
   alternates: { canonical: "/achievements" },
+  openGraph: { url: "/achievements" },
 };
 
 export default async function AchievementsPage() {

@@ -175,6 +175,7 @@ export default async function FestivalDetailPage({
               {festival.segments.map((segment, index) => (
                 <li
                   key={segment.slug}
+                  id={`segment-${segment.slug}`}
                   className="surface-card group flex min-w-0 w-full flex-col rounded-2xl border border-surface-border p-4 shadow-card transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-science-400 hover:shadow-soft sm:rounded-3xl sm:p-5 md:w-[calc((100%_-_1.25rem)/2)] xl:w-[calc((100%_-_2.5rem)/3)]"
                 >
                   <div className="flex items-center justify-between gap-4">

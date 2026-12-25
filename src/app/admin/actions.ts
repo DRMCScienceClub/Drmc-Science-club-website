@@ -21,6 +21,7 @@ import { validateAchievementDate } from "@/lib/achievement-date";
 import { canonicalSiteOrigin, invitationDestination, invitationTokenDigest, INVITE_LIFETIME_MINUTES } from "@/lib/auth/admin-invitations";
 import { invitationKindForAccount, newInvitationChallenge } from "@/lib/auth/admin-invitation-utils";
 import { mayAssignRole, mayManageAccount } from "@/lib/auth/admin-role-rules";
+import { resolveLegacySchedule, validateSchedule, type ScheduleDay, type ScheduleSegment } from "@/lib/festival-schedule";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
 
@@ -347,10 +348,10 @@ async function syncFestivalRelations(
   const sponsors = parseJsonField(values.sponsors_json, []) as Array<Record<string, unknown>>;
   const partners = parseJsonField(values.partners_json, []) as Array<Record<string, unknown>>;
 
-  await Promise.all([
-    supabase.from("festival_schedule_items").delete().eq("festival_id", festivalId),
-    supabase.from("festival_organizations").delete().eq("festival_id", festivalId),
-  ]);
+  const { data: previousSchedule, error: scheduleReadError } = await supabase
+    .from("festival_schedule_items").select("id").eq("festival_id", festivalId);
+  if (scheduleReadError) throw new Error("Cannot read existing schedule entries.");
+  await supabase.from("festival_organizations").delete().eq("festival_id", festivalId);
   const {data:previous,error:readError}=await supabase.from("festival_segments").select("id,slug").eq("festival_id",festivalId);
   if(readError)throw new Error("Cannot read existing segments.");
   const kept=new Set(segments.map(segment=>String(segment.slug)));
@@ -363,6 +364,7 @@ async function syncFestivalRelations(
   if (Array.isArray(segments) && segments.length) {
     const { error } = await supabase.from("festival_segments").upsert(
       segments.map((segment, index) => ({
+        ...(typeof segment.id === "string" && segment.id ? { id: segment.id } : {}),
         festival_id: festivalId,
         slug: slugify(String(segment.slug ?? segment.title ?? `segment-${index + 1}`)),
         title: String(segment.title ?? `Segment ${index + 1}`),
@@ -378,22 +380,30 @@ async function syncFestivalRelations(
   }
 
   const scheduleRows = Array.isArray(schedule)
-    ? schedule.flatMap((day, dayIndex) => {
+    ? schedule.flatMap((day) => {
         const items = Array.isArray(day.items) ? day.items as Array<Record<string, unknown>> : [];
-        return items.map((item, itemIndex) => ({
+        return items.map((item) => ({
           festival_id: festivalId,
-          schedule_date: String(day.date ?? new Date().toISOString().slice(0, 10)),
-          time_label: String(item.time ?? "TBA"),
+          segment_id: item.segmentId || null,
+          schedule_date: String(day.date),
+          time_label: String(item.time ?? "Time to be announced"),
           title: String(item.title ?? "Programme item"),
           description: String(item.description ?? ""),
           venue: String(item.venue ?? ""),
-          sort_order: dayIndex * 100 + itemIndex,
+          start_at: item.startAt || null,
+          end_at: item.endAt || null,
+          span_kind: item.kind === "continuous" ? "continuous" : "session",
         }));
-      })
+      }).map((item, index) => ({ ...item, sort_order: index }))
     : [];
   if (scheduleRows.length) {
     const { error } = await supabase.from("festival_schedule_items").insert(scheduleRows);
     if (error) throw new Error(`Festival schedule could not be synchronized: ${error.message}`);
+  }
+  if (previousSchedule?.length) {
+    const { error } = await supabase.from("festival_schedule_items").delete().eq("festival_id", festivalId)
+      .in("id", previousSchedule.map(item => item.id));
+    if (error) throw new Error("Old schedule entries could not be replaced; retry this save.");
   }
 
   for (const [kind, organizations] of [["sponsor", sponsors], ["partner", partners]] as const) {
@@ -493,6 +503,7 @@ export async function saveCmsRecordAction(
   }
   if (resource.key === "festivals" && values.segments_json) {
     const parsed = z.array(z.looseObject({
+      id: z.uuid().optional(),
       title: z.string().trim().min(1),
       slug: z.string().optional(),
       instructions: z.string().max(20000).optional(),
@@ -524,6 +535,27 @@ export async function saveCmsRecordAction(
       }
     }
     values.segments_json = JSON.stringify(assignSegmentSlugs(normalizedSegments));
+    const rawSchedule = z.array(z.looseObject({
+      date: z.string(), label: z.string().optional(),
+      items: z.array(z.looseObject({
+        id: z.string().optional(), segmentId: z.string().optional(), segmentSlug: z.string().optional(),
+        title: z.string().optional(), description: z.string().optional(), venue: z.string().optional(),
+        time: z.string().optional(), startAt: z.string().optional(), endAt: z.string().optional(),
+        kind: z.enum(["session", "continuous"]).optional(), needsReview: z.boolean().optional(),
+      })).max(500),
+    })).max(366).safeParse(parseJsonField(values.schedule_json, null));
+    if (!rawSchedule.success) return { ok: false, message: "The schedule is invalid.", fieldErrors: { schedule_json: ["Check the schedule days and entries."] } };
+    const schedule = resolveLegacySchedule(rawSchedule.data.map(day => ({ ...day, label: day.label ?? day.date,
+      items: day.items.map(item => ({ ...item, title: item.title ?? "" })) })) as ScheduleDay[], normalizedSegments as ScheduleSegment[]);
+    const scheduleErrors = validateSchedule(schedule, normalizedSegments as ScheduleSegment[]);
+    if (scheduleErrors.length) return { ok: false, message: "Please correct the schedule.", fieldErrors: { schedule_json: scheduleErrors } };
+    values.schedule_json = JSON.stringify(schedule.map(day => ({ ...day, items: day.items.map(item => {
+      const segment = normalizedSegments.find(value => value.id === item.segmentId);
+      const startAt = dhakaIsoOrNull(item.startAt);
+      const endAt = dhakaIsoOrNull(item.endAt);
+      return { ...item, segmentSlug: segment?.slug ?? item.segmentSlug ?? "", title: segment?.title ?? item.title,
+        startAt: startAt ?? "", endAt: endAt ?? "", time: startAt ? dhakaLocalInput(startAt).slice(11, 16) : item.time || "Time to be announced" };
+    }) })));
   }
   const requestedStatus = values.status as PublicationStatus;
   if (resource.key === "festivals" && Boolean(values.is_featured) && requestedStatus !== "published") {

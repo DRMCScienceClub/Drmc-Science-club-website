@@ -71,6 +71,7 @@ export interface FestivalRegistration {
 }
 
 export interface FestivalSegment {
+  id?: string;
   registrationMode?: "individual" | "team" | "closed" | "";
   registrationKind?: "standard" | "project-display";
   minMembers?: number;
@@ -95,6 +96,12 @@ export interface FestivalScheduleItem {
   description?: string;
   venue: string;
   segmentSlug?: string;
+  segmentId?: string;
+  startAt?: string;
+  endAt?: string;
+  endTime?: string;
+  endDate?: string;
+  kind?: "session" | "continuous";
 }
 
 export interface FestivalScheduleDay {

@@ -6,7 +6,7 @@ import { Select } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 import Link from "next/link";
 import Image from "next/image";
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useState } from "react";
 import { saveCmsRecordAction, type CmsFormResult } from "@/app/admin/actions";
 import { FestivalOrganizationsField } from "@/app/admin/_components/festival-organizations-field";
 import { MediaChoicePicker } from "@/app/admin/_components/media-choice-picker";
@@ -21,6 +21,7 @@ import type { AdminRole } from "@/lib/auth";
 import type { CmsRecord, PublishedMediaChoice } from "@/lib/cms/admin-repository";
 import { slugify, type CmsField, type CmsResource } from "@/lib/cms/resources";
 import {dhakaLocalInput} from "@/lib/dhaka-time";
+import type { ScheduleSegment } from "@/lib/festival-schedule";
 
 const initialState: CmsFormResult = { ok: false, message: "" };
 
@@ -170,6 +171,11 @@ function CmsEditorFormContent({
   const [title, setTitle] = useState(initialTitle);
   const [slug, setSlug] = useState(initialSlug);
   const [slugEdited, setSlugEdited] = useState(Boolean(initialSlug));
+  const [festivalSegments, setFestivalSegments] = useState<ScheduleSegment[]>(() => {
+    const value = nestedData(record, "segments");
+    return Array.isArray(value) ? value as ScheduleSegment[] : [];
+  });
+  const onFestivalSegmentsChange = useCallback((segments: ScheduleSegment[]) => setFestivalSegments(segments), []);
   const canPublish = true;
   const uploadBusy = useDirectUploadBusy();
 
@@ -208,9 +214,9 @@ function CmsEditorFormContent({
                 errors={state.fieldErrors?.[field.name]}
               />
             ) : field.name === "segments_json" ? (
-              <FestivalSegmentsField key={field.name} initialValue={valueFor(field, record)} errors={state.fieldErrors?.[field.name]}/>
+              <FestivalSegmentsField key={field.name} initialValue={valueFor(field, record)} errors={state.fieldErrors?.[field.name]} onChange={onFestivalSegmentsChange}/>
             ) : field.name === "schedule_json" ? (
-              <FestivalScheduleField key={field.name} initialValue={valueFor(field, record)} errors={state.fieldErrors?.[field.name]} />
+              <FestivalScheduleField key={field.name} initialValue={valueFor(field, record)} segments={festivalSegments} errors={state.fieldErrors?.[field.name]} />
             ) : field.name === "results_json" ? (
               <div key={field.name}>{record?.id ? <a className="font-bold text-science-700 underline" href={`/admin/results?festival=${record.id}`}>Manage festival results</a> : "Save this festival to manage its results."}</div>
             ) : field.name === "data_json" ? (

@@ -547,3 +547,21 @@ media, timestamps, or the current year. Existing full dates remain full dates;
 year-only entries remain year-only, and unknown-year records remain unknown.
 The existing achievement GRANTs, RLS policies, IDs, and content are preserved.
 Do not apply the migration to production as part of local verification.
+
+## Segment-linked festival schedules
+
+Apply `supabase/migrations/202612250001_segment_linked_schedule.sql` in migration order before deploying the schedule editor. It adds start/end timestamps and period type to the existing schedule table. It also copies existing segment UUIDs into festival JSON using exact `(festival_id, slug)` matches. Existing schedule rows and registrations remain intact. No new grants or RLS policies are required; the existing table permissions still apply.
+
+After applying it in staging, review legacy schedule entries that could not be linked:
+
+```sql
+select f.slug as festival, day->>'date' as schedule_date,
+       item->>'title' as entry_title, item->>'segmentSlug' as legacy_slug
+from public.festivals f
+cross join lateral jsonb_array_elements(coalesce(f.data->'schedule', '[]'::jsonb)) day
+cross join lateral jsonb_array_elements(coalesce(day->'items', '[]'::jsonb)) item
+where coalesce(item->>'segmentSlug', '') <> ''
+  and coalesce(item->>'segmentId', '') = '';
+```
+
+Open each reported festival in Admin and select the correct segment in its schedule, or mark the item as festival-wide. Do not assign a segment based on a similar title alone. Test a saved schedule on staging before applying the migration and application release to production.
