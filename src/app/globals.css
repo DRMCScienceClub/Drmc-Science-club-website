@@ -1174,6 +1174,16 @@ html.theme-dark .notice-accent-announcement .notice-kind { color: var(--color-te
 .schedule-time-shell:has(input[aria-invalid="true"]) { border-color: var(--theme-error); }
 .schedule-time-input, html.theme-dark .schedule-time-input { border: 0 !important; background: transparent !important; color: var(--theme-ink) !important; box-shadow: none !important; }
 .schedule-time-input::placeholder { color: var(--theme-ink-muted); opacity: 1; }
+.schedule-time-icon { display: grid; width: 2.5rem; height: 2.5rem; flex: none; place-items: center; border-radius: .5rem; color: var(--theme-focus); }
+.schedule-time-icon:hover { background: var(--theme-highlight); }
+.schedule-meridiem { border: 1px solid var(--theme-border); background: var(--theme-highlight); }
+.schedule-meridiem button { color: var(--theme-ink-muted); }
+.schedule-meridiem button[aria-pressed="true"] { background: var(--color-teal-700); color: white; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.schedule-time-picker { border: 1px solid var(--theme-border); background: var(--theme-surface); color: var(--theme-ink); }
+.schedule-time-options { max-height: 12rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--theme-focus) transparent; scrollbar-width: thin; }
+.schedule-time-options button { display: block; min-height: 2.75rem; width: 100%; border-radius: .5rem; font-size: .9rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.schedule-time-options button:hover, .schedule-time-options button[aria-pressed="true"] { background: var(--theme-highlight); color: var(--theme-focus); }
+.schedule-time-icon:focus-visible, .schedule-meridiem button:focus-visible, .schedule-time-options button:focus-visible, .schedule-time-picker > button:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 2px; }
 .notice-action:hover { background: var(--color-teal-600); }
 .notice-bell-button { position: relative; display: flex; width: 3.5rem; height: 3.5rem; align-items: center; justify-content: center; margin-left: auto; border: 2px solid var(--color-gold-400); border-radius: 1rem; background: #0b2745; color: var(--color-gold-200); box-shadow: 0 10px 30px rgba(4,15,29,.25); }
 .notice-bell-button:hover { background: #123d66; }
