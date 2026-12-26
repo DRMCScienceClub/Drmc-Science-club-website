@@ -249,7 +249,7 @@ function MagazineHero({ issue }: { issue: MagazineIssue }) {
                 className="object-cover"
               />
             </div>
-            <MagazinePageCount pages={issue.pages} caption />
+            <MagazinePageCount pages={issue.pages} caption className="-bottom-4 -right-3 sm:-right-5" />
           </figure>
 
           <div>

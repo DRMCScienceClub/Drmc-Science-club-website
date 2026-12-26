@@ -217,8 +217,8 @@ function FeaturedIssue({ issue }: { issue: MagazineIssue }) {
                 sizes="290px"
                 className="object-cover"
               />
-              <MagazinePageCount pages={issue.pages} />
             </div>
+            <MagazinePageCount pages={issue.pages} className="bottom-8 right-8" />
           </div>
 
           <div className="border-t border-white/10 p-7 sm:p-10 lg:border-l lg:border-t-0 lg:p-14">

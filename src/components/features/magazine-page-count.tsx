@@ -1,15 +1,14 @@
 type MagazinePageCountProps = {
   pages: number;
-  accent?: "teal" | "gold";
   caption?: boolean;
   className?: string;
 };
 
-export function MagazinePageCount({ pages, accent = "teal", caption = false, className = "" }: MagazinePageCountProps) {
+export function MagazinePageCount({ pages, caption = false, className = "" }: MagazinePageCountProps) {
   if (pages <= 0) return null;
 
-  const classes = `absolute bottom-3 right-3 z-10 inline-flex min-w-20 flex-col items-center rounded-xl border border-white/20 bg-navy-950 px-3 py-2 text-white shadow-xl ${className}`;
-  const content = <><span className="font-display text-xl font-black leading-none tabular-nums">{pages}</span><span className={`mt-1 text-[0.65rem] font-extrabold uppercase tracking-[0.14em] ${accent === "gold" ? "text-gold-300" : "text-teal-200"}`}>pages</span></>;
+  const classes = `absolute z-10 whitespace-nowrap rounded-xl border border-white/20 bg-navy-950 px-4 py-3 text-xs font-black uppercase tracking-wider text-white shadow-xl ${className}`;
+  const content = `${pages} pages`;
 
   return caption ? <figcaption className={classes}>{content}</figcaption> : <span className={classes}>{content}</span>;
 }

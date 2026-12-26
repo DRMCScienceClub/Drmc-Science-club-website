@@ -207,7 +207,7 @@ export default async function HomePage() {
               <div className="relative aspect-[3/4] overflow-hidden rounded-2xl shadow-2xl shadow-black/30">
                 <Image src={magazine.coverImage.src} alt={magazine.coverImage.alt} fill sizes="(min-width: 1024px) 340px, 80vw" className="object-cover" />
               </div>
-              <MagazinePageCount pages={magazine.pages} accent="gold" />
+              <MagazinePageCount pages={magazine.pages} className="-bottom-4 -right-4" />
             </div>
             <div data-reveal="from-right" data-reveal-delay="1">
               <span className="eyebrow !text-teal-200 before:!bg-gold-300">Annual science magazine</span>
