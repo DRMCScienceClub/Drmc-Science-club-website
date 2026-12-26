@@ -46,7 +46,7 @@ export function DatePicker({ id, name, value, defaultValue = "", required, disab
   const selected = current.slice(0, 10);
   const today = dhakaLocalInput(new Date().toISOString()).slice(0,10);
   function selectDate(date: string) { update(withTime ? `${date}T${current.split("T")[1] || "00:00"}` : date); if (!withTime) close(); }
-  return <div className={cn("relative", className?.includes("mt-") && "mt-2")}>
+  return <div className="relative min-w-0 w-full">
     {withTime && name && <input type="hidden" name={name} value={current} />}
     <div className="relative">
     <input ref={input} id={id} name={withTime ? undefined : name} value={withTime ? current.split("T")[0] : current} disabled={disabled} required={required} type="text" inputMode="text" autoComplete="off"
