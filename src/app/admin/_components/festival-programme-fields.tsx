@@ -69,13 +69,13 @@ function FieldShell({ title, description, count, children, addLabel, onAdd, erro
   errors?: string[];
 }) {
   return (
-    <section className="md:col-span-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+    <section className="md:col-span-2 min-w-0 rounded-2xl border border-surface-border bg-white p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><h3 className="font-display text-lg font-extrabold text-navy-950">{title}</h3><p className="mt-1 text-xs leading-5 text-slate-600">{description}</p></div>
-        <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-slate-600 shadow-sm">{count} {count === 1 ? "entry" : "entries"}</span>
+        <span className="rounded-full border border-surface-border bg-slate-50 px-3 py-1 text-xs font-extrabold text-slate-600">{count} {count === 1 ? "entry" : "entries"}</span>
       </div>
       <div className="mt-4 space-y-4">{children}</div>
-      <button type="button" onClick={onAdd} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-science-700 px-4 text-sm font-extrabold text-white hover:bg-science-800"><span className="text-lg leading-none">+</span>{addLabel}</button>
+      <button type="button" onClick={onAdd} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-science-700 px-4 text-sm font-extrabold text-white hover:bg-science-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700"><span className="text-lg leading-none">+</span>{addLabel}</button>
       {errors?.map((message) => <p key={message} className="mt-2 text-xs font-bold text-red-700">{message}</p>)}
     </section>
   );
@@ -136,8 +136,8 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
     <FieldShell title="Festival segments" description="Add competitions, olympiads, exhibitions, workshops, and other programme segments." count={segments.length} addLabel="Add segment" onAdd={() => { const editorKey = nextKey.current++; setSegments((current) => [...current, { editorKey, saved: false, id: crypto.randomUUID(), slug: "", title: "", category: "", summary: "", instructions: "", eligibility: "", teamSize: "", fee: "" }]); setExpanded((current) => [...current, editorKey]); }} errors={errors}>
       <textarea name="segments_json" value={serialized} readOnly hidden />
       {segments.length > 0 && <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setExpanded(segments.map((segment) => segment.editorKey))} className="min-h-11 rounded-lg border border-surface-border px-3 text-sm font-bold text-navy-900 hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">Expand all</button>
-        <button type="button" onClick={() => setExpanded([])} className="min-h-11 rounded-lg border border-surface-border px-3 text-sm font-bold text-navy-900 hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">Collapse all</button>
+        <button type="button" onClick={() => setExpanded(segments.map((segment) => segment.editorKey))} className="min-h-11 rounded-lg border border-surface-border bg-white px-4 text-sm font-bold text-navy-900 shadow-sm hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">Expand all</button>
+        <button type="button" onClick={() => setExpanded([])} className="min-h-11 rounded-lg border border-surface-border bg-white px-4 text-sm font-bold text-navy-900 shadow-sm hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">Collapse all</button>
       </div>}
       {segments.map((segment, index) => (
         <article key={segment.editorKey} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
@@ -152,12 +152,12 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
               <button type="button" onClick={() => { if (segment.saved && !window.confirm(`Remove saved segment “${segment.title || `Segment ${index + 1}`}”? This change takes effect when you save the festival.`)) return; setSegments((current) => current.filter((item) => item.editorKey !== segment.editorKey)); setExpanded((current) => current.filter((key) => key !== segment.editorKey)); }} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-extrabold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"><Icon name="close" className="size-3.5" /> Remove</button>
             </div>
           </div>
-          {expanded.includes(segment.editorKey) && <div id={`segment-fields-${segment.editorKey}`} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {segmentError?.key === segment.editorKey && <p role="alert" className="text-sm font-bold text-red-700 sm:col-span-2 lg:col-span-3">{segmentError.message}</p>}
-            <TextInput id={`segment-title-${segment.editorKey}`} label="Title" value={segment.title} onChange={(value) => update(index, { title: value })} className="lg:col-span-2" />
+          {expanded.includes(segment.editorKey) && <div id={`segment-fields-${segment.editorKey}`} className="mt-4 grid min-w-0 gap-4 border-t border-surface-border pt-4 sm:grid-cols-2">
+            {segmentError?.key === segment.editorKey && <p role="alert" className="text-sm font-bold text-red-700 sm:col-span-2">{segmentError.message}</p>}
+            <TextInput id={`segment-title-${segment.editorKey}`} label="Title" value={segment.title} onChange={(value) => update(index, { title: value })} />
             <TextInput label="Programme category (display)" value={segment.category} onChange={(value) => update(index, { category: value })} />
             <TextInput label="Additional historical result categories (comma separated)" value={segment.resultCategories??""} onChange={value=>update(index,{resultCategories:value})}/>
-            <label className="checkbox-choice"><Checkbox checked={!!segment.requiresProject} onChange={e=>update(index,{requiresProject:e.target.checked})}/> Require project title for results</label>
+            <label className="checkbox-choice self-end"><Checkbox checked={!!segment.requiresProject} onChange={e=>update(index,{requiresProject:e.target.checked})}/> Require project title for results</label>
             {segment.registrationMode!=="closed" && !registrationRules(segment) && <p className="sm:col-span-2 text-sm font-bold">Online registration needs setup. Choose a registration mode below and save the festival.</p>}
             <label>Registration mode<Select data-segment-field="registrationMode" value={segment.registrationMode ?? ""} onChange={e=>update(index,{registrationMode:e.target.value})}>
               <option value="">Not configured</option><option value="closed">Closed</option><option value="individual">Individual</option><option value="team">Team</option>
@@ -169,15 +169,15 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
               <label className="checkbox-choice"><Checkbox checked={!!segment.sameInstitution} onChange={e=>update(index,{sameInstitution:e.target.checked})}/> Require one institution for all members</label>
               <label className="checkbox-choice"><Checkbox checked={!!segment.allowMixedClasses} onChange={e=>update(index,{allowMixedClasses:e.target.checked})}/> Allow team members from different classes or categories</label>
             </>}
-            <fieldset className="sm:col-span-2 lg:col-span-3 rounded-xl border border-surface-border p-3"><legend className="font-bold">Offered registration categories</legend><p className="mb-3 text-xs">Club class ranges are fixed and cannot be edited here. Select the categories this segment offers.</p><div className="grid gap-2 sm:grid-cols-2">{registrationCategories.map(name=>{
+            <fieldset className="sm:col-span-2 rounded-xl border border-surface-border p-3"><legend className="font-bold">Offered registration categories</legend><p className="mb-3 text-xs">Club class ranges are fixed and cannot be edited here. Select the categories this segment offers.</p><div className="grid gap-2 sm:grid-cols-2">{registrationCategories.map(name=>{
               const selected=offeredCategories(segment).includes(name);
               return <label key={name} className="checkbox-choice rounded-xl border border-surface-border p-3"><Checkbox checked={selected} onChange={e=>{const names=e.target.checked?[...offeredCategories(segment),name]:offeredCategories(segment).filter(value=>value!==name);const rules=fixedCategoryRules(names);update(index,{categoryRules:rules,eligibleClasses:rules.flatMap(rule=>rule.classes)})}}/><span><strong>{name}</strong><small className="block font-normal">{classRanges[name].map(value=>value==="University"?value:`Class ${value}`).join(", ")}</small></span></label>;
             })}</div></fieldset>
             <TextInput label="Eligibility" value={segment.eligibility} onChange={(value) => update(index, { eligibility: value })} />
             <TextInput label="Team size" value={segment.teamSize} onChange={(value) => update(index, { teamSize: value })} />
             <TextInput label="Fee" value={segment.fee} onChange={(value) => update(index, { fee: value })} />
-            <label className="block text-xs font-extrabold text-navy-900 sm:col-span-2 lg:col-span-3">Short description<textarea value={segment.summary} onChange={(event) => update(index, { summary: event.target.value })} rows={2} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold leading-6" /><span className="mt-1 block font-normal text-slate-500">Only one line appears on the segment card. The full text appears before registration.</span></label>
-            <label className="block text-xs font-extrabold text-navy-900 sm:col-span-2 lg:col-span-3">Registration information and rules<textarea data-segment-field="instructions" value={segment.instructions} onChange={(event) => update(index, { instructions: event.target.value })} rows={7} maxLength={20000} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold leading-6" /><span className="mt-1 block font-normal text-slate-500">Shown in full on the information step before the form. Separate paragraphs with a blank line. Optional for historical segments.</span></label>
+            <label className="block text-xs font-extrabold text-navy-900 sm:col-span-2">Short description<textarea value={segment.summary} onChange={(event) => update(index, { summary: event.target.value })} rows={2} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold leading-6" /><span className="mt-1 block font-normal text-slate-500">Only one line appears on the segment card. The full text appears before registration.</span></label>
+            <label className="block text-xs font-extrabold text-navy-900 sm:col-span-2">Registration information and rules<textarea data-segment-field="instructions" value={segment.instructions} onChange={(event) => update(index, { instructions: event.target.value })} rows={7} maxLength={20000} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold leading-6" /><span className="mt-1 block font-normal text-slate-500">Shown in full on the information step before the form. Separate paragraphs with a blank line. Optional for historical segments.</span></label>
           </div>}
         </article>
       ))}
