@@ -1,32 +1,137 @@
-.registration-paper {box-sizing:border-box;width:210mm;height:296mm;padding:7mm 9mm;margin:8mm auto;display:flex;flex-direction:column;background:#fff;color:#152e43;color-scheme:light;font:9pt Arial,sans-serif;overflow-wrap:anywhere;print-color-adjust:exact}
-.registration-paper header {display:grid;grid-template-columns:20mm 1fr 20mm;align-items:center;text-align:center;border-bottom:1pt solid #173854;padding-bottom:2mm}
-.registration-paper header img {width:20mm;height:15mm;object-fit:contain}
-.registration-paper header strong,.registration-paper header b,.registration-paper header small {display:block}
-.registration-paper header strong {font-size:12pt}
-.sheet-title {text-align:center;margin:1mm 0}
-.sheet-title h1,.sheet-title h2 {font-weight:bold;line-height:1.1;font-size:12pt}
-.sheet-title h2 {font-size:10pt}
-.registration-paper dl {display:grid;grid-template-columns:1fr 1fr;gap:1mm 4mm;margin:1mm 0 2mm;font-size:8pt}
-.registration-paper dl div {display:flex;gap:2mm}
-.registration-paper dt {font-weight:bold;white-space:nowrap}
-.registration-paper dd {flex:1;border-bottom:.5pt solid #8498a9}
-.registration-paper table {width:100%;table-layout:fixed;border-collapse:collapse;font-size:8pt}
-.registration-paper th,.registration-paper td {border:.5pt solid #91a2b1;text-align:center;padding:1mm .5mm;min-height:5.5mm}
-.registration-paper td.registration-number {white-space:nowrap;overflow-wrap:normal;font-size:7pt;font-variant-numeric:tabular-nums}
-.sheet-group-label {display:block;margin-top:.6mm;text-align:left;font-size:6.5pt;font-weight:bold;color:#365672}
-.sheet-group-start td {border-top:1pt solid #365672}
-.registration-paper th {background:#eaf0f4;font-weight:bold}
-.attendance-box {display:inline-block;width:3mm;height:3mm;border:.65pt solid #62798a;vertical-align:middle}
-.registration-paper footer {margin-top:auto;border-top:.7pt solid #62798a;display:flex;justify-content:space-between;padding-top:1.5mm;font-size:7pt}
+.registration-paper {
+  box-sizing: border-box;
+  width: 210mm;
+  min-height: 296mm;
+  padding: 7mm 9mm;
+  margin: 8mm auto;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #152e43;
+  color-scheme: light;
+  font: 9pt Arial, sans-serif;
+  overflow-wrap: anywhere;
+  print-color-adjust: exact;
+}
+.registration-paper:not(.registration-roster) { height: 296mm; }
+.registration-paper header {
+  display: grid;
+  grid-template-columns: 20mm minmax(0, 1fr) 20mm;
+  align-items: center;
+  text-align: center;
+  border-bottom: 1pt solid #173854;
+  padding-bottom: 2mm;
+}
+.registration-paper .sheet-brand-heading { flex: none; }
+.registration-paper header img { width: 20mm; height: 15mm; object-fit: contain; }
+.registration-paper header strong,
+.registration-paper header b,
+.registration-paper header small { display: block; }
+.registration-paper header strong { font-size: 12pt; }
+.sheet-title { text-align: center; margin: 1mm 0; }
+.sheet-title h1,
+.sheet-title h2 { font-weight: bold; line-height: 1.1; font-size: 12pt; }
+.sheet-title h2 { font-size: 10pt; }
+.registration-paper dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1mm 4mm;
+  margin: 1mm 0 2mm;
+  font-size: 8pt;
+}
+.registration-paper dl div { display: flex; gap: 2mm; min-width: 0; }
+.registration-paper dt { font-weight: bold; white-space: nowrap; }
+.registration-paper dd { min-width: 0; flex: 1; border-bottom: .5pt solid #8498a9; }
+.registration-paper table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 8pt; }
+.registration-paper th,
+.registration-paper td { border: .5pt solid #91a2b1; text-align: center; padding: 1.5mm 1mm; vertical-align: top; }
+.registration-paper td.registration-number { font-size: 7pt; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.registration-paper td.participant-cell { text-align: left; font-weight: bold; }
+.registration-paper .team-name { display: block; margin-top: 1mm; font-weight: normal; }
+.sheet-group-label { display: block; margin-top: 1mm; text-align: left; font-size: 6.5pt; font-weight: bold; color: #365672; }
+.sheet-group-start td { border-top: 1pt solid #365672; }
+.registration-paper th { background: #eaf0f4; font-weight: bold; }
+.registration-paper thead { display: table-header-group; }
+.registration-paper tbody tr { break-inside: avoid-page; page-break-inside: avoid; }
+.attendance-box { display: inline-block; width: 4mm; height: 4mm; border: .75pt solid #52697a; vertical-align: middle; }
+.registration-paper footer { border-top: .7pt solid #62798a; display: flex; justify-content: space-between; gap: 3mm; padding-top: 1.5mm; font-size: 7pt; }
+.registration-paper:not(.registration-roster) footer { margin-top: auto; }
+.registration-roster footer { margin-top: 5mm; }
+.roster-continuation-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 3mm;
+  border-bottom: .7pt solid #62798a;
+  padding: 0 0 2mm;
+  margin-bottom: 2mm;
+  font-size: 8pt;
+  line-height: 1.2;
+}
+.roster-continuation-heading strong { font-size: 9pt; }
+.roster-continuation-heading span { color: #365672; }
+.roster-measurement {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 192mm !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+.roster-measurement .roster-continuation-heading { margin-bottom: 2mm; }
+
 @media print {
-  body:has(> .participant-preview) > :not(.participant-preview) {display:none!important}
-  .participant-preview {position:static!important;overflow:visible!important;background:white!important}
-  @page {size:A4 portrait;margin:0}
-  html:has(.registration-paper),html:has(.registration-paper) body {background:white!important;margin:0!important}
-  body:has(.registration-paper) .sheet-toolbar,body:has(.registration-paper) nextjs-portal {display:none!important}
-  .sheet-preview {overflow:visible!important}
-  .registration-paper {margin:0}
-  .registration-paper + .registration-paper {break-before:page}
-  .registration-paper thead {display:table-header-group}
-  .registration-paper tr {break-inside:avoid-page;page-break-inside:avoid}
+  @page {
+    size: A4 portrait;
+    margin: 9mm 9mm 17mm;
+    @bottom-left {
+      content: "Prepared by: ____________________    Checked by: ____________________";
+      color: #152e43;
+      font: 7pt Arial, sans-serif;
+      border-top: .5pt solid #8799a7;
+      padding-top: 2mm;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      color: #152e43;
+      font: bold 7pt Arial, sans-serif;
+      border-top: .5pt solid #8799a7;
+      padding-top: 2mm;
+    }
+  }
+  body:has(> .participant-preview) > :not(.participant-preview) { display: none !important; }
+  .participant-preview { position: static !important; overflow: visible !important; background: #fff !important; }
+  html:has(.registration-paper),
+  html:has(.registration-paper) body { background: #fff !important; margin: 0 !important; }
+  body:has(.registration-paper) .sheet-toolbar,
+  body:has(.registration-paper) nextjs-portal { display: none !important; }
+  .sheet-preview { overflow: visible !important; }
+  .registration-paper {
+    width: auto;
+    min-height: 0;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .roster-measurement { display: none !important; }
+  .registration-roster {
+    box-sizing: border-box;
+    height: 271mm;
+    min-height: 271mm;
+    width: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .registration-roster .roster-first-heading,
+  .registration-roster .roster-continuation-heading { flex: none; }
+  .registration-roster .roster-table { flex: none; }
+  .registration-roster .roster-footer { display: none; }
+  .registration-paper + .registration-paper { break-before: page; }
+  .registration-paper thead { display: table-header-group; }
+  .registration-paper tbody tr { break-inside: avoid-page; page-break-inside: avoid; }
+  .registration-roster .roster-continuation-heading { margin-bottom: 2mm; }
 }

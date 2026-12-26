@@ -10,7 +10,7 @@ import {BrandedSheet} from "../registration-sheets/sheet";
 import {PrintButton} from "../registration-sheets/preview/print-button";
 import type {FestivalChoice} from "../registration-sheets/options";
 import {registrationClasses} from "@/lib/segment-registration";
-import {counts,initialFilters,matching,printRows,sheetPages,type Participant} from "./model";
+import {counts,initialFilters,matching,printRows,type Participant} from "./model";
 import {deleteParticipant} from "./actions";
 
 const control="rounded-lg border border-slate-300 px-3 py-2 font-semibold disabled:opacity-50";
@@ -21,7 +21,7 @@ export function Directory({rows,festivals,canDelete}:{rows:Participant[];festiva
   const [notice,setNotice]=useState("");
   const [filters,setFilters]=useState(initialFilters);
   const [ids,setIds]=useState(new Set<string>());
-  const [preview,setPreview]=useState<{pages:{entries:Participant[];start:number;total:number}[];timestamp:string;reference:string}|null>(null);
+  const [preview,setPreview]=useState<{entries:Participant[];timestamp:string;reference:string}|null>(null);
   const activeRows=useMemo(()=>rows.filter(r=>!deleted.has(r.id)),[rows,deleted]);
   const matches=useMemo(()=>matching(activeRows,filters),[activeRows,filters]);
   const totals=counts(matches);
@@ -45,26 +45,20 @@ export function Directory({rows,festivals,canDelete}:{rows:Participant[];festiva
     finally{setDeleting(null)}
   }
   function open(entries:Participant[]) {
-    let serial=1;
-    const pages=sheetPages(entries).map(group=>{
-      const start=serial;
-      serial+=group.length;
-      return {entries:group,start,total:entries.length};
-    });
-    setPreview({pages,reference:crypto.randomUUID().slice(0,8).toUpperCase(),
+    setPreview({entries,reference:crypto.randomUUID().slice(0,8).toUpperCase(),
       timestamp:new Date().toLocaleString("en-GB",{timeZone:"Asia/Dhaka",dateStyle:"short",timeStyle:"short"})});
   }
   if(preview) {
     return createPortal(<main className="participant-preview sheet-preview fixed inset-0 z-[1000] overflow-auto bg-slate-100">
       <div className="sheet-toolbar mx-auto max-w-3xl space-y-2 p-4"><button className={control} onClick={()=>setPreview(null)}>Back to participants</button>
         <p>A4 portrait · 100% scale · Browser headers and footers off</p><PrintButton/></div>
-      {preview.pages.map(({entries,start,total},i)=>{
-        const first=entries[0];
-        const sameFestival=preview.pages.every(p=>p.entries.every(r=>r.festivalId===first.festivalId));
-        const sameEvent=preview.pages.every(p=>p.entries.every(r=>r.festivalId===first.festivalId&&r.segment===first.segment));
-        const categories=new Set(preview.pages.flatMap(p=>p.entries.map(r=>r.category).filter(Boolean)));
-        return <BrandedSheet key={i} entries={entries.map(r=>({id:r.number,name:r.name,team:r.team,institution:r.institution,grade:r.grade??"Not recorded",category:r.category,festival:r.festival,event:r.event}))} page={i+1} options={{...first,festival:sameFestival?first.festival:"Festival participant lists",event:sameEvent?first.event:"Selected events",category:categories.size===1?first.category:"See rows",showCategory:entries.some(r=>r.usesCategories)&&categories.size>1,start,pages:preview.pages.length,rows:entries.length,timestamp:preview.timestamp,reference:preview.reference,total}}/>;
-      })}
+      {(()=>{
+        const first=preview.entries[0]!;
+        const festivals=new Set(preview.entries.map(row=>row.festival));
+        const events=new Set(preview.entries.map(row=>row.event));
+        const categories=new Set(preview.entries.map(row=>row.category).filter(Boolean));
+        return <BrandedSheet entries={preview.entries.map(row=>({id:row.number,name:row.name,team:row.team,institution:row.institution,grade:row.grade??"Not recorded",category:row.category,festival:row.festival,event:row.event}))} page={1} options={{...first,festival:festivals.size===1?first.festival:"Selected festivals",event:events.size===1?first.event:"Selected segments",category:categories.size===1?[...categories][0]:categories.size?"See entries":"",pages:1,rows:preview.entries.length,start:1,timestamp:preview.timestamp,reference:preview.reference,total:preview.entries.length}}/>;
+      })()}
     </main>,document.body);
   }
   const scoped=activeRows.filter(r=>!filters.festivalId || r.festivalId===filters.festivalId);
