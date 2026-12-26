@@ -333,9 +333,13 @@ export async function getAchievement(
 }
 
 export async function getMagazines(): Promise<MagazineIssue[]> {
-  if (shouldUseStaticFallback) return [...fallbackMagazines];
+  if (shouldUseStaticFallback) return [...fallbackMagazines].sort(compareMagazines);
   const rows = await queryRows("magazines");
-  return rows.map(magazineFromRow);
+  return rows.map(magazineFromRow).sort(compareMagazines);
+}
+
+function compareMagazines(a: MagazineIssue, b: MagazineIssue): number {
+  return b.year - a.year || a.slug.localeCompare(b.slug);
 }
 
 export async function getMagazine(
