@@ -11,6 +11,8 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { getMagazine, getMagazines } from "@/lib/content";
 import { formatDate } from "@/lib/utils";
 import type { MagazineIssue } from "@/types/content";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbData } from "@/lib/seo";
 
 type MagazinePageProps = {
   params: Promise<{ year: string }>;
@@ -84,6 +86,7 @@ export default async function MagazineDetailPage({
 
   return (
     <main>
+      <JsonLd data={breadcrumbData([{ name: "Home", path: "/" }, { name: "Annual Magazine", path: "/magazines" }, { name: issue.title, path: `/magazines/${issue.year}` }])} />
       <MagazineHero issue={issue} />
 
       <section className="site-surface py-12 sm:py-24">

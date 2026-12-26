@@ -10,6 +10,8 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getAchievement, getAchievements } from "@/lib/content";
 import { achievementDate, formatAchievementDate } from "@/lib/achievement-date";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbData } from "@/lib/seo";
 
 type AchievementPageProps = {
   params: Promise<{ slug: string }>;
@@ -48,6 +50,7 @@ export async function generateMetadata({
         alt: achievement.image.alt,
       }],
     },
+    twitter: { card: "summary_large_image", title: achievement.title, description, images: [achievement.image.src] },
   };
 }
 
@@ -64,6 +67,7 @@ export default async function AchievementDetailPage({
 
   return (
     <main>
+      <JsonLd data={breadcrumbData([{ name: "Home", path: "/" }, { name: "Achievements", path: "/achievements" }, { name: achievement.title, path: `/achievements/${achievement.slug}` }])} />
       <article>
         <header className="science-grid-dark overflow-hidden bg-navy-950 py-12 text-white sm:py-16 lg:py-20">
           <Container>

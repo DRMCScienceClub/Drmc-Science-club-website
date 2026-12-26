@@ -3,6 +3,26 @@ import Link from "next/link";
 import {notFound} from "next/navigation";
 import {getFestival} from "@/lib/content";
 import {publishedSegmentResults,groupResultsByCategory} from "@/lib/festival-results";
+import type { Metadata } from "next";
+import { isIndexableFestivalSlug } from "@/lib/search-index";
+
+type Props = { params: Promise<{ slug: string; segmentId: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug, segmentId } = await params;
+  const festival = await getFestival(slug);
+  const segment = festival?.segments.find(item => item.slug === segmentId);
+  if (!festival || !segment) return { title: "Results unavailable", robots: { index: false, follow: false } };
+  const published = publishedSegmentResults(festival.results, segment).length > 0;
+  const path = `/festivals/${festival.slug}/results/${segment.slug}`;
+  return {
+    title: `${segment.title} Results · ${festival.title}`,
+    description: `Published results for ${segment.title} at ${festival.title}.`,
+    alternates: { canonical: path },
+    openGraph: { title: `${segment.title} Results · ${festival.title}`, url: path },
+    robots: published && isIndexableFestivalSlug(slug) ? undefined : { index: false, follow: false },
+  };
+}
 
 export default async function SegmentResults({params}:{params:Promise<{slug:string;segmentId:string}>}) {
   const {slug,segmentId}=await params;

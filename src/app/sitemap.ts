@@ -3,6 +3,7 @@ import { siteConfig } from "@/data";
 import { getAchievements, getActivities, getFestivals, getMagazines } from "@/lib/content";
 import { getPublishedHomepageMentors } from "@/lib/content/mentors";
 import { isIndexableFestivalSlug } from "@/lib/search-index";
+import { publishedSegmentResults } from "@/lib/festival-results";
 
 function validDate(value: string | undefined): Date | undefined {
   if (!value) return undefined;
@@ -32,17 +33,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const activityPages: MetadataRoute.Sitemap = activities.map((activity) => ({
     url: `${siteConfig.url}/activities/${activity.slug}`,
-    lastModified: validDate(activity.endDate || activity.date),
     changeFrequency: "monthly",
     priority: 0.7,
   }));
 
   const festivalPages: MetadataRoute.Sitemap = festivals.filter((festival) => isIndexableFestivalSlug(festival.slug)).map((festival) => ({
     url: `${siteConfig.url}/festivals/${festival.slug}`,
-    lastModified: validDate(festival.endDate ? `${festival.endDate}T00:00:00+06:00` : undefined),
     changeFrequency: festival.status === "completed" ? "yearly" : "weekly",
     priority: festival.status === "completed" ? 0.7 : 0.9,
   }));
+
+  const resultPages: MetadataRoute.Sitemap = festivals
+    .filter((festival) => isIndexableFestivalSlug(festival.slug))
+    .flatMap((festival) => festival.segments
+      .filter((segment) => publishedSegmentResults(festival.results, segment).length > 0)
+      .map((segment) => ({
+        url: `${siteConfig.url}/festivals/${festival.slug}/results/${segment.slug}`,
+        changeFrequency: "monthly" as const,
+        priority: 0.6,
+      })));
 
   const achievementPages: MetadataRoute.Sitemap = achievements.map((achievement) => ({
     url: `${siteConfig.url}/achievements/${achievement.slug}`,
@@ -63,5 +72,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticPages, ...activityPages, ...achievementPages, ...festivalPages, ...magazinePages, ...mentorPages];
+  return [...staticPages, ...activityPages, ...achievementPages, ...festivalPages, ...resultPages, ...magazinePages, ...mentorPages];
 }

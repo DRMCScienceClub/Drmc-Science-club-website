@@ -9,6 +9,8 @@ import { Icon } from "@/components/ui/icon";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getActivities, getActivity, getFestival } from "@/lib/content";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbData } from "@/lib/seo";
 
 type ActivityPageProps = {
   params: Promise<{ slug: string }>;
@@ -47,6 +49,7 @@ export async function generateMetadata({ params }: ActivityPageProps): Promise<M
         },
       ],
     },
+    twitter: { card: "summary_large_image", title: activity.title, description: activity.excerpt, images: [activity.image.src] },
   };
 }
 
@@ -68,6 +71,7 @@ export default async function ActivityDetailPage({ params }: ActivityPageProps) 
 
   return (
     <main>
+      <JsonLd data={breadcrumbData([{ name: "Home", path: "/" }, { name: "Activities", path: "/activities" }, { name: activity.title, path: `/activities/${activity.slug}` }])} />
       <article>
         <header className="science-grid-dark relative overflow-hidden bg-navy-950 py-12 sm:py-16 lg:py-20">
           <div aria-hidden="true" className="absolute -right-24 -top-24 size-80 rounded-full border border-science-300/15" />

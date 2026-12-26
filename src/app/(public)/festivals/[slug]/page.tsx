@@ -15,6 +15,9 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { getFestival, getFestivals } from "@/lib/content";
 import { festivalScheduleHeading } from "@/lib/festival-duration";
 import { isIndexableFestivalSlug } from "@/lib/search-index";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbData, validCalendarDate } from "@/lib/seo";
+import { siteConfig } from "@/lib/site";
 import { FestivalScheduleDay } from "./festival-schedule-day";
 import type {
   Festival,
@@ -109,6 +112,31 @@ export default async function FestivalDetailPage({
 
   return (
     <main>
+      <JsonLd data={breadcrumbData([
+        { name: "Home", path: "/" },
+        { name: "Science Festivals", path: "/festivals" },
+        { name: festival.title, path: `/festivals/${festival.slug}` },
+      ])} />
+      {isIndexableFestivalSlug(festival.slug) && validCalendarDate(festival.startDate) && validCalendarDate(festival.endDate) && festival.startDate! <= festival.endDate! &&
+        <JsonLd data={{
+          "@context": "https://schema.org",
+          "@type": "Event",
+          name: festival.title,
+          description: festival.summary,
+          startDate: festival.startDate,
+          endDate: festival.endDate,
+          eventStatus: "https://schema.org/EventScheduled",
+          ...(festival.venue || festival.venueAddress ? {
+            location: {
+              "@type": "Place",
+              name: festival.venue || festival.venueAddress,
+              ...(festival.venueAddress ? { address: festival.venueAddress } : {}),
+            },
+          } : {}),
+          image: [new URL(festival.coverImage.src, siteConfig.url).toString()],
+          url: new URL(`/festivals/${festival.slug}`, siteConfig.url).toString(),
+          organizer: { "@id": `${siteConfig.url}/#organization` },
+        }} />}
       <FestivalHero festival={festival} />
       <FestivalSectionNav />
 
