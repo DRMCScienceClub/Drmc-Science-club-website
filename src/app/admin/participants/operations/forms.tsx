@@ -57,7 +57,7 @@ export function ContactPhoneForm({id,phone}:{id:string;phone:string|null}) {
   const operation=useOperation(updatePhone);
   const [value,setValue]=useState(phone??"");
   const valid=!!normalizeContactPhone(value);
-  return <form onSubmit={operation.submit} className="grid max-w-xl gap-3 rounded-2xl border border-surface-border p-4">
+  return <form onSubmit={operation.submit} className="grid w-full min-w-0 content-start gap-3 rounded-2xl border border-surface-border p-5">
     <h2 className="text-lg font-bold">Registration contact</h2>
     <input type="hidden" name="id" value={id}/>
     <label>Contact phone number <span className="text-red-600">*</span><input className={field} type="tel" name="phone" value={value} onChange={e=>setValue(e.target.value)} required autoComplete="tel" inputMode="tel" maxLength={24}/><span className="mt-1 block text-sm text-slate-500">{contactPhoneHint}</span></label>
@@ -67,7 +67,7 @@ export function ContactPhoneForm({id,phone}:{id:string;phone:string|null}) {
 }
 export function AttendanceForm({id,attendance,revision,remarks}:{id:string;attendance:string;revision:number;remarks:string}) {
   const operation=useOperation(review);
-  return <form onSubmit={operation.submit} className="grid max-w-xl gap-4">
+  return <form onSubmit={operation.submit} className="grid w-full min-w-0 content-start gap-4 rounded-2xl border border-surface-border p-5">
     <input type="hidden" name="id" value={id}/><input type="hidden" name="revision" value={revision}/>
     <label>Attendance<Select name="attendance" defaultValue={attendance}>{["unmarked","present","absent"].map(v=><option key={v} value={v}>{v}</option>)}</Select></label>
     <label>Internal remarks<textarea className={field} name="remarks" defaultValue={remarks} maxLength={1000} rows={3}/></label>
@@ -77,9 +77,16 @@ export function AttendanceForm({id,attendance,revision,remarks}:{id:string;atten
 
 export function CancelPlaceForm({id}:{id:string}){
   const operation=useOperation(cancelPlace);
-  return <form onSubmit={operation.submit} className="mt-8 max-w-xl space-y-3 rounded-2xl border border-red-300 p-5">
-    <h2 className="font-bold">Cancel this registration</h2><p className="text-sm">For a team, this cancels the entire team and releases each member’s email for this segment. The records remain in the directory.</p>
-    <input type="hidden" name="id" value={id}/><label className="checkbox-choice"><Checkbox name="confirm" required/> I understand this cancels the place.</label>
-    <button disabled={operation.busy||operation.result.saved} className="rounded-lg border border-red-600 px-4 py-2 font-bold text-red-700">Cancel registration</button><p role="status">{operation.result.message}</p>
+  return <form onSubmit={operation.submit} className="grid w-full min-w-0 gap-4 rounded-2xl border border-red-400/70 p-5 sm:p-6 xl:col-span-2 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,0.9fr)] xl:items-center">
+    <div className="min-w-0 space-y-2">
+      <h2 className="font-bold">Cancel this registration</h2>
+      <p className="max-w-3xl text-sm">For a team, this cancels the entire team and releases each member’s email for this segment. The records remain in the directory.</p>
+    </div>
+    <input type="hidden" name="id" value={id}/>
+    <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center xl:justify-end">
+      <label className="checkbox-choice min-w-0 flex-1"><Checkbox name="confirm" required/> <span>I understand this cancels the place.</span></label>
+      <button disabled={operation.busy||operation.result.saved} className="min-h-11 shrink-0 rounded-lg border border-red-500 px-4 py-2 font-bold text-red-300 transition-colors hover:bg-red-950/40 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-50">{operation.busy?"Cancelling…":operation.result.saved?"Registration cancelled":"Cancel registration"}</button>
+    </div>
+    <p role="status" className="text-sm xl:col-span-2">{operation.result.message}</p>
   </form>;
 }

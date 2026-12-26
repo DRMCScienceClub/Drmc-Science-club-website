@@ -24,7 +24,7 @@ export default async function Operations({searchParams}:{searchParams:Promise<{i
     content=<><p>{r.participant_name} · {festival?.title} · {festival?.segments.find(s=>s.slug===r.segment_slug)?.title??r.segment_slug}</p>
       <p>Registration No.: {r.registration_number} · Class: {r.grade??"Not recorded"}{r.category&&` · ${r.category}`}{r.project_type&&` · Project type: ${r.project_type}`}{r.sheet_reference && ` · Sheet ${r.sheet_reference}, SL ${r.sheet_serial}`}</p>
       <p>Contact phone: {r.contact_phone??"Not recorded (older registration)"}</p>
-      {r.status==="registered"?<><ContactPhoneForm key={id+"-phone"} id={id} phone={r.contact_phone}/><AttendanceForm key={id} id={id} attendance={r.attendance} remarks={r.internal_remarks} revision={r.revision}/><CancelPlaceForm id={id}/></>:<p>This registration is cancelled.</p>}</>;
+      {r.status==="registered"?<div className="grid w-full min-w-0 grid-cols-1 gap-5 xl:grid-cols-2"><ContactPhoneForm key={id+"-phone"} id={id} phone={r.contact_phone}/><AttendanceForm key={id} id={id} attendance={r.attendance} remarks={r.internal_remarks} revision={r.revision}/><CancelPlaceForm id={id}/></div>:<p>This registration is cancelled.</p>}</>;
   }else content=<PaperForm festivals={festivals}/>;
   return <AdminShell identity={identity} active="participants"><section className="space-y-5">
     <Link href="/admin/participants" className="underline">Back to participants</Link>
