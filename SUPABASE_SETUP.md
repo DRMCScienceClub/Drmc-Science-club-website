@@ -372,7 +372,7 @@ without Vercel Deployment Protection. Do not invite people to a protected
 Preview deployment; use a deliberately accessible staging origin and test
 accounts for staging. Supabase Auth sends one invitation email using the SMTP
 provider configured under **Authentication → Emails → SMTP Settings**.
-The application's `REGISTRATION_SMTP_*` values are only for participant mail.
+Participant confirmation email delivery is handled by the website's Resend API integration, not Supabase Auth SMTP. In Vercel, set the server-only `RESEND_API_KEY` and `REGISTRATION_FROM_EMAIL` values. The sender should be `DRMC Science Club <contact@drmcsc.org>`. Supabase Auth email settings and templates remain unchanged.
 The invitation record and role
 activation remain server-only. Set Supabase Email OTP Expiration to **at least
 3600 seconds** to match the website's 60-minute invitation window.
@@ -395,7 +395,7 @@ provider requires.
 
 The current admin invitation action uses Supabase's Invite user template for
 new Auth users and its Magic link template for existing Auth users. It does not
-send a second email through the website's Gmail SMTP configuration.
+send a second participant confirmation email through the website's Resend API.
 The older `/auth/invite` route cannot activate an administrator; recipients of
 older links should request a new invitation.
 

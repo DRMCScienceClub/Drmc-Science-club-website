@@ -10,13 +10,13 @@
     "typecheck": "next typegen && tsc --noEmit --incremental false",
     "db:seed:plan": "tsx scripts/seed-supabase.ts",
     "db:seed": "node --env-file=.env.local --import tsx scripts/seed-supabase.ts --apply",
-    "db:bootstrap-admin": "node --env-file=.env.local --import tsx scripts/bootstrap-admin.ts"
+    "db:bootstrap-admin": "node --env-file=.env.local --import tsx scripts/bootstrap-admin.ts",
+    "test:registration-email": "node --import tsx tests/registration-email.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.5",
     "@supabase/supabase-js": "^2.112.4",
     "next": "16.3.3",
-    "nodemailer": "^10.6.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "zod": "^4.5.4"
@@ -24,7 +24,6 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
-    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

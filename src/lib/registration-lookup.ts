@@ -1,8 +1,8 @@
 import "server-only";
 import {createHmac} from "node:crypto";
 import {cookies} from "next/headers";
-import nodemailer from "nodemailer";
 import { participantConfirmationUrl } from "@/lib/site-origin";
+import {ResendRegistrationEmailError, sendWithResend, type RegistrationEmailMessage} from "@/lib/resend-registration-email-core";
 
 export const lookupCookie="festival_lookup";
 export function lookupHash(value:string){
@@ -14,21 +14,20 @@ export async function lookupTokenHash(){
   const token=(await cookies()).get(lookupCookie)?.value;
   return token && /^[a-f0-9]{64}$/.test(token)?lookupHash(`token:${token}`):null;
 }
-async function sendRegistrationEmail(message:{to:string;subject:string;text:string;html:string}){
-  const user=process.env.REGISTRATION_SMTP_USER?.trim().toLowerCase();
-  const appPassword=process.env.REGISTRATION_SMTP_APP_PASSWORD?.replace(/\s/g,"");
-  if(!user||!/^\S+@gmail\.com$/.test(user)||!appPassword||appPassword.length!==16)
-    throw new Error("Registration Gmail SMTP is not configured.");
-  const transporter=nodemailer.createTransport({
-    host:"smtp.gmail.com",port:465,secure:true,
-    auth:{user,pass:appPassword},
-    connectionTimeout:10_000,greetingTimeout:10_000,socketTimeout:15_000,
-  });
-  const info=await transporter.sendMail({
-    from:{name:"DRMC Science Club",address:user},...message,
-  });
-  if(!info.accepted?.some(address=>address.toLowerCase()===message.to.toLowerCase()))
-    throw new Error("Registration email was not accepted by Gmail SMTP.");
+async function sendRegistrationEmail(message:RegistrationEmailMessage){
+  const apiKey=process.env.RESEND_API_KEY?.trim();
+  const from=process.env.REGISTRATION_FROM_EMAIL?.trim();
+  if(!apiKey||!from){
+    console.error("[registration-email] send failed",{category:"missing_configuration"});
+    throw new Error("Registration email could not be sent.");
+  }
+  try {
+    await sendWithResend({apiKey,from,message});
+  } catch(error) {
+    const category=error instanceof ResendRegistrationEmailError?error.category:"network_error";
+    console.error("[registration-email] send failed",{category});
+    throw new Error("Registration email could not be sent.");
+  }
 }
 
 const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,character=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[character]!);

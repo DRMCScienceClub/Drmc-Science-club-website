@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { lookupHash, sendConfirmationCode } from "@/lib/registration-lookup";
+import {sendAndRecordRegistrationEmail} from "@/lib/resend-registration-email-core";
 
 const memberSchema = z.object({ id: z.uuid(), email: z.email(), number: z.string() });
 const issuedSchema=z.object({state:z.literal("ready"),challengeId:z.uuid(),codeExpiry:z.string(),participationDeadline:z.string()});
@@ -56,16 +57,17 @@ async function sendPendingMember(member:z.infer<typeof pendingMemberSchema>,ipKe
     if(data?.challengeId) await client.rpc("mark_pending_festival_delivery",{p_id:data.challengeId,p_sent:false});
     return {reference,state:"failed"};
   }
-  try {
-    await sendConfirmationCode({email:member.email,code,festival:context.festival,segment:context.segment,
+  const delivery=await sendAndRecordRegistrationEmail(
+    ()=>sendConfirmationCode({email:member.email,code,festival:context.festival,segment:context.segment,
       number:null,team:context.team,codeExpiry:issued.data.codeExpiry,
-      participationDeadline:issued.data.participationDeadline,reference});
-    const marked=await client.rpc("mark_pending_festival_delivery",{p_id:issued.data.challengeId,p_sent:true});
-    return {reference,state:marked.error||!marked.data?"failed":"accepted"};
-  } catch {
-    await client.rpc("mark_pending_festival_delivery",{p_id:issued.data.challengeId,p_sent:false});
-    return {reference,state:"failed"};
-  }
+      participationDeadline:issued.data.participationDeadline,reference}),
+    async accepted=>{
+      const marked=await client.rpc("mark_pending_festival_delivery",{p_id:issued.data.challengeId,p_sent:accepted});
+      return !marked.error&&!!marked.data;
+    },
+  );
+  if(delivery.category==="delivery_record_failed") console.error("[registration-email] delivery record failed",{category:delivery.category});
+  return {reference,state:delivery.state==="accepted"?"accepted":"failed"};
 }
 
 export async function sendInitialPendingConfirmations(request:string,pendingId:string,ipKey:string) {
@@ -131,16 +133,17 @@ async function sendForMember(member:z.infer<typeof memberSchema>,ipKey:string) {
     await client.rpc("mark_festival_confirmation_delivery",{p_id:parsedIssue.data.challengeId,p_sent:false});
     return {reference,state:"failed" as const};
   }
-  try {
-    await sendConfirmationCode({email:member.email,code,festival:context.festival,segment:context.segment,
+  const delivery=await sendAndRecordRegistrationEmail(
+    ()=>sendConfirmationCode({email:member.email,code,festival:context.festival,segment:context.segment,
       number:member.number,team:context.team,codeExpiry:parsedIssue.data.codeExpiry,
-      participationDeadline:parsedIssue.data.participationDeadline,reference});
-    const {data:marked,error:markError}=await client.rpc("mark_festival_confirmation_delivery",{p_id:parsedIssue.data.challengeId,p_sent:true});
-    return {reference,state:markError||!marked?"uncertain" as const:"accepted" as const};
-  } catch {
-    await client.rpc("mark_festival_confirmation_delivery",{p_id:parsedIssue.data.challengeId,p_sent:false});
-    return {reference,state:"failed" as const};
-  }
+      participationDeadline:parsedIssue.data.participationDeadline,reference}),
+    async accepted=>{
+      const {data:marked,error:markError}=await client.rpc("mark_festival_confirmation_delivery",{p_id:parsedIssue.data.challengeId,p_sent:accepted});
+      return !markError&&!!marked;
+    },
+  );
+  if(delivery.category==="delivery_record_failed") console.error("[registration-email] delivery record failed",{category:delivery.category});
+  return {reference,state:delivery.state};
 }
 
 export async function sendInitialConfirmations(receipt:string,ipKey:string) {
