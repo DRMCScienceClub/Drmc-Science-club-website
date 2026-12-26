@@ -7,6 +7,7 @@ import { ActivityCard } from "@/components/features/activity-card";
 import { ExecutiveCard } from "@/components/features/executive-card";
 import { FestivalCard } from "@/components/features/festival-card";
 import { JoinCta } from "@/components/features/join-cta";
+import { MagazinePageCount } from "@/components/features/magazine-page-count";
 import { MentorCard } from "@/components/features/mentor-card";
 import { SocialStrip } from "@/components/features/social-strip";
 import { ButtonLink } from "@/components/ui/button";
@@ -206,7 +207,7 @@ export default async function HomePage() {
               <div className="relative aspect-[3/4] overflow-hidden rounded-2xl shadow-2xl shadow-black/30">
                 <Image src={magazine.coverImage.src} alt={magazine.coverImage.alt} fill sizes="(min-width: 1024px) 340px, 80vw" className="object-cover" />
               </div>
-              <span className="absolute -bottom-4 -right-4 rounded-xl bg-gold-300 px-4 py-3 text-xs font-black uppercase tracking-wider text-navy-950 shadow-xl">{magazine.pages} pages</span>
+              <MagazinePageCount pages={magazine.pages} accent="gold" />
             </div>
             <div data-reveal="from-right" data-reveal-delay="1">
               <span className="eyebrow !text-teal-200 before:!bg-gold-300">Annual science magazine</span>

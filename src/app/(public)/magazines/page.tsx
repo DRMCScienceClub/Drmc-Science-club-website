@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { MagazineCard } from "@/components/features/magazine-card";
+import { MagazinePageCount } from "@/components/features/magazine-page-count";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -216,10 +217,8 @@ function FeaturedIssue({ issue }: { issue: MagazineIssue }) {
                 sizes="290px"
                 className="object-cover"
               />
+              <MagazinePageCount pages={issue.pages} />
             </div>
-            {issue.pages > 0 && <span className="absolute bottom-8 right-8 rounded-xl bg-teal-400 px-4 py-3 text-xs font-black uppercase tracking-wider text-navy-950 shadow-xl">
-              {issue.pages} pages
-            </span>}
           </div>
 
           <div className="border-t border-white/10 p-7 sm:p-10 lg:border-l lg:border-t-0 lg:p-14">

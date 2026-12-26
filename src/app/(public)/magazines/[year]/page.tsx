@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MagazineCard } from "@/components/features/magazine-card";
+import { MagazinePageCount } from "@/components/features/magazine-page-count";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Icon } from "@/components/ui/icon";
@@ -248,9 +249,7 @@ function MagazineHero({ issue }: { issue: MagazineIssue }) {
                 className="object-cover"
               />
             </div>
-            {issue.pages > 0 && <figcaption className="absolute -bottom-4 -right-3 rounded-xl bg-teal-400 px-4 py-3 text-xs font-black uppercase tracking-wider text-navy-950 shadow-xl sm:-right-5">
-              {issue.pages} pages
-            </figcaption>}
+            <MagazinePageCount pages={issue.pages} caption />
           </figure>
 
           <div>
