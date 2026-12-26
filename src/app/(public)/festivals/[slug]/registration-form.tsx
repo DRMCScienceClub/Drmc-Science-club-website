@@ -3,7 +3,6 @@
 import { Checkbox } from "@/components/ui/checkbox";
 
 import {useRef,useState} from "react";
-import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {Select} from "@/components/ui/select";
 import {registrationClasses,categoriesForClass,projectTypesForCategory,type CategoryRule} from "@/lib/segment-registration";
@@ -17,12 +16,10 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
   const [ids,setIds]=useState(()=>Array.from({length:min},(_,i)=>i));
   const next=useRef(min),request=useRef(""),lock=useRef(false);
   const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
-  const [receipt,setReceipt]=useState<{id:string;summary:string;references:{name:string;number:string}[];deliveryMessage?:string}|null>(null);
   const [grades,setGrades]=useState<Record<number,string>>({});
   const [projectType,setProjectType]=useState("");
   const leaderCategory=categoriesForClass({categoryRules},grades[ids[0]]??"")[0]??"";
   const allowedProjectTypes=projectTypesForCategory(leaderCategory,registrationKind);
-  if(receipt) return <section role="status" className="surface-card space-y-3 rounded-2xl border p-6"><h2 className="text-xl font-bold">Registration received — confirm your email.</h2><p>{festivalTitle} · {segmentTitle}</p><p>{receipt.summary}</p><p>Registration No.: <strong>{receipt.id}</strong></p>{receipt.references.length>1&&<ul className="space-y-1">{receipt.references.map(r=><li key={r.number}>{r.name}: <strong>{r.number}</strong></li>)}</ul>}<p>{receipt.deliveryMessage}</p><p>Each participant must confirm independently before the participation deadline.</p><Link href="/festival-registration" className="font-bold text-science-700 underline">Find my registration</Link></section>;
   return <form className="space-y-5" onSubmit={async e=>{
     e.preventDefault(); if(lock.current)return;
     const data=new FormData(e.currentTarget);
@@ -41,14 +38,12 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
       request.current ||= crypto.randomUUID();
       const teamName=String(data.get("team")??"");
       const result=await registerParticipant({festival,segment,request:request.current,team:teamName,projectType:String(data.get("projectType")??""),members,confirmed:data.get("confirmed")==="on",website:String(data.get("website")??"")});
-      if(result.reference){
-        if(result.confirmationRef) router.push(`/festival-registration/confirm?ref=${encodeURIComponent(result.confirmationRef)}`);
-        else setReceipt({id:result.reference,references:result.references??[],deliveryMessage:result.deliveryMessage,summary:team?teamName+" · "+members.map(m=>m.name).join(", "):members[0].name+" · "+members[0].institution});
-      }
+      if(result.confirmationRef) router.push(`/festival-registration/confirm?ref=${encodeURIComponent(result.confirmationRef)}`);
       else setMessage(result.message??"Please check your details.");
     }catch{setMessage("Unable to confirm registration. Please retry.");}
     finally{lock.current=false;setBusy(false);}
   }}>
+    <p className="font-semibold">{festivalTitle} · {segmentTitle}</p>
     <p className="text-sm">Fields marked <span className="font-bold text-red-600">*</span> are required.</p>
     <div className="absolute -left-[9999px]" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
     <fieldset disabled={busy} className="space-y-5">

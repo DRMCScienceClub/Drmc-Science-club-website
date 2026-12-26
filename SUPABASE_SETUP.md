@@ -564,3 +564,16 @@ where coalesce(item->>'segmentSlug', '') <> ''
 ```
 
 Open each reported festival in Admin and select the correct segment in its schedule, or mark the item as festival-wide. Do not assign a segment based on a similar title alone. Test a saved schedule on staging before applying the migration and application release to production.
+
+## Temporary festival submissions
+
+Apply `supabase/migrations/202612260001_pending_festival_registration.sql` after the segment-linked schedule migration in staging, then verify an individual and a team registration before releasing the matching application code. New online submissions are stored in private pending tables for at most 24 hours. They receive a registration number and enter participant lists only after every required email code is verified. The final registration and duplicate check run in one database transaction. Existing confirmed registrations and their numbers are unchanged.
+
+The migration schedules hourly deletion of expired pending submissions when `pg_cron` is already enabled. Check for the job with:
+
+```sql
+select jobname, schedule, active from cron.job
+where jobname = 'prune-pending-festival-registrations';
+```
+
+If the `cron` schema is unavailable, enable the Supabase `pg_cron` extension and schedule `select public.prune_pending_festival_registrations()` hourly before accepting live submissions. The application also deletes expired attempts when a new submission arrives, and expired attempts cannot be confirmed. Do not manually remove rows from `festival_registrations` to clear a pending attempt; old numbered, unverified rows are released only during a successful replacement confirmation.

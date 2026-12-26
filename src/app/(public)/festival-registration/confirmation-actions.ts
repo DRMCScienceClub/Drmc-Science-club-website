@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { confirmationContext, referenceHash, resendConfirmation } from "@/lib/registration-confirmation";
+import { confirmationContext, referenceHash, resendConfirmation, verifyPendingConfirmation } from "@/lib/registration-confirmation";
 import { lookupCookie, lookupHash } from "@/lib/registration-lookup";
 
 export async function getConfirmation(reference:string) {
@@ -21,10 +21,10 @@ export async function resendConfirmationCode(reference:string,team=false) {
       ? "A new verification code has been sent. Use the latest code."
       : result.state==="cooldown"?"Please wait before requesting another code."
       : result.state==="limited"?"Too many requests. Please try again later."
-      : result.failed?"We couldn’t send your code. Your registration is saved. Please try again."
+      : result.failed?"We couldn’t send your code. Your details are saved temporarily. Please try again."
       : "No new code was sent. Check the current email or try again later.";
     return {message,context};
-  } catch {return {message:"We couldn’t send your code. Your registration is saved. Please try again.",context:await confirmationContext(reference)};}
+  } catch {return {message:"We couldn’t send your code. Your details are saved temporarily. Please try again.",context:await confirmationContext(reference)};}
 }
 
 export async function verifyAndConfirmRegistration(reference:string,rawCode:string) {
@@ -33,10 +33,10 @@ export async function verifyAndConfirmRegistration(reference:string,rawCode:stri
   if(!hash||!/^[0-9]{6}$/.test(code))return {state:"invalid",message:"Enter the six-digit code from your email."};
   try {
     const token=randomBytes(32).toString("hex");
-    const {data,error}=await createSupabaseAdminClient().rpc("confirm_festival_registration",{
-      p_ref_hash:hash,
-      p_code_hash:lookupHash(`festival-confirmation-code:${reference}:${code}`),
-      p_token_hash:lookupHash(`token:${token}`),
+    const codeHash=lookupHash(`festival-confirmation-code:${reference}:${code}`),tokenHash=lookupHash(`token:${token}`);
+    const pending=await verifyPendingConfirmation(reference,codeHash,tokenHash);
+    const {data,error}=pending!==null?{data:pending,error:null}:await createSupabaseAdminClient().rpc("confirm_festival_registration",{
+      p_ref_hash:hash,p_code_hash:codeHash,p_token_hash:tokenHash,
     });
     if(error)return {state:"error",message:"Confirmation is unavailable right now. Please retry."};
     if(data==="confirmed") {
@@ -44,6 +44,9 @@ export async function verifyAndConfirmRegistration(reference:string,rawCode:stri
       return {state:"confirmed",message:"Your email and participation are confirmed."};
     }
     if(data==="already_confirmed")return {state:data,message:"Your participation was already confirmed. Use its registration number to find the read-only card."};
+    if(data==="waiting")return {state:data,message:"Your email is verified. The registration number will be assigned after every teammate verifies their email."};
+    if(data==="already_registered")return {state:data,message:"A confirmed registration already exists for this segment. Find your registration using its number or contact the organizers."};
+    if(data==="unavailable")return {state:data,message:"We could not complete registration right now. Please retry or contact the organizers."};
     if(data==="expired")return {state:data,message:"Your code has expired. Request a new code to continue."};
     if(data==="limited")return {state:data,message:"Too many incorrect attempts. Request a new code after the resend cooldown."};
     return {state:"invalid",message:"That code is incorrect. Please check it and try again."};

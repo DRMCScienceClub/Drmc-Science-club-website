@@ -6,7 +6,7 @@ import {z} from "zod";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {registrationClasses,registrationCategories,validateRegistrationSelection} from "@/lib/segment-registration";
 import {normalizeContactPhone} from "@/lib/registration-phone";
-import {ensureConfirmationReference,sendInitialConfirmations} from "@/lib/registration-confirmation";
+import {pendingReference,referenceHash,sendInitialPendingConfirmations} from "@/lib/registration-confirmation";
 import {lookupHash} from "@/lib/registration-lookup";
 
 const member = z.object({
@@ -55,47 +55,35 @@ export async function registerParticipant(input:unknown) {
       const identity=[entry.festival,entry.segment,email,entry.request];
       return {...m,projectType:entry.projectType,phone:phones[index],email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
     });
-    const {data:wasExisting,error:existingError}=await client.rpc("festival_registration_request_exists",{p_request:entry.request});
-    if(existingError) return {message:"Registration is temporarily unavailable. Please try again later."};
-    const {data,error}=await client.rpc("register_festival_roster",{
+    const refs=members.map((_,index)=>referenceHash(pendingReference(entry.request,index+1)));
+    const {data,error}=await client.rpc("create_pending_festival_registration",{
+      p_request:entry.request,p_payload_hash:hash(JSON.stringify([entry.festival,entry.segment,entry.team,members])),
       p_festival:entry.festival,p_segment:entry.segment,p_team:entry.team,p_members:members,
-      p_request:entry.request,p_rate_key:hash("festival-registration:"+address),
+      p_rate_key:hash("festival-registration:"+address),p_refs:refs,
     });
     if(error){
-      const conflict=/^(email_already_registered|duplicate_roster_email|participant_email_required)_(\d+)$/.exec(error.message);
-      if(conflict) return {message:`Participant${entry.members.length===1?"":` ${conflict[2]}`}: ${conflict[1]==="participant_email_required"?"enter a valid email address":"this email is already used for this segment."}`};
       const messages:Record<string,string>={
         submission_rate_limit_exceeded:"Too many submissions from this connection. Try again in an hour.",
-        duplicate_member:"A matching participant is already registered in this segment. Check the member list.",
-        email_already_registered:"An email in this roster is already registered for this segment.",
-        participant_email_required:"Every participant needs a valid email address.",
-        retry_changed:"An earlier version of this registration was saved. Contact the organizers before submitting again.",
+        retry_changed:"These details changed after your earlier attempt. Reload the form and submit again.",
         invalid_roster:"Check the team size, class and institution requirements.",
         registration_unavailable:"This segment is unavailable for registration.",
-        invalid_eligibility:"The selected class or category is not eligible for this segment.",
-        invalid_project_type:"Choose a project type available for this Project Display category.",
       };
-      return {message:messages[error.message]??"Registration could not be confirmed. Please try again."};
+      return {message:messages[error.message]??"Registration could not be saved temporarily. Please try again."};
     }
-    if(!z.uuid().safeParse(data).success) throw new Error();
-    const {data:numbers,error:numberError}=await client.rpc("festival_registration_roster_numbers",{p_id:data});
-    const parsed=z.array(z.object({name:z.string(),number:z.string()})).safeParse(numbers);
-    if(numberError || !parsed.success || !parsed.data.length) throw new Error();
-    let confirmationRef:string|null=null;
-    let deliveryMessage="We couldn’t send your code. Your registration is saved. Please try again.";
+    const pending=z.object({id:z.uuid(),existing:z.boolean()}).safeParse(data);
+    if(!pending.success) throw new Error();
+    const confirmationRef=pendingReference(entry.request,1);
+    let deliveryMessage="We couldn’t send your code. Your details are saved temporarily. Please try again.";
     try {
-      if(wasExisting){
-        confirmationRef=await ensureConfirmationReference(data);
-        deliveryMessage="This registration was already saved. No new code was sent; use the resend option on the confirmation page if needed.";
+      if(pending.data.existing){
+        deliveryMessage="Your pending request is still available. Use the resend option if you need another code.";
       } else {
-        const delivery=await sendInitialConfirmations(data,lookupHash(`confirmation-ip:${address}`));
-        confirmationRef=delivery.leaderReference;
-        deliveryMessage=delivery.accepted>0
+        const delivery=await sendInitialPendingConfirmations(entry.request,pending.data.id,lookupHash(`confirmation-ip:${address}`));
+        deliveryMessage=delivery.leaderAccepted
           ? "Verification code sent. Check your inbox or spam folder and enter the six-digit code below."
-          : "We couldn’t send your code. Your registration is saved. Please try again.";
+          : "We couldn’t send your code. Your details are saved temporarily. Please try again.";
       }
-    } catch { /* The registration is already saved; email can be retried. */ }
-    confirmationRef ??= await ensureConfirmationReference(data).catch(()=>null);
-    return {reference:parsed.data[0].number,references:parsed.data,confirmationRef,deliveryMessage};
-  } catch {return {message:"Registration could not be confirmed. Please retry with the same details."};}
+    } catch { /* Pending details remain available for a resend. */ }
+    return {confirmationRef,deliveryMessage};
+  } catch {return {message:"Registration could not be saved temporarily. Please retry with the same details."};}
 }
