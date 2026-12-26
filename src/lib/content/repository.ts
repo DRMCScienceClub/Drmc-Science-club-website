@@ -196,7 +196,9 @@ function magazineFromRow(row: ContentRow): MagazineIssue {
     title: row.title,
     description: row.summary,
     featured: row.is_featured,
-    publishedAt: row.published_at,
+    // The issue date is editorial content. The row timestamp controls when
+    // this CMS record became public and must not replace the magazine date.
+    publishedAt: data.publishedAt || row.published_at,
     coverImage:
       imageWithSource(data.coverImage, row.cover_image_url, row.title) ??
       data.coverImage,

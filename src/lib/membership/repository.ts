@@ -7,7 +7,7 @@ export type ClubApplication = Omit<ApplicationInput, "acknowledgement"> & {
   id: string; reference_number: string; status: typeof applicationStatuses[number]; admin_notes: string; submitted_at: string; reviewed_at: string | null; reviewed_by: string | null; reviewed_by_name: string | null;
 };
 export type ApplicationSummary = Pick<ClubApplication, "id" | "reference_number" | "full_name" | "college_id" | "academic_class" | "section" | "shift" | "areas_of_interest" | "status" | "submitted_at">;
-export type ApplicationFilters = { search?: string; status?: string; academicClass?: string; shift?: string; interest?: string; page?: number };
+export type ApplicationFilters = { search?: string; status?: string; academicClass?: string; shift?: string; interest?: string; page?: number; all?: boolean };
 export type ApplicationList = { records: ApplicationSummary[]; count: number; page: number; pages: number; message?: string };
 
 export async function listApplications(filters: ApplicationFilters = {}): Promise<ApplicationList> {
@@ -21,9 +21,17 @@ export async function listApplications(filters: ApplicationFilters = {}): Promis
   if (filters.academicClass) query = query.eq("academic_class", filters.academicClass);
   if (filters.shift) query = query.eq("shift", filters.shift);
   if (filters.interest) query = query.contains("areas_of_interest", [filters.interest]);
-  const { data, error, count } = await query.order("submitted_at", { ascending: false }).order("id").range((page - 1) * 20, page * 20 - 1);
-  if (error) return { records: [], count: 0, page: 1, pages: 1, message: "Applications could not be loaded. Check that the membership migration has been applied." };
-  return { records: (data ?? []) as ApplicationSummary[], count: count ?? 0, page, pages: Math.max(1, Math.ceil((count ?? 0) / 20)) };
+  const records: ApplicationSummary[] = [];
+  let count = 0;
+  const batchSize = filters.all ? 500 : 20;
+  for (let offset = filters.all ? 0 : (page - 1) * 20; ; offset += batchSize) {
+    const { data, error, count: total } = await query.order("submitted_at", { ascending: false }).order("id").range(offset, offset + batchSize - 1);
+    if (error) return { records: [], count: 0, page: 1, pages: 1, message: "Applications could not be loaded. Check that the membership migration has been applied." };
+    records.push(...(data ?? []) as ApplicationSummary[]);
+    count = total ?? 0;
+    if (!filters.all || !data || data.length < batchSize) break;
+  }
+  return { records, count, page, pages: Math.max(1, Math.ceil(count / 20)) };
 }
 
 export async function getApplication(id: string) {

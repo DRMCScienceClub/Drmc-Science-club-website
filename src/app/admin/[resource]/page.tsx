@@ -17,7 +17,6 @@ export const dynamic = "force-dynamic";
 type ResourceListPageProps = {
   params: Promise<{ resource: string }>;
   searchParams: Promise<{
-    page?: string;
     q?: string;
     status?: string;
     sort?: string;
@@ -30,16 +29,6 @@ function statusClasses(status: string) {
   if (status === "published") return "bg-teal-50 text-teal-700 ring-teal-200";
   if (status === "archived") return "bg-slate-100 text-slate-600 ring-slate-200";
   return "bg-amber-50 text-amber-800 ring-amber-200";
-}
-
-function pageHref(resource: string, query: Awaited<ResourceListPageProps["searchParams"]>, page: number) {
-  const params = new URLSearchParams();
-  if (query.q) params.set("q", query.q);
-  if (query.status) params.set("status", query.status);
-  if (query.sort) params.set("sort", query.sort);
-  if (query.direction) params.set("direction", query.direction);
-  params.set("page", String(page));
-  return `/admin/${resource}?${params}`;
 }
 
 function publicPreviewHref(resource: string, slug: string) {
@@ -55,10 +44,9 @@ export default async function ResourceListPage({ params, searchParams }: Resourc
   if (!resource) notFound();
   const identity = await requireAdmin(`/admin/${resource.key}`);
   const query = await searchParams;
-  const page = Number.parseInt(query.page ?? "1", 10);
   const [result, panelOrder] = await Promise.all([
     listCmsRecords(resource, {
-      page: Number.isFinite(page) ? page : 1,
+      all: true,
       search: query.q,
       status: query.status,
       sort: query.sort,
@@ -140,7 +128,7 @@ export default async function ResourceListPage({ params, searchParams }: Resourc
         <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card" aria-label={`${resource.label} records`}>
           <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
             <p className="text-sm font-extrabold text-navy-950">{result.count} {result.count === 1 ? resource.singular : resource.label.toLowerCase()}</p>
-            <p className="text-xs font-bold text-slate-500">Page {result.page} of {result.totalPages}</p>
+            <p className="text-xs font-bold text-slate-500">Scroll to browse all matching records</p>
           </div>
           {result.records.length ? (
             <div className="max-h-[31rem] overflow-auto overscroll-contain [scrollbar-gutter:stable]" tabIndex={result.records.length > 5 ? 0 : undefined}>
@@ -186,13 +174,6 @@ export default async function ResourceListPage({ params, searchParams }: Resourc
             <div className="px-6 py-16 text-center"><p className="font-display text-lg font-extrabold text-navy-950">No matching records</p><p className="mt-2 text-sm text-slate-500">Adjust the filters or create the first {resource.singular}.</p></div>
           )}
         </section>
-
-        {result.totalPages > 1 && (
-          <nav aria-label="Content pagination" className="mt-5 flex items-center justify-between gap-4">
-            {result.page > 1 ? <Link href={pageHref(resource.key, query, result.page - 1)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700"><Icon name="arrow-left" className="size-4" /> Previous</Link> : <span />}
-            {result.page < result.totalPages ? <Link href={pageHref(resource.key, query, result.page + 1)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700">Next <Icon name="arrow-right" className="size-4" /></Link> : <span />}
-          </nav>
-        )}
       </div>
     </AdminShell>
   );

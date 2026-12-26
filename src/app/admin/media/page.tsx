@@ -16,17 +16,7 @@ type MediaPageQuery = {
   q?: string;
   status?: string;
   kind?: string;
-  page?: string;
 };
-
-function mediaPageHref(query: MediaPageQuery, page: number) {
-  const params = new URLSearchParams();
-  if (query.q) params.set("q", query.q);
-  if (query.status) params.set("status", query.status);
-  if (query.kind) params.set("kind", query.kind);
-  params.set("page", String(page));
-  return `/admin/media?${params.toString()}`;
-}
 
 function statusClass(status: string) {
   if (status === "published") return "bg-teal-100 text-teal-800";
@@ -37,17 +27,13 @@ function statusClass(status: string) {
 export default async function MediaPage({ searchParams }: { searchParams: Promise<MediaPageQuery> }) {
   const identity = await requireAdmin("/admin/media");
   const query = await searchParams;
-  const parsedPage = Number.parseInt(query.page ?? "1", 10);
   const media = await listMediaAssets({
-    page: Number.isFinite(parsedPage) ? parsedPage : 1,
-    pageSize: 25,
+    all: true,
     search: query.q,
     status: query.status,
     kind: query.kind,
   });
   const canApprove = true;
-  const firstRecord = media.count ? (media.page - 1) * media.pageSize + 1 : 0;
-  const lastRecord = Math.min(media.page * media.pageSize, media.count);
 
   return (
     <AdminShell identity={identity} active="media">
@@ -74,7 +60,7 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-2xl font-extrabold text-navy-950">Asset archive</h2>
-            <p className="mt-1 text-sm text-slate-500">Search the complete library. Only the current page is loaded, so the archive stays fast as it grows.</p>
+            <p className="mt-1 text-sm text-slate-500">Search the complete library and scroll through matching assets.</p>
           </div>
           <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-600">{media.count} total assets</span>
         </div>
@@ -92,8 +78,8 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
 
         <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card" aria-label="Uploaded media assets">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/80 px-5 py-3.5">
-            <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-slate-600">Showing {firstRecord}–{lastRecord} of {media.count}</p>
-            <p className="text-xs font-bold text-slate-500">Page {media.page} of {media.totalPages}</p>
+            <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-slate-600">Showing {media.records.length} of {media.count}</p>
+            <p className="text-xs font-bold text-slate-500">Scroll to browse all matching assets</p>
           </div>
 
           {media.records.length ? (
@@ -167,13 +153,7 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
           )}
         </section>
 
-        {media.totalPages > 1 && (
-          <nav aria-label="Media pagination" className="mt-5 flex items-center justify-between gap-4">
-            {media.page > 1 ? <Link href={mediaPageHref(query, media.page - 1)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"><Icon name="arrow-left" className="size-4" /> Previous</Link> : <span />}
-            <span className="text-xs font-bold text-slate-500">25 assets per page</span>
-            {media.page < media.totalPages ? <Link href={mediaPageHref(query, media.page + 1)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50">Next <Icon name="arrow-right" className="size-4" /></Link> : <span />}
-          </nav>
-        )}
+
       </div>
     </AdminShell>
   );

@@ -19,6 +19,7 @@ export type CmsRecord = Record<string, unknown> & {
 };
 
 export type CmsListOptions = {
+  all?: boolean;
   page?: number;
   pageSize?: number;
   search?: string;
@@ -54,6 +55,7 @@ export type PublishedMediaChoice = Pick<
 >;
 
 export type MediaListOptions = {
+  all?: boolean;
   page?: number;
   pageSize?: number;
   search?: string;
@@ -91,7 +93,7 @@ export async function listCmsRecords(
       achievementDate({ ...(a.data ?? {}), ...a }, a.id),
       achievementDate({ ...(b.data ?? {}), ...b }, b.id),
     ));
-    return { records: records.slice((page - 1) * pageSize, page * pageSize), count: records.length,
+    return { records: options.all ? records : records.slice((page - 1) * pageSize, page * pageSize), count: records.length,
       page, pageSize, totalPages: Math.max(1, Math.ceil(records.length / pageSize)) };
   }
   const start = (page - 1) * pageSize;
@@ -108,15 +110,23 @@ export async function listCmsRecords(
     query = query.eq("status", options.status);
   }
 
-  const { data, count, error } = await query
-    .order(sort, { ascending: options.direction === "asc", nullsFirst: false })
-    .range(start, start + pageSize - 1);
-
-  if (error) throw new Error(`Unable to load ${resource.label.toLowerCase()}: ${error.message}`);
+  const records: CmsRecord[] = [];
+  let count = 0;
+  const batchSize = options.all ? 500 : pageSize;
+  for (let offset = options.all ? 0 : start; ; offset += batchSize) {
+    const { data, count: total, error } = await query
+      .order(sort, { ascending: options.direction === "asc", nullsFirst: false })
+      .order("id", { ascending: true })
+      .range(offset, offset + batchSize - 1);
+    if (error) throw new Error(`Unable to load ${resource.label.toLowerCase()}: ${error.message}`);
+    records.push(...(data ?? []) as CmsRecord[]);
+    count = total ?? 0;
+    if (!options.all || !data || data.length < batchSize) break;
+  }
 
   return {
-    records: (data ?? []) as CmsRecord[],
-    count: count ?? 0,
+    records,
+    count,
     page,
     pageSize,
     totalPages: Math.max(1, Math.ceil((count ?? 0) / pageSize)),
@@ -288,11 +298,19 @@ export async function listMediaAssets(options: MediaListOptions = {}) {
   if (options.kind === "images") query = query.like("mime_type", "image/%");
   if (options.kind === "documents") query = query.eq("mime_type", "application/pdf");
 
-  const { data, count, error } = await query
-    .order("created_at", { ascending: false })
-    .range(start, start + pageSize - 1);
-  if (error) throw new Error(`Unable to load media: ${error.message}`);
-  const assets = (data ?? []) as Omit<AdminMediaAsset, "preview_url">[];
+  const assets: Omit<AdminMediaAsset, "preview_url">[] = [];
+  let count = 0;
+  const batchSize = options.all ? 500 : pageSize;
+  for (let offset = options.all ? 0 : start; ; offset += batchSize) {
+    const { data, count: total, error } = await query
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(offset, offset + batchSize - 1);
+    if (error) throw new Error(`Unable to load media: ${error.message}`);
+    assets.push(...(data ?? []) as Omit<AdminMediaAsset, "preview_url">[]);
+    count = total ?? 0;
+    if (!options.all || !data || data.length < batchSize) break;
+  }
   const records = await Promise.all(assets.map(async (asset): Promise<AdminMediaAsset> => {
     if (asset.bucket === "cms-public") {
       const publicUrl = asset.public_url || supabase.storage
@@ -308,7 +326,7 @@ export async function listMediaAssets(options: MediaListOptions = {}) {
   }));
   return {
     records,
-    count: count ?? 0,
+    count,
     page,
     pageSize,
     totalPages: Math.max(1, Math.ceil((count ?? 0) / pageSize)),

@@ -10,7 +10,7 @@ import { reviewSchema } from "@/lib/membership/schema";
 
 export async function searchApplications(_state: ApplicationList, form: FormData) {
   await requireRole(["super_admin", "editor"], "/admin/applications");
-  return listApplications({ search: String(form.get("search") ?? ""), status: String(form.get("status") ?? ""), academicClass: String(form.get("academicClass") ?? ""), shift: String(form.get("shift") ?? ""), interest: String(form.get("interest") ?? ""), page: Number(form.get("page") ?? 1) });
+  return listApplications({ search: String(form.get("search") ?? ""), status: String(form.get("status") ?? ""), academicClass: String(form.get("academicClass") ?? ""), shift: String(form.get("shift") ?? ""), interest: String(form.get("interest") ?? ""), all: true });
 }
 
 export async function reviewApplication(_state: { message?: string; success?: boolean }, form: FormData): Promise<{ message?: string; success?: boolean }> {
