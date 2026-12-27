@@ -628,7 +628,7 @@ function FestivalHero({ festival }: { festival: Festival }) {
               className="absolute -inset-4 rotate-2 rounded-[2.25rem] border border-science-300/15 bg-white/[0.025]"
             />
             <div
-              className="relative border border-white/10 bg-navy-900 shadow-2xl shadow-black/30"
+              className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-navy-900 shadow-2xl shadow-black/30"
             >
               <Image
                 src={festival.coverImage.src}
@@ -637,7 +637,7 @@ function FestivalHero({ festival }: { festival: Festival }) {
                 height={coverHeight}
                 preload
                 sizes="(min-width: 1024px) 48vw, 100vw"
-                className="block h-auto w-full"
+                className="block h-auto w-full rounded-[inherit]"
               />
             </div>
             {festival.recordStatus === "poster-verified" ? (
@@ -645,7 +645,7 @@ function FestivalHero({ festival }: { festival: Festival }) {
                 Festival cover image
               </figcaption>
             ) : (
-              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/90 to-transparent p-6 pt-20 text-xs font-semibold uppercase tracking-[0.12em] text-science-100">
+              <figcaption className="absolute inset-x-0 bottom-0 rounded-b-[2rem] bg-gradient-to-t from-navy-950/90 to-transparent p-6 pt-20 text-xs font-semibold uppercase tracking-[0.12em] text-science-100">
                 Festival cover artwork
               </figcaption>
             )}
