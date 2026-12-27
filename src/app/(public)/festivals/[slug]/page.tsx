@@ -1,4 +1,4 @@
-import {groupResultsByCategory} from "@/lib/festival-results";
+import {groupResultsByCategory, publishedSegmentResults} from "@/lib/festival-results";
 import {FestivalResultDetails} from "@/components/festival-result-details";
 import type { Metadata } from "next";
 import {registrationRules,segmentDestinationState} from "@/lib/segment-registration";
@@ -28,7 +28,7 @@ import type {
 function segmentCta(festival:Festival,segment:FestivalSegment) {
   const base=`/festivals/${encodeURIComponent(festival.slug)}`;
   const state=segmentDestinationState(festival.registration,segment,festival.status,festival.publicationStatus);
-  if(state==="results") return {href:`${base}/results/${encodeURIComponent(segment.slug)}`,label:"Results"};
+  if(state==="results" && publishedSegmentResults(festival.results,segment).length > 0) return {href:`${base}/results/${encodeURIComponent(segment.slug)}`,label:"Results"};
   return {href:`${base}/register/${encodeURIComponent(segment.slug)}`,label:state==="register"||state==="external"?"Register":state==="not-open"?"Registration opens soon":"View registration status"};
 }
 
@@ -98,6 +98,12 @@ export default async function FestivalDetailPage({
     notFound();
   }
 
+  // Keep legacy embedded rows that predate status fields, but never render
+  // a result that is explicitly marked as a draft on a public page.
+  const publicResults = festival.results.filter(
+    (result) => result.status === undefined || result.status === "published",
+  );
+
   const usesPublishedProgramme =
     festival.segmentSource === "published-programme";
 
@@ -138,7 +144,7 @@ export default async function FestivalDetailPage({
           organizer: { "@id": `${siteConfig.url}/#organization` },
         }} />}
       <FestivalHero festival={festival} />
-      <FestivalSectionNav />
+      <FestivalSectionNav hasResults={publicResults.length > 0} />
 
       <section id="overview" className="site-surface py-12 sm:py-24">
         <Container className="max-w-5xl">
@@ -322,54 +328,26 @@ export default async function FestivalDetailPage({
         </Container>
       </section>
 
-      <section
+      {publicResults.length > 0 && <section
         id="results"
         className="border-y border-slate-200 bg-slate-50 py-12 sm:py-24"
       >
         <Container>
           <SectionHeading
             eyebrow="Results"
-            title={
-              festival.results.length > 0
-                ? "Celebrating thoughtful work and strong execution."
-                : festival.recordStatus === "poster-verified"
-                  ? "Results not yet digitised."
-                  : "Results will follow the final round."
-            }
+            title="Celebrating thoughtful work and strong execution."
             description={festival.resultsNote}
           />
-          {festival.results.length > 0 ? (
-            <div className="mt-10 space-y-8">{Array.from(new Set(festival.results.map(r=>r.segment))).map(title=><section key={title}>
+          <div className="mt-10 space-y-8">{Array.from(new Set(publicResults.map(r=>r.segment))).map(title=><section key={title}>
               <h3 className="text-xl font-bold">{title || "Festival results"}</h3>
-              {Array.from(groupResultsByCategory(festival.results.filter(r=>r.segment===title))).map(([category,entries])=><div key={category} className="mt-4"><h4 className="font-semibold">{category}</h4><div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {Array.from(groupResultsByCategory(publicResults.filter(r=>r.segment===title))).map(([category,entries])=><div key={category} className="mt-4"><h4 className="font-semibold">{category}</h4><div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {entries.map((result,index)=><article key={index} className="surface-card min-w-0 break-words rounded-3xl border border-surface-border p-6 shadow-card">
                   <p className="font-bold text-teal-700">{result.isTie?"Tied · ":""}{result.position}</p>
                   <h5 className="text-lg font-bold">{result.recipient}</h5><FestivalResultDetails result={result}/>
                   <p>{[result.institution,result.grade,result.across_categories && result.category].filter(Boolean).join(" · ")}</p>
                 </article>)}</div></div>)}</section>)}</div>
-          ) : (
-            <div className="surface-card mt-10 overflow-hidden rounded-[2rem] border border-science-300 shadow-card">
-              <div className="h-1.5 bg-gradient-to-r from-science-500 via-teal-400 to-science-300" />
-              <div className="px-6 py-4 text-center sm:px-10 sm:py-6">
-                <EmptyState
-                  title={
-                    festival.recordStatus === "poster-verified"
-                      ? "Archive results unavailable"
-                      : "Results pending"
-                  }
-                  description={festival.resultsNote}
-                  icon="trophy"
-                  action={
-                    festival.recordStatus === "prototype"
-                      ? { label: "Review the schedule", href: "#schedule" }
-                      : undefined
-                  }
-                />
-              </div>
-            </div>
-          )}
         </Container>
-      </section>
+      </section>}
 
       <section
         id="partners"
@@ -694,23 +672,23 @@ function FestivalHero({ festival }: { festival: Festival }) {
   );
 }
 
-function FestivalSectionNav() {
+function FestivalSectionNav({hasResults}:{hasResults:boolean}) {
   const links = [
     ["Overview", "#overview"],
     ["Segments", "#segments"],
     ["Schedule", "#schedule"],
-    ["Results", "#results"],
     ["Partners", "#partners"],
     ["Gallery", "#gallery"],
     ["Resources", "#resources"],
   ] as const;
+  const visibleLinks = hasResults ? [...links.slice(0, 3), ["Results", "#results"] as const, ...links.slice(3)] : links;
 
   return (
     <div className="border-b border-slate-200 bg-white">
       <nav aria-label="Festival page sections">
         <Container>
           <ul className="flex snap-x gap-7 overflow-x-auto py-4 text-sm font-bold text-slate-600 [scrollbar-width:none]">
-            {links.map(([label, href]) => (
+          {visibleLinks.map(([label, href]) => (
               <li key={href} className="shrink-0 snap-start">
                 <a
                   href={href}

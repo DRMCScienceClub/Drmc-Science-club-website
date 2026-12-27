@@ -31,12 +31,12 @@ export default async function SegmentResults({params}:{params:Promise<{slug:stri
   const segment=festival.segments.find(item=>item.slug===segmentId);
   if(!segment)notFound();
   const results=publishedSegmentResults(festival.results,segment);
+  if(!results.length)notFound();
   const groups=groupResultsByCategory(results);
   return <main className="site-surface min-h-screen py-12 sm:py-20"><div className="mx-auto max-w-5xl space-y-8 px-4 sm:px-8">
     <Link href={`/festivals/${encodeURIComponent(slug)}`} className="font-bold text-science-700 underline">Back to festival</Link>
     <header className="space-y-2"><p className="font-bold text-teal-700">{festival.title}</p><h1 className="font-display text-3xl font-extrabold text-navy-950 sm:text-5xl">{segment.title} results</h1></header>
-    {!results.length?<div className="surface-card rounded-3xl border border-surface-border p-8"><p className="text-lg font-semibold">Results have not been published yet. Please check back later.</p></div>:
-      [...groups].map(([category,entries])=><section key={category} className="space-y-4"><h2 className="font-display text-2xl font-bold text-navy-950">{category}</h2>
+    {[...groups].map(([category,entries])=><section key={category} className="space-y-4"><h2 className="font-display text-2xl font-bold text-navy-950">{category}</h2>
         <ol className="grid gap-4 sm:grid-cols-2">{entries.map((result,index)=><li key={`${result.position}-${result.recipient}-${index}`} className="surface-card rounded-2xl border border-surface-border p-5 shadow-card">
           <p className="text-sm font-extrabold uppercase tracking-wider text-teal-700">{result.isTie?"Tied · ":""}{result.position}</p>
           <h3 className="mt-2 text-xl font-bold text-navy-950">{result.recipient}</h3><FestivalResultDetails result={result}/>
