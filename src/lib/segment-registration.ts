@@ -1,9 +1,9 @@
 import type {FestivalRegistration,FestivalStatus} from "@/types/content";
 import {parseDhakaDateTime} from "@/lib/dhaka-time";
 
-export const registrationCategories=["Primary","Junior","Secondary","Senior"] as const;
-export const classRanges={Primary:["3","4","5"],Junior:["6","7","8"],Secondary:["9","10"],Senior:["11","12","University"]} as const;
-export const registrationClasses=[...classRanges.Primary,...classRanges.Junior,...classRanges.Secondary,...classRanges.Senior] as const;
+export const registrationClasses=["3","4","5","6","7","8","9","10","11","12","University"] as const;
+export const registrationCategories=["Primary","Junior","Secondary","Senior","Open to All"] as const;
+export const classRanges={Primary:["3","4","5"],Junior:["6","7","8"],Secondary:["9","10"],Senior:["11","12","University"],"Open to All":[...registrationClasses]} as const;
 export const projectDisplayTypes=["Mechanical","Non-mechanical","IT"] as const;
 export type RegistrationCategory=typeof registrationCategories[number];
 export type ProjectDisplayType=typeof projectDisplayTypes[number];
@@ -13,12 +13,15 @@ export function categoryForClass(grade:string):RegistrationCategory|null {
 export function projectTypesForCategory(category:string,kind?:string):readonly ProjectDisplayType[] {
   return kind==="project-display" && (category==="Secondary" || category==="Senior") ? projectDisplayTypes : [];
 }
+export function projectTypesForGrade(grade:string,kind?:string):readonly ProjectDisplayType[] {
+  return projectTypesForCategory(categoryForClass(grade)??"",kind);
+}
 export function offeredCategories(s:Settings):RegistrationCategory[] {
   const rules=s.categoryRules, classes=s.eligibleClasses;
   if(Array.isArray(rules) && rules.length)
     return registrationCategories.filter(category=>rules.some((rule:unknown)=>typeof rule==="object" && rule!==null && "name" in rule && rule.name===category));
   if(Array.isArray(classes))
-    return registrationCategories.filter(category=>classes.some((grade:unknown)=>typeof grade==="string" && categoryForClass(grade)===category));
+    return registrationCategories.filter(category=>category!=="Open to All" && classes.some((grade:unknown)=>typeof grade==="string" && categoryForClass(grade)===category));
   return [];
 }
 export function fixedCategoryRules(categories:readonly RegistrationCategory[]):CategoryRule[] {
@@ -27,13 +30,10 @@ export function fixedCategoryRules(categories:readonly RegistrationCategory[]):C
 export function validateRegistrationSelection(settings:Settings,members:readonly {grade:string;category:string}[],projectType:string):string|null {
   if(!savedEligibilityRules(settings))return "invalid_eligibility";
   const offered=offeredCategories(settings);
-  if(!members.length || members.some(member=>{
-    const category=categoryForClass(member.grade);
-    return category===null || member.category!==category || !offered.includes(category);
-  })) return "invalid_eligibility";
+  if(!members.length || members.some(member=>!categoriesForClass({categoryRules:fixedCategoryRules(offered)},member.grade).includes(member.category as RegistrationCategory))) return "invalid_eligibility";
   const kind=settings.registrationKind==="project-display"?"project-display":"standard";
-  if(kind==="project-display" && new Set(members.map(member=>member.category)).size>1) return "invalid_eligibility";
-  const allowed=projectTypesForCategory(members[0].category,kind);
+  if(kind==="project-display" && new Set(members.map(member=>categoryForClass(member.grade))).size>1) return "invalid_eligibility";
+  const allowed=projectTypesForGrade(members[0].grade,kind);
   if(allowed.length ? !allowed.includes(projectType as ProjectDisplayType) : projectType!=="") return "invalid_project_type";
   return null;
 }
@@ -47,13 +47,14 @@ export function eligibilityRules(s:Settings) {
   if(!offered.length || (s.registrationKind!==undefined && s.registrationKind!=="standard" && s.registrationKind!=="project-display") ||
     (s.allowMixedClasses!==undefined && typeof s.allowMixedClasses!=="boolean")) return null;
   const categoryRules=fixedCategoryRules(offered);
-  return {eligibleClasses:categoryRules.flatMap(rule=>rule.classes),categoryRules,
+  return {eligibleClasses:[...new Set(categoryRules.flatMap(rule=>rule.classes))],categoryRules,
     registrationKind:s.registrationKind==="project-display"?"project-display" as const:"standard" as const,
     allowMixedClasses:s.allowMixedClasses===true};
 }
 export function categoriesForClass(rules:{categoryRules:CategoryRule[]},grade:string) {
   const category=categoryForClass(grade);
-  return category && rules.categoryRules.some(rule=>rule.name===category)?[category]:[];
+  if(!category)return [];
+  return [category,"Open to All"].filter((name):name is RegistrationCategory=>rules.categoryRules.some(rule=>rule.name===name && rule.classes.includes(grade)));
 }
 export function savedEligibilityRules(s:Settings) {
   const eligibility=eligibilityRules(s);

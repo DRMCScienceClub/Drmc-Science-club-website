@@ -128,7 +128,7 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
     void _editorKey;
     void _saved;
     const categoryRules=fixedCategoryRules(offeredCategories(segment));
-    return {...data,categoryRules,eligibleClasses:categoryRules.flatMap(rule=>rule.classes)};
+    return {...data,categoryRules,eligibleClasses:[...new Set(categoryRules.flatMap(rule=>rule.classes))]};
   })), null, 2);
   useEffect(() => { onChange?.(JSON.parse(serialized) as ScheduleSegment[]); }, [serialized, onChange]);
 
@@ -171,7 +171,7 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
             </>}
             <fieldset className="sm:col-span-2 rounded-xl border border-surface-border p-3"><legend className="font-bold">Offered registration categories</legend><p className="mb-3 text-xs">Club class ranges are fixed and cannot be edited here. Select the categories this segment offers.</p><div className="grid gap-2 sm:grid-cols-2">{registrationCategories.map(name=>{
               const selected=offeredCategories(segment).includes(name);
-              return <label key={name} className="checkbox-choice rounded-xl border border-surface-border p-3"><Checkbox checked={selected} onChange={e=>{const names=e.target.checked?[...offeredCategories(segment),name]:offeredCategories(segment).filter(value=>value!==name);const rules=fixedCategoryRules(names);update(index,{categoryRules:rules,eligibleClasses:rules.flatMap(rule=>rule.classes)})}}/><span><strong>{name}</strong><small className="block font-normal">{classRanges[name].map(value=>value==="University"?value:`Class ${value}`).join(", ")}</small></span></label>;
+              return <label key={name} className="checkbox-choice rounded-xl border border-surface-border p-3"><Checkbox checked={selected} onChange={e=>{const names=e.target.checked?[...offeredCategories(segment),name]:offeredCategories(segment).filter(value=>value!==name);const rules=fixedCategoryRules(names);update(index,{categoryRules:rules,eligibleClasses:[...new Set(rules.flatMap(rule=>rule.classes))]})}}/><span><strong>{name}</strong><small className="block font-normal">{classRanges[name].map(value=>value==="University"?value:`Class ${value}`).join(", ")}</small></span></label>;
             })}</div></fieldset>
             <TextInput label="Eligibility" value={segment.eligibility} onChange={(value) => update(index, { eligibility: value })} />
             <TextInput label="Team size" value={segment.teamSize} onChange={(value) => update(index, { teamSize: value })} />

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {counts,initialFilters,matching,printRows,sheetPages} from "../src/app/admin/participants/model";
-import {registrationRules,categoriesForClass,registrationClasses,classRanges,categoryForClass,fixedCategoryRules,projectTypesForCategory,validateRegistrationSelection} from "../src/lib/segment-registration";
+import {registrationRules,categoriesForClass,registrationClasses,classRanges,categoryForClass,fixedCategoryRules,projectTypesForCategory,projectTypesForGrade,validateRegistrationSelection} from "../src/lib/segment-registration";
 const rows=Array.from({length:66},(_,i)=>({
   id:"reg-"+i,number:"NC01S"+String(i).padStart(8,"0"),grade:"1",usesCategories:true,festivalId:"f"+(i%2),festival:"Festival "+(i%2),segment:"s"+(i%3),event:"Event "+(i%3),
   category:i%2?"Junior":"Senior",name:"Participant "+i,institution:"Institution "+(i%2),
@@ -59,6 +59,7 @@ test("directory requires the server role gate before reading; migration grants o
 });
 test("permanent category boundaries include University and exclude classes 1 and 2",()=>{
   assert.deepEqual(registrationClasses,["3","4","5","6","7","8","9","10","11","12","University"]);
+  assert.deepEqual(classRanges["Open to All"],registrationClasses);
   for(const [grade,category] of [["3","Primary"],["5","Primary"],["6","Junior"],["8","Junior"],["9","Secondary"],["10","Secondary"],["11","Senior"],["12","Senior"],["University","Senior"]])
     assert.equal(categoryForClass(grade),category);
   for(const grade of ["1","2","13",""])assert.equal(categoryForClass(grade),null);
@@ -71,6 +72,20 @@ test("permanent category boundaries include University and exclude classes 1 and
   assert.equal(registrationRules({registrationMode:"individual",eligibleClasses:["1"],categoryRules:[{name:"Primary",classes:["1"]}]}),null);
   assert.equal(validateRegistrationSelection({eligibleClasses:["1"],categoryRules:[{name:"Primary",classes:["1"]}]},[{grade:"3",category:"Primary"}],""),"invalid_eligibility");
 });
+test("Open to All is a single explicit category available to every supported class",()=>{
+  const rules=fixedCategoryRules(["Open to All"]);
+  const segment={registrationMode:"individual",eligibleClasses:rules.flatMap(rule=>rule.classes),categoryRules:rules};
+  const valid=["3","12","University"];
+  for(const grade of valid){
+    assert.deepEqual(categoriesForClass(segment,grade),["Open to All"]);
+    assert.equal(validateRegistrationSelection(segment,[{grade,category:"Open to All"}],""),null);
+  }
+  assert.deepEqual(categoriesForClass(segment,"2"),[]);
+  assert.equal(validateRegistrationSelection(segment,[{grade:"2",category:"Open to All"}],""),"invalid_eligibility");
+  const mixed=fixedCategoryRules(["Primary","Open to All"]);
+  assert.deepEqual(categoriesForClass({categoryRules:mixed},"3"),["Primary","Open to All"]);
+  assert.equal(validateRegistrationSelection({eligibleClasses:["3"],categoryRules:fixedCategoryRules(["Primary"])},[{grade:"3",category:"Open to All"}],""),"invalid_eligibility");
+});
 test("Project Display project types and direct submission selection validation",()=>{
   const rules=fixedCategoryRules(["Primary","Junior","Secondary","Senior"]);
   const segment={registrationMode:"team",registrationKind:"project-display",minMembers:2,maxMembers:3,eligibleClasses:rules.flatMap(rule=>rule.classes),categoryRules:rules};
@@ -79,6 +94,13 @@ test("Project Display project types and direct submission selection validation",
   assert.deepEqual(projectTypesForCategory("Junior","project-display"),[]);
   assert.deepEqual(projectTypesForCategory("Secondary","project-display"),["Mechanical","Non-mechanical","IT"]);
   assert.deepEqual(projectTypesForCategory("Senior","project-display"),["Mechanical","Non-mechanical","IT"]);
+  assert.deepEqual(projectTypesForGrade("3","project-display"),[]);
+  assert.deepEqual(projectTypesForGrade("12","project-display"),["Mechanical","Non-mechanical","IT"]);
+  const openAllProject={...segment,eligibleClasses:registrationClasses.slice(),categoryRules:fixedCategoryRules(["Open to All"])};
+  assert.equal(validateRegistrationSelection(openAllProject,[{grade:"3",category:"Open to All"}],""),null);
+  for(const projectType of ["Mechanical","Non-mechanical","IT"])
+    assert.equal(validateRegistrationSelection(openAllProject,[{grade:"12",category:"Open to All"}],projectType),null);
+  assert.equal(validateRegistrationSelection(openAllProject,[{grade:"University",category:"Open to All"}],"IT"),null);
   for(const projectType of ["Mechanical","Non-mechanical","IT"])
     assert.equal(validateRegistrationSelection(segment,[{grade:"9",category:"Secondary"},{grade:"10",category:"Secondary"}],projectType),null);
   assert.equal(validateRegistrationSelection(segment,[{grade:"3",category:"Primary"}],""),null);
@@ -91,10 +113,19 @@ test("Project Display project types and direct submission selection validation",
 });
 test("database migration mirrors the fixed club ranges and guards new rows",()=>{
   const sql=readFileSync("supabase/migrations/202612240002_club_registration_rules.sql","utf8");
-  for(const [category,grades] of Object.entries(classRanges))
+  for(const [category,grades] of Object.entries(classRanges).filter(([name])=>name!=="Open to All"))
     assert.ok(sql.includes(`when p_grade in (${grades.map(grade=>`'${grade}'`).join(",")}) then '${category}'`));
   assert.match(sql,/after insert on public\.festival_registrations deferrable initially deferred/);
   assert.match(sql,/grant execute on function public\.register_festival_roster\(text,text,text,uuid,text,jsonb\) to service_role/);
   assert.match(sql,/grant execute on function public\.transcribe_festival_registration_club_rules[\s\S]*to authenticated/);
   assert.doesNotMatch(sql,/grant (insert|update|delete) on public\.festival_registrations to anon/i);
+});
+test("Open to All database migration validates explicit class membership and preserves role grants",()=>{
+  const sql=readFileSync("supabase/migrations/202612270001_open_to_all_registration_category.sql","utf8");
+  assert.match(sql,/club_registration_category_allowed/);
+  assert.match(sql,/p_category<>'Open to All' or p_grade not in \('1','2'\)/);
+  assert.match(sql,/register_festival_roster_before_club_rules/);
+  assert.match(sql,/grant execute on function public\.register_festival_roster\(text,text,text,uuid,text,jsonb\) to service_role/);
+  assert.match(sql,/grant execute on function public\.transcribe_festival_registration_club_rules[\s\S]*to authenticated/);
+  assert.doesNotMatch(sql,/update public\.festival_registrations\s+set category/i);
 });

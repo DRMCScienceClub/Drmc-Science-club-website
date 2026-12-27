@@ -4,7 +4,7 @@ import {useEffect,useState} from "react";
 import Link from "next/link";
 import type {Festival,FestivalSegment} from "@/types/content";
 import {parseDhakaDateTime} from "@/lib/dhaka-time";
-import {registrationRules,projectTypesForCategory} from "@/lib/segment-registration";
+import {registrationRules,projectTypesForGrade} from "@/lib/segment-registration";
 import {RegistrationForm} from "../../registration-form";
 
 type Rules=NonNullable<ReturnType<typeof registrationRules>>;
@@ -37,7 +37,7 @@ export function RegistrationJourney({festival,segment,rules,state,initialStep}:P
     ["Category",segment.category],
     ["Eligibility",segment.eligibility],
     ["Eligible classes",rules?.eligibleClasses.map(value=>value==="University"?value:`Class ${value}`).join(", ")],
-    ["Project types",rules?.registrationKind==="project-display"?rules.categoryRules.filter(rule=>projectTypesForCategory(rule.name,rules.registrationKind).length>0).map(rule=>`${rule.name}: ${projectTypesForCategory(rule.name,rules.registrationKind).join(", ")}`).join(" · "):""],
+    ["Project types",rules?.registrationKind==="project-display"?(()=>{const types=new Set(rules.eligibleClasses.flatMap(grade=>projectTypesForGrade(grade,rules.registrationKind)));return types.size?`${[...types].join(", ")} (Secondary and Senior classes)`:""})():""],
     ["Team size",rules?.team?`${rules.min}–${rules.max} including the leader`:rules?"Individual entry":segment.teamSize],
     ["Fee",segment.fee],
     ["Registration opens",dhakaLabel(festival.registration.opensAt)],

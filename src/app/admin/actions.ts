@@ -12,7 +12,7 @@ import { parseJsonField, validateCmsForm, type CmsFormResult } from "@/lib/cms/v
 import { resolveInlineMediaValues } from "@/lib/media/inline-reference";
 import { safeOriginalName, validateMediaBytes } from "@/lib/media/validation";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
-import { festivalPhaseForSave,registrationRules,fixedCategoryRules,offeredCategories } from "@/lib/segment-registration";
+import { festivalPhaseForSave,registrationRules,fixedCategoryRules,offeredCategories,registrationCategories } from "@/lib/segment-registration";
 import {dhakaIsoOrNull,dhakaLocalInput} from "@/lib/dhaka-time";
 import { normalizeContactPhone } from "@/lib/registration-phone";
 import { approvedRoleContacts, roleContactDefinitions, type PrivateRoleContacts } from "@/lib/content/contact-phones";
@@ -520,7 +520,7 @@ export async function saveCmsRecordAction(
       minMembers:z.number().optional(),maxMembers:z.number().optional(),
       sameInstitution:z.boolean().optional(),allowMixedClasses:z.boolean().optional(),
       eligibleClasses:z.array(z.string()).optional(),
-      categoryRules:z.array(z.object({name:z.enum(["Primary","Junior","Secondary","Senior"]),classes:z.array(z.string())})).optional(),
+      categoryRules:z.array(z.object({name:z.enum(registrationCategories),classes:z.array(z.string())})).optional(),
     })).safeParse(parseJsonField(values.segments_json, null));
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -532,7 +532,7 @@ export async function saveCmsRecordAction(
     const normalizedSegments=parsed.data.map(segment=>{
       const categoryRules=fixedCategoryRules(offeredCategories(segment));
       return {...segment,registrationKind:segment.registrationKind==="project-display"?"project-display":"standard",
-        categoryRules,eligibleClasses:categoryRules.flatMap(rule=>rule.classes)};
+        categoryRules,eligibleClasses:[...new Set(categoryRules.flatMap(rule=>rule.classes))]};
     });
     for(const [index, segment] of normalizedSegments.entries()) {
       if(segment.registrationMode && segment.registrationMode!=="closed" && !registrationRules({

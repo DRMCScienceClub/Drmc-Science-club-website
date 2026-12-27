@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import {Select} from "@/components/ui/select";
-import {registrationClasses,categoriesForClass,projectTypesForCategory,type CategoryRule} from "@/lib/segment-registration";
+import {registrationClasses,categoriesForClass,projectTypesForGrade,type CategoryRule} from "@/lib/segment-registration";
 import {contactPhoneHint,normalizeContactPhone} from "@/lib/registration-phone";
 import {registerParticipant} from "./registration-action";
 
@@ -17,9 +17,10 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
   const next=useRef(min),request=useRef(""),lock=useRef(false);
   const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
   const [grades,setGrades]=useState<Record<number,string>>({});
+  const [categories,setCategories]=useState<Record<number,string>>({});
   const [projectType,setProjectType]=useState("");
-  const leaderCategory=categoriesForClass({categoryRules},grades[ids[0]]??"")[0]??"";
-  const allowedProjectTypes=projectTypesForCategory(leaderCategory,registrationKind);
+  const leaderGrade=grades[ids[0]]??"";
+  const allowedProjectTypes=projectTypesForGrade(leaderGrade,registrationKind);
   return <form className="space-y-5" onSubmit={async e=>{
     e.preventDefault(); if(lock.current)return;
     const data=new FormData(e.currentTarget);
@@ -53,14 +54,14 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
         <div className="grid gap-4 sm:grid-cols-2">
         <label>Participant name <span className="text-red-600">*</span><input name={"name"+id} required minLength={2} maxLength={120} className={field}/></label>
         <label>Institution <span className="text-red-600">*</span><input name={"institution"+id} required minLength={2} maxLength={180} className={field}/></label>
-        <label>Class / grade <span className="text-red-600">*</span><Select name={"grade"+id} value={grades[id]??""} onChange={e=>{setGrades({...grades,[id]:e.target.value});if(!projectTypesForCategory(categoriesForClass({categoryRules},e.target.value)[0]??"",registrationKind).includes(projectType as typeof allowedProjectTypes[number]))setProjectType("")}} required><option value="" disabled>Select class</option>{registrationClasses.filter(c=>eligibleClasses.includes(c)).map(c=><option key={c} value={c}>{c==="University"?c:`Class ${c}`}</option>)}</Select></label>
-        <label>Category<input type="hidden" name={"category"+id} value={categoriesForClass({categoryRules},grades[id]??"")[0]??""}/><span className="mt-1 block min-h-11 rounded-xl border border-surface-border px-3 py-3">{categoriesForClass({categoryRules},grades[id]??"")[0]??"Select a class"}</span></label>
+        <label>Class / grade <span className="text-red-600">*</span><Select name={"grade"+id} value={grades[id]??""} onChange={e=>{const grade=e.target.value,choices=categoriesForClass({categoryRules},grade);setGrades({...grades,[id]:grade});setCategories({...categories,[id]:choices[0]??""});if(!projectTypesForGrade(grade,registrationKind).includes(projectType as typeof allowedProjectTypes[number]))setProjectType("")}} required><option value="" disabled>Select class</option>{registrationClasses.filter(c=>eligibleClasses.includes(c)).map(c=><option key={c} value={c}>{c==="University"?c:`Class ${c}`}</option>)}</Select></label>
+        {(()=>{const choices=categoriesForClass({categoryRules},grades[id]??"");const category=choices.find(choice=>choice===categories[id])??choices[0]??"";return <label>Category{choices.length>1?<Select name={"category"+id} value={category} onChange={e=>setCategories({...categories,[id]:e.target.value})}>{choices.map(choice=><option key={choice} value={choice}>{choice}</option>)}</Select>:<><input type="hidden" name={"category"+id} value={category}/><span className="mt-1 block min-h-11 rounded-xl border border-surface-border px-3 py-3">{category||"Select a class"}</span></>}</label>})()}
         <label>Email <span className="text-red-600">*</span><input type="email" name={"email"+id} required maxLength={254} className={field}/></label>
         <label>Contact phone number {index===0?<span className="text-red-600">*</span>:<span className="text-sm text-slate-500">(optional)</span>}<input type="tel" name={"phone"+id} required={index===0} autoComplete={index===0?"tel":"off"} inputMode="tel" maxLength={24} className={field} aria-describedby={index===0?`contact-phone-hint-${id}`:undefined}/>{index===0&&<span id={`contact-phone-hint-${id}`} className="mt-1 block text-sm text-slate-500">{contactPhoneHint}</span>}</label>
         </div>
         {index>0 && ids.length>min && <button type="button" className="min-h-11 justify-self-start rounded-lg border border-red-300 bg-red-50 px-3 font-bold text-red-700 underline decoration-2 underline-offset-2 transition-colors hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600" onClick={()=>setIds(ids.filter(x=>x!==id))}>Remove member</button>}
       </section>)}
-      {registrationKind==="project-display" && <label className="block">Project type {allowedProjectTypes.length>0&&<span className="text-red-600">*</span>}{allowedProjectTypes.length>0?<Select name="projectType" value={projectType} onChange={e=>setProjectType(e.target.value)} required><option value="">Select project type</option>{allowedProjectTypes.map(type=><option key={type} value={type}>{type}</option>)}</Select>:<span className="mt-1 block text-sm">No project type is available for {leaderCategory||"the selected class"}.</span>}</label>}
+        {registrationKind==="project-display" && <label className="block">Project type {allowedProjectTypes.length>0&&<span className="text-red-600">*</span>}{allowedProjectTypes.length>0?<Select name="projectType" value={projectType} onChange={e=>setProjectType(e.target.value)} required><option value="">Select project type</option>{allowedProjectTypes.map(type=><option key={type} value={type}>{type}</option>)}</Select>:<span className="mt-1 block text-sm">No project type is available for {leaderGrade?`Class ${leaderGrade}`:"the selected class"}.</span>}</label>}
       {team && ids.length<max && <button type="button" className="min-h-11 rounded-xl border px-4 py-2 font-bold" onClick={()=>setIds([...ids,next.current++])}>Add member</button>}
       <label className="flex min-h-11 cursor-pointer items-start gap-3"><Checkbox name="confirmed" required className="mt-1"/> I confirm these details are accurate and this is not a duplicate registration. <span className="text-red-600">*</span></label>
       <button className="block min-h-12 w-full rounded-xl bg-navy-950 px-5 py-3 font-bold text-white sm:w-auto">{busy?"Submitting…":"Submit registration"}</button>
