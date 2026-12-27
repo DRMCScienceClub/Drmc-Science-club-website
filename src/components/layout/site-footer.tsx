@@ -17,9 +17,20 @@ export async function SiteFooter() {
             <Logo inverse />
             <p className="mt-5 text-sm leading-7 text-slate-300">{siteConfig.description}</p>
             <p className="mt-4 text-xs font-bold uppercase tracking-[0.14em] text-teal-300">Established {siteConfig.established}</p>
-            <p className="mt-3 text-xs leading-5 text-slate-400">
-              Website designed and developed by <span className="font-bold text-white">Shadab Hasan Khan</span>.
-            </p>
+            <div className="mt-3 space-y-1 text-xs leading-5">
+              <p className="font-semibold text-slate-300">Website design &amp; development</p>
+              <p className="font-bold text-white">Shadab Hasan Khan</p>
+              <p className="text-slate-400">Web Development Secretary · Session 2026–27</p>
+              <a
+                href="https://github.com/Shadab-create"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-9 items-center gap-1 rounded-sm font-semibold text-teal-300 underline-offset-4 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300"
+              >
+                GitHub <span aria-hidden="true">↗</span>
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </div>
           </div>
 
           <FooterColumn title="Explore" links={footerNavigation.explore} />
