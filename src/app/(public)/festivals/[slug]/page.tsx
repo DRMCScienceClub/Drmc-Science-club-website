@@ -522,6 +522,11 @@ export default async function FestivalDetailPage({
 }
 
 function FestivalHero({ festival }: { festival: Festival }) {
+  // Keep the frame tied to the cover's intrinsic ratio. A fixed 4:3 box
+  // letterboxed wide festival posters with visible dark bands.
+  const coverWidth = festival.coverImage.width > 0 ? festival.coverImage.width : 1600;
+  const coverHeight = festival.coverImage.height > 0 ? festival.coverImage.height : 900;
+
   return (
     <section className="science-grid-dark relative overflow-hidden bg-navy-950 text-white">
       <div
@@ -622,15 +627,16 @@ function FestivalHero({ festival }: { festival: Festival }) {
               className="absolute -inset-4 rotate-2 rounded-[2.25rem] border border-science-300/15 bg-white/[0.025]"
             />
             <div
-              className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-white/10 bg-navy-900 shadow-2xl shadow-black/30"
+              className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-navy-900 shadow-2xl shadow-black/30"
             >
               <Image
                 src={festival.coverImage.src}
                 alt={festival.coverImage.alt}
-                fill
+                width={coverWidth}
+                height={coverHeight}
                 preload
                 sizes="(min-width: 1024px) 48vw, 100vw"
-                className="object-contain"
+                className="block h-auto w-full"
               />
             </div>
             {festival.recordStatus === "poster-verified" ? (
