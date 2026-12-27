@@ -5,8 +5,10 @@ import {loadFestivals} from "../registration-sheets/source";
 import {Directory} from "./directory";
 import type {Participant} from "./model";
 
-export default async function ParticipantsPage() {
+export default async function ParticipantsPage({searchParams}:{searchParams:Promise<{records?:string;festival?:string}>}) {
   const identity=await requireRole(["super_admin","editor"],"/admin/participants");
+  const queryFilters=await searchParams;
+  const recordType=["real","test","all"].includes(queryFilters.records??"")?queryFilters.records!:"all";
   const client=await createSupabaseServerClient();
   const {data:legacyReview,error:legacyError}=await client.rpc("registration_email_claim_conflicts");
   const festivalChoices=await loadFestivals();
@@ -31,5 +33,5 @@ export default async function ParticipantsPage() {
     }
     cursor=data[data.length-1].id;
   }
-  return <AdminShell identity={identity} active="participants">{!legacyError&&!!legacyReview?.length&&<details className="mb-5 rounded-xl border border-amber-400 p-4"><summary className="cursor-pointer font-semibold">{legacyReview.length} older registration{legacyReview.length===1?" needs":"s need"} email review</summary><p className="mt-2 text-sm">These records were not automatically marked verified. Check each email before resolving it.</p><ul className="mt-3 max-h-52 space-y-1 overflow-y-auto text-sm">{legacyReview.map((item:{registration_id:string;contact_email:string|null;problem:string})=>{const row=rows.find(r=>r.id===item.registration_id);return <li key={item.registration_id}>{row?.number??item.registration_id} · {row?.name??"Participant"} · {item.contact_email??"No email"} · {item.problem.replaceAll("_"," ")}</li>})}</ul></details>}<Directory rows={rows} festivals={festivalChoices} canDelete={identity.role==="super_admin"}/></AdminShell>;
+  return <AdminShell identity={identity} active="participants">{!legacyError&&!!legacyReview?.length&&<details className="mb-5 rounded-xl border border-amber-400 p-4"><summary className="cursor-pointer font-semibold">{legacyReview.length} older registration{legacyReview.length===1?" needs":"s need"} email review</summary><p className="mt-2 text-sm">These records were not automatically marked verified. Check each email before resolving it.</p><ul className="mt-3 max-h-52 space-y-1 overflow-y-auto text-sm">{legacyReview.map((item:{registration_id:string;contact_email:string|null;problem:string})=>{const row=rows.find(r=>r.id===item.registration_id);return <li key={item.registration_id}>{row?.number??item.registration_id} · {row?.name??"Participant"} · {item.contact_email??"No email"} · {item.problem.replaceAll("_"," ")}</li>})}</ul></details>}<Directory rows={rows} festivals={festivalChoices} canDelete={identity.role==="super_admin"} initialRecordType={recordType} initialFestivalId={festivalChoices.some(f=>f.id===queryFilters.festival)?queryFilters.festival:""}/></AdminShell>;
 }

@@ -8,7 +8,7 @@ export type Participant = {
   team:string; status:string; person:string|null; created:string;
   festivalId:string; segment:string; session:string; venue:string;
 };
-export const initialFilters = {festivalId:"",segment:"",category:"",grade:"",status:"registered",recordType:"real",search:"",sort:"name"};
+export const initialFilters = {festivalId:"",segment:"",category:"",grade:"",status:"registered",recordType:"all",search:"",sort:"name"};
 export function matching(rows:Participant[], filters:typeof initialFilters) {
   const query = filters.search.trim().toLocaleLowerCase();
   return rows.filter(r => (filters.recordType==="all" || (filters.recordType==="test" ? r.isTest : !r.isTest)) && (["festivalId","segment","category","grade","status"] as const).every(k => !filters[k] || r[k]===filters[k])
@@ -19,6 +19,9 @@ export function matching(rows:Participant[], filters:typeof initialFilters) {
 export function counts(rows:Participant[]) {
   return {people:new Set(rows.flatMap(r=>r.person?[r.person]:[])).size, unlinked:rows.filter(r=>!r.person).length,
     teams:new Set(rows.filter(r=>r.team).map(r=>r.groupId??JSON.stringify([r.festivalId,r.institution.trim().toLowerCase(),r.team.trim().toLowerCase()]))).size};
+}
+export function printableRows(rows:Participant[],includeTests=false) {
+  return rows.filter(row=>includeTests || !row.isTest);
 }
 export function printRows(rows:Participant[], ids:Set<string>|null) {
   return ids ? rows.filter(r=>ids.has(r.id)) : rows;

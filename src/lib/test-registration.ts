@@ -17,3 +17,5 @@ export function validateTestRoster(settings:Parameters<typeof registrationRules>
   if(new Set(keys).size!==keys.length)return "The same participant appears more than once in this team.";
   return null;
 }
+
+export const duplicateTestRegistrationSchema=z.object({id:z.uuid(),copies:z.number().int().min(1).max(100),request:z.uuid()});

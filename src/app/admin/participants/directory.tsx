@@ -10,25 +10,29 @@ import {BrandedSheet} from "../registration-sheets/sheet";
 import {PrintButton} from "../registration-sheets/preview/print-button";
 import type {FestivalChoice} from "../registration-sheets/options";
 import {registrationClasses} from "@/lib/segment-registration";
-import {counts,initialFilters,matching,printRows,type Participant} from "./model";
+import {counts,initialFilters,matching,printRows,printableRows,type Participant} from "./model";
 import {deleteTestRegistration} from "./test-actions";
+import {TestDuplicateControl} from "./test-duplicate-control";
 import {deleteParticipant} from "./actions";
 
 const control="rounded-lg border border-slate-300 px-3 py-2 font-semibold disabled:opacity-50";
-export function Directory({rows,festivals,canDelete}:{rows:Participant[];festivals:FestivalChoice[];canDelete:boolean}) {
+export function Directory({rows,festivals,canDelete,initialRecordType="all",initialFestivalId=""}:{rows:Participant[];festivals:FestivalChoice[];canDelete:boolean;initialRecordType?:string;initialFestivalId?:string}) {
   const router=useRouter();
   const [deleted,setDeleted]=useState(new Set<string>());
   const [deleting,setDeleting]=useState<string|null>(null);
   const [includeTestPrint,setIncludeTestPrint]=useState(false);
   const [notice,setNotice]=useState("");
-  const [filters,setFilters]=useState(initialFilters);
+  const [filters,setFilters]=useState({...initialFilters,recordType:initialRecordType,festivalId:initialFestivalId});
+  const [duplicating,setDuplicating]=useState(false);
   const [ids,setIds]=useState(new Set<string>());
   const [preview,setPreview]=useState<{entries:Participant[]}|null>(null);
   const activeRows=useMemo(()=>rows.filter(r=>!deleted.has(r.id)),[rows,deleted]);
   const matches=useMemo(()=>matching(activeRows,filters),[activeRows,filters]);
   const totals=counts(matches.filter(r=>!r.isTest));
   const testCount=matches.filter(r=>r.isTest).length;
-  const printable=matches.filter(row=>includeTestPrint || !row.isTest);
+  const totalTestCount=activeRows.filter(row=>row.isTest).length;
+  const hiddenTestCount=matching(activeRows,{...filters,recordType:"test"}).length;
+  const printable=printableRows(matches,includeTestPrint);
   const selected=printRows(printable,ids);
   function change(key:keyof typeof filters,value:string) {
     setFilters({...filters,[key]:value,...(key==="festivalId"?{segment:"",category:""}:key==="segment"?{category:""}:{})});
@@ -82,14 +86,16 @@ export function Directory({rows,festivals,canDelete}:{rows:Participant[];festiva
       {dropdown("recordType","Records",[["real","Real registrations"],["test","TEST registrations only"],["all","Include TEST registrations"]])}
       {dropdown("sort","Sort by",[["name","Participant name"],["institution","Institution"],["newest","Newest first"]])}
     </div>
-    <p aria-live="polite">{matches.length-testCount} real segment registrations · {testCount} TEST entries · {totals.people} identified unique participants{totals.unlinked>0 && ` (+ ${totals.unlinked} legacy entries without a linked identity)`} · {totals.teams} teams</p>
+    <p aria-live="polite">{matches.length-testCount} real segment registrations · {testCount} matching TEST entries · {totals.people} identified unique participants{totals.unlinked>0 && ` (+ ${totals.unlinked} legacy entries without a linked identity)`} · {totals.teams} teams</p>
+    {filters.recordType==="real"&&hiddenTestCount>0&&<div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500 p-4"><p>{hiddenTestCount} TEST {hiddenTestCount===1?"entry is":"entries are"} hidden by the Real registrations filter.</p><button type="button" className={control} onClick={()=>change("recordType","test")}>Show TEST registrations</button></div>}
+    {totalTestCount>0&&<p className="text-sm text-slate-500">{totalTestCount} TEST entries saved in total. TEST entries are excluded from printing unless you enable them below.</p>}
     {notice&&<p role="status" className="rounded-xl border border-surface-border p-3">{notice}</p>}
     <label className="flex min-h-11 items-center gap-3"><Checkbox checked={includeTestPrint} onChange={e=>setIncludeTestPrint(e.target.checked)}/>Include TEST records in print previews (marked TEST)</label><div className="flex flex-wrap gap-2"><button className={control} disabled={!selected.length} onClick={()=>open(selected)}>Preview selected ({selected.length})</button>
       <button className={control} disabled={!printable.length} onClick={()=>open(printable)}>Preview all filtered ({printable.length})</button></div>
-    {matches.length ? <div className="max-h-[42rem] overflow-auto [scrollbar-gutter:stable]"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-surface-raised"><tr>{["Select","Participant / No.","Institution / Team","Festival / Segment","Class","Category","Status",...["Remove"]].map(h=><th className="p-2" key={h}>{h === "Select" ? <label className="inline-flex min-h-11 items-center gap-2"><Checkbox aria-label="Select all filtered participants" checked={matches.length > 0 && matches.every(row => ids.has(row.id))} indeterminate={matches.some(row => ids.has(row.id)) && !matches.every(row => ids.has(row.id))} onChange={event => { const next = new Set(ids); matches.forEach(row => event.target.checked ? next.add(row.id) : next.delete(row.id)); setIds(next); }} /><span className="sr-only">Select all filtered</span></label> : h}</th>)}</tr></thead><tbody>{matches.map(r=><tr className="border-t border-slate-200" key={r.id}>
+    {matches.length ? <div className="max-h-[42rem] overflow-auto [scrollbar-gutter:stable]"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-surface-raised"><tr>{["Select","Participant / No.","Institution / Team","Festival / Segment","Class","Category","Status",...["Actions"]].map(h=><th className="p-2" key={h}>{h === "Select" ? <label className="inline-flex min-h-11 items-center gap-2"><Checkbox aria-label="Select all filtered participants" checked={matches.length > 0 && matches.every(row => ids.has(row.id))} indeterminate={matches.some(row => ids.has(row.id)) && !matches.every(row => ids.has(row.id))} onChange={event => { const next = new Set(ids); matches.forEach(row => event.target.checked ? next.add(row.id) : next.delete(row.id)); setIds(next); }} /><span className="sr-only">Select all filtered</span></label> : h}</th>)}</tr></thead><tbody>{matches.map(r=><tr className="border-t border-slate-200" key={r.id}>
       <td className="p-2"><label className="inline-flex min-h-11 min-w-11 items-center justify-center"><Checkbox checked={ids.has(r.id)} aria-label={"Select "+r.name+" "+r.id} onChange={()=>select(r.id)}/></label></td>
       <td className="p-2">{r.isTest&&<strong className="mr-2 rounded border border-amber-500 px-2 py-1 text-amber-600">TEST</strong>}{r.name}<small className="block">{r.number}</small>{r.isTest&&<Link className="block min-h-11 content-center font-bold underline" href={`/admin/participants/test-registration/card/${r.id}`}>Preview TEST card</Link>}</td><td>{r.institution}<small className="block">{r.team}</small></td>
-      <td>{r.festival}<small className="block">{r.event}</small></td><td>{r.grade??"Not recorded"}</td><td>{r.usesCategories?r.category||"Not recorded":"—"}</td><td>{r.status}{r.status==="registered"&&r.verification&&<small className="block">{r.isTest?"TEST ready · no email sent":`Email: ${r.verification.replaceAll("_"," ")}`}</small>}<Link className="block underline" href={`/admin/participants/operations?id=${r.id}`}>Attendance: {r.attendance}</Link></td>{<td><button type="button" aria-label={`Delete ${r.name}, registration ${r.number}`} className="min-h-11 min-w-11 rounded-lg border border-red-500 px-3 py-2 font-bold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50" disabled={!!deleting||(!canDelete&&!r.isTest)} onClick={()=>remove(r)}>{deleting===r.id?"Deleting…":"Delete"}</button></td>}
-    </tr>)}</tbody></table></div>:<p>No registrations match these filters.</p>}
+      <td>{r.festival}<small className="block">{r.event}</small></td><td>{r.grade??"Not recorded"}</td><td>{r.usesCategories?r.category||"Not recorded":"—"}</td><td>{r.status}{r.status==="registered"&&r.verification&&<small className="block">{r.isTest?"TEST ready · no email sent":`Email: ${r.verification.replaceAll("_"," ")}`}</small>}<Link className="block underline" href={`/admin/participants/operations?id=${r.id}`}>Attendance: {r.attendance}</Link></td>{<td className="space-y-2 p-2">{r.isTest&&<TestDuplicateControl id={r.id} name={r.team||r.name} onBusyChange={setDuplicating} onCreated={message=>{setNotice(message);setFilters({...initialFilters,recordType:"test",festivalId:r.festivalId,segment:r.segment,sort:"newest"});router.refresh();}}/>}<button type="button" aria-label={`Delete ${r.name}, registration ${r.number}`} className="min-h-11 min-w-11 rounded-lg border border-red-500 px-3 py-2 font-bold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:opacity-50" disabled={duplicating||!!deleting||(!canDelete&&!r.isTest)} onClick={()=>remove(r)}>{deleting===r.id?"Deleting…":"Delete"}</button></td>}
+    </tr>)}</tbody></table></div>:<p>No registrations match these filters.{totalTestCount>0&&" TEST registrations exist; check the Records and festival filters above."}</p>}
   </section>;
 }

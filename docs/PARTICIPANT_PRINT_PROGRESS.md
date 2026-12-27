@@ -87,3 +87,13 @@ contacts still require verification. No production migration or data changes.
 
 Setup, migration ordering, cleanup behavior and verification limits:
 [Admin test participation](ADMIN_TEST_PARTICIPATION.md).
+
+### TEST visibility and duplication follow-up — 2026-12-27
+
+Fixed the admin default Records filter hiding newly created TEST entries and
+reporting a misleading filtered zero count. Tests now appear by default; prints
+remain opt-in. Successful creation verifies the saved row and links directly
+to the festival's TEST list. Added editorial-only, audited, atomic duplication
+of 20/50/100/custom additional TEST rosters with retry protection and complete
+team copying. Apply new migration `202612270003_duplicate_admin_test_participation.sql`
+after 002. Verification details: [Admin test participation](ADMIN_TEST_PARTICIPATION.md).

@@ -38,8 +38,8 @@ links and result member IDs, including drafts and publication updates.
 
 ## Viewing, printing and cleanup
 
-The Participants **Records** filter defaults to real registrations. Choose
-**TEST registrations only** or **Include TEST registrations** to see tests.
+The Participants **Records** filter defaults to **Include TEST registrations**.
+Choose **TEST registrations only** or **Real registrations** to narrow the list.
 Real participation totals remain separate from the TEST entry count.
 A TEST card preview uses the same card component as public cards, but requires
 an editorial admin session at every request and has a prominent TEST banner.
@@ -79,7 +79,7 @@ then passed with rolled-back synthetic fixtures. It covers:
 
 Focused TypeScript tests cover roster validation, category boundaries,
 University/Open to All, Project Display, team size/institution requirements,
-shared guardian contact validation and default test exclusion.
+shared guardian contact validation and default print exclusion.
 
 This verifies database behavior in isolation. It does **not** claim live
 production role testing, SMTP delivery, authenticated browser interaction,
@@ -88,3 +88,42 @@ registrations or production settings were changed. Those browser workflows
 should be smoke-tested on a deliberately accessible staging deployment after
 applying the migration. The same role-guarded code runs on localhost and Vercel;
 there is no hostname-based bypass.
+
+## Visibility and bulk copies — 2026-12-27
+
+The admin directory now **includes TEST entries by default**. Operational print
+previews still exclude them until explicitly enabled. Previously the directory
+started at **Real registrations** and counted only the filtered rows, so an
+existing TEST registration could appear to be missing with “0 TEST entries.”
+A hidden-tests notice and a separate saved-test total now explain that state.
+The creation action verifies persistence through the authenticated participant
+reader before reporting success. Its success link opens
+`/admin/participants?records=test&festival=...` directly.
+
+Every TEST row has **Duplicate TEST…**, offering 20, 50, 100 or a custom 1–100
+**additional** registrations. A team copy includes its entire roster, even when
+the action is opened from a teammate's row. Names/team labels receive TEST copy
+suffixes for identification; original rows are unchanged. Each copy has new
+registration IDs and numbers and remains private TEST data. No emails are sent.
+The maximum batch size is 1,000 participant rows.
+
+Apply the additional migration
+`supabase/migrations/202612270003_duplicate_admin_test_participation.sql` after
+`202612270002_admin_test_participation.sql`. Existing installations that already
+applied 002 need **only 003** for the database update; do not rerun the old
+migration. Deploy the corresponding application changes normally.
+
+The server action and RPC both require the editorial roles. The RPC rejects
+real source records, uses the existing test creator for eligibility validation,
+and commits a batch atomically. A request ID and audited batch receipt prevent
+retries or double-clicks from creating another set. Reusing that request with a
+different count, source or actor is rejected. Create/delete audit records remain
+in place and a batch audit records the actor, source and copy IDs.
+
+Additional isolated SQL regression tests in
+`supabase/tests/admin_test_duplication.sql` cover all three permitted roles,
+20-copy individual batches, 20 complete team copies, repeated batches, changed
+retry counts, invalid counts, unauthorized requests, real-record rejection,
+failed-batch rollback and original-record preservation. Unit tests separately
+check list visibility and print exclusion. No production test records were
+created during verification.
