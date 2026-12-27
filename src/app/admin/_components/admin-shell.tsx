@@ -22,6 +22,7 @@ const adminNav: ReadonlyArray<{
   { label: "Magazines", href: "/admin/magazines", key: "magazines", icon: "book" },
   { label: "Executives", href: "/admin/executives", key: "executives", icon: "users" },
   { label: "Homepage Mentors", href: "/admin/settings/mentors", key: "mentors", icon: "users", minimumRole: "editor" },
+  { label: "Maintenance mode", href: "/admin/settings/maintenance", key: "maintenance", icon: "shield", minimumRole: "editor" },
   { label: "Notifications", href: "/admin/notifications", key: "notifications", icon: "calendar" },
   { label: "Submissions", href: "/admin/submissions", key: "submissions", icon: "mail", minimumRole: "editor" },
   { label: "Membership Applications", href: "/admin/applications", key: "applications", icon: "users", minimumRole: "editor" },

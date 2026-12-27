@@ -2,7 +2,9 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ScheduledNotificationBar } from "@/components/layout/scheduled-notification-bar";
 import { MotionController } from "@/components/ui/motion-controller";
+import { MaintenancePage } from "@/components/layout/maintenance-page";
 import { getNotifications } from "@/lib/content";
+import { isMaintenanceModeEnabled } from "@/lib/content/maintenance-mode";
 
 export const revalidate = 300;
 // Published CMS records are read at request time. This keeps public pages live
@@ -10,6 +12,9 @@ export const revalidate = 300;
 export const dynamic = "force-dynamic";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
+  const maintenanceEnabled = await isMaintenanceModeEnabled();
+  if (maintenanceEnabled) return <MaintenancePage />;
+
   const notices = await getNotifications();
 
   return (
