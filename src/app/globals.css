@@ -35,6 +35,8 @@
   --color-slate-50: #f2f9f7;
   --color-slate-100: #e7f2ef;
   --color-slate-200: #d3e3df;
+  --color-surface: var(--theme-surface);
+  --color-surface-raised: var(--theme-surface-raised);
   --color-surface-border: #a6c3bd;
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
@@ -1211,3 +1213,43 @@ html.theme-dark .notice-ring-once::after, html.theme-dark .notice-ring-until-cli
   .notice-widget { right: max(.75rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); width: min(24rem, calc(100vw - 1.5rem)); }
   .notice-card { max-height: min(28rem, calc(100dvh - 5rem)); }
 }
+
+/* Opaque sticky headers: body controls and text must never show through them.
+   Keep painting local to the table's scrollport, in both colour themes. */
+.admin-data-table-scroll {
+  isolation: isolate;
+  position: relative;
+  max-height: 42rem;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--theme-border);
+  border-radius: .875rem;
+  background: var(--theme-surface);
+}
+.admin-data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: .875rem;
+}
+.admin-data-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--theme-surface-raised);
+}
+.admin-data-table th {
+  background: var(--theme-surface-raised);
+  color: var(--theme-ink);
+  box-shadow: inset 0 -1px 0 var(--theme-border);
+  padding: .75rem;
+  text-align: left;
+  vertical-align: middle;
+}
+.admin-data-table td {
+  padding: .75rem;
+  border-bottom: 1px solid var(--theme-border);
+  vertical-align: top;
+}
+.admin-data-table tbody tr:last-child td { border-bottom: 0; }

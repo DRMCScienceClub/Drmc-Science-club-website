@@ -97,3 +97,13 @@ to the festival's TEST list. Added editorial-only, audited, atomic duplication
 of 20/50/100/custom additional TEST rosters with retry protection and complete
 team copying. Apply new migration `202612270003_duplicate_admin_test_participation.sql`
 after 002. Verification details: [Admin test participation](ADMIN_TEST_PARTICIPATION.md).
+
+### Participant bulk cleanup / sticky-header correction — 2026-12-27
+
+Registered the missing semantic surface colors and added opaque, layered sticky
+participant table headings. Added multi-select deletion with explicit team
+expansion/count confirmation and protected atomic database cleanup. Editors can
+remove tests; real deletion stays superadmin-only. New migration:
+`202612270004_bulk_participant_deletion.sql`, after 003. Synthetic SQL tests and
+Chromium desktop/mobile light/dark fixtures passed. Setup and verification:
+[Admin test participation](ADMIN_TEST_PARTICIPATION.md).

@@ -127,3 +127,46 @@ retry counts, invalid counts, unauthorized requests, real-record rejection,
 failed-batch rollback and original-record preservation. Unit tests separately
 check list visibility and print exclusion. No production test records were
 created during verification.
+
+## Bulk cleanup and opaque table headers — 2026-12-27
+
+Select participant checkboxes (or **Select all filtered participants**), then
+choose **Delete selected**. Deletion uses the selected rows in the current
+filtered view. Hidden selections are reported and are not silently included.
+Linked TEST teammates are the explicit exception: choosing any test-team member
+expands cleanup to that entire test team. The toolbar and confirmation report
+the extra teammates and actual affected count. Printing remains independent of
+deletion selection and continues to exclude TEST rows unless enabled.
+
+Editors/executive admins can bulk-delete TEST records only. A mixed selection
+containing real entries disables their button and is also rejected server-side.
+Superadmins may delete selected real registrations; unselected real teammates
+are preserved, with the existing leader-promotion behavior. Existing published
+result snapshots survive through the existing nullable registration link.
+
+Apply **only** `supabase/migrations/202612270004_bulk_participant_deletion.sql`
+after the previous migrations. The new authenticated RPC checks the saved role,
+locks the affected rows, compares the confirmed ID set with the current roster,
+and delegates cleanup to the existing audited functions in one transaction.
+Any stale selection, permission failure or deletion failure rolls back the
+whole batch. Maximum 500 selected registrations / 1,000 affected entries.
+Per-record audit events and a bulk event identify the actor and removed IDs.
+No new direct table/sequence write permissions are granted.
+
+The table's old `bg-surface-raised` utility referenced an unregistered Tailwind
+color, leaving its sticky header transparent. The shared semantic surface
+colors are now registered. The participant table also uses an explicitly opaque
+header/cell background, z-index and an isolated scrollport. Header backgrounds
+resolve to the proper solid light/dark surfaces; rows no longer show through.
+
+Verification: all migrations and the three participation/deletion SQL suites
+passed in disposable PostgreSQL with synthetic fixtures. Additional tests cover
+team expansion, hidden selections, count limits, confirmation, permissions,
+stale selections, rollback after a later deletion failure, real-team promotion,
+result-snapshot preservation and audit counts. Chromium fixtures rendering the
+actual Directory component passed at 1440px/390px in light and dark modes.
+Before/after header backgrounds, scrolling and page-width bounds were checked;
+selection, cancellation, loading guards, 20-row deletion and editor restrictions
+were exercised with mocked server actions. Database authorization and writes
+were tested separately using the actual migration functions. No live production
+rows were deleted, and no production browser end-to-end run is claimed.
