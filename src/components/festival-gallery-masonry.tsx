@@ -18,7 +18,7 @@ export function FestivalGalleryMasonry({
         {images.map((image, index) => (
           <figure
             key={`${image.src}-${index}`}
-            className={`festival-gallery-masonry__item festival-gallery-masonry__item--${index % 7} overflow-hidden rounded-2xl border border-white/10 bg-navy-900 shadow-card`}
+            className="festival-gallery-masonry__item overflow-hidden rounded-xl border border-white/10 bg-navy-900 shadow-card"
           >
             <a
               href={image.src}
@@ -32,7 +32,7 @@ export function FestivalGalleryMasonry({
                 alt={image.alt || `Festival photo ${index + 1}`}
                 width={image.width > 0 ? image.width : 1600}
                 height={image.height > 0 ? image.height : 900}
-                sizes="(min-width: 1280px) 24vw, (min-width: 1024px) 31vw, (min-width: 640px) 48vw, 100vw"
+                sizes="(min-width: 1500px) 16vw, (min-width: 1200px) 19vw, (min-width: 900px) 23vw, (min-width: 640px) 31vw, 48vw"
                 className={`h-auto w-full transition-transform duration-300 motion-reduce:transition-none ${posterArtwork ? "bg-navy-950 object-contain" : "object-cover group-hover:scale-[1.015]"}`}
               />
             </a>

@@ -411,7 +411,7 @@ export default async function FestivalDetailPage({
             <>
               <div className="festival-gallery-preview-action-wrap mt-10">
                 <FestivalGalleryMasonry
-                  images={festival.gallery.slice(0, 6)}
+                  images={festival.gallery.slice(0, 12)}
                   posterArtwork={festival.recordStatus === "poster-verified"}
                   preview
                 />
