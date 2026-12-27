@@ -409,19 +409,20 @@ export default async function FestivalDetailPage({
           />
           {festival.gallery.length > 0 ? (
             <>
-              <div className="mt-10">
+              <div className="festival-gallery-preview-action-wrap mt-10">
                 <FestivalGalleryMasonry
                   images={festival.gallery.slice(0, 6)}
                   posterArtwork={festival.recordStatus === "poster-verified"}
+                  preview
                 />
-              </div>
-              <div className="mt-7 flex justify-center">
-                <ButtonLink
-                  href={`/festivals/${encodeURIComponent(festival.slug)}/gallery`}
-                  variant="secondary"
-                >
-                  Show more
-                </ButtonLink>
+                <div className="festival-gallery-preview-action">
+                  <ButtonLink
+                    href={`/festivals/${encodeURIComponent(festival.slug)}/gallery`}
+                    variant="secondary"
+                  >
+                    Show more
+                  </ButtonLink>
+                </div>
               </div>
             </>
           ) : (
