@@ -536,8 +536,6 @@ export default async function FestivalDetailPage({
 }
 
 function FestivalHero({ festival }: { festival: Festival }) {
-  const isArchivePoster = festival.recordStatus === "poster-verified";
-
   return (
     <section className="science-grid-dark relative overflow-hidden bg-navy-950 text-white">
       <div
@@ -638,14 +636,7 @@ function FestivalHero({ festival }: { festival: Festival }) {
               className="absolute -inset-4 rotate-2 rounded-[2.25rem] border border-science-300/15 bg-white/[0.025]"
             />
             <div
-              className={`relative overflow-hidden rounded-[2rem] border border-white/10 bg-navy-900 shadow-2xl shadow-black/30 ${isArchivePoster ? "" : "aspect-[4/3]"}`}
-              style={
-                isArchivePoster
-                  ? {
-                      aspectRatio: `${festival.coverImage.width} / ${festival.coverImage.height}`,
-                    }
-                  : undefined
-              }
+              className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-white/10 bg-navy-900 shadow-2xl shadow-black/30"
             >
               <Image
                 src={festival.coverImage.src}
@@ -653,10 +644,10 @@ function FestivalHero({ festival }: { festival: Festival }) {
                 fill
                 preload
                 sizes="(min-width: 1024px) 48vw, 100vw"
-                className={isArchivePoster ? "object-contain" : "object-cover"}
+                className="object-contain"
               />
             </div>
-            {isArchivePoster ? (
+            {festival.recordStatus === "poster-verified" ? (
               <figcaption className="mt-4 text-center text-xs font-semibold uppercase tracking-[0.12em] text-science-100">
                 Festival cover image
               </figcaption>
