@@ -107,3 +107,27 @@ remove tests; real deletion stays superadmin-only. New migration:
 `202612270004_bulk_participant_deletion.sql`, after 003. Synthetic SQL tests and
 Chromium desktop/mobile light/dark fixtures passed. Setup and verification:
 [Admin test participation](ADMIN_TEST_PARTICIPATION.md).
+
+### Fill first-page A4 capacity — 2026-12-27
+
+Removed the first-page 12-row maximum. Both the first and continuation pages
+now pack complete rows using their measured heights and their own available
+A4 space. The first page still reserves its heading, summary, desk notes and
+signature/footer area; short lists retain up to 12 total rows for handwriting
+when the measured space permits. Wrapped entries take priority over blank rows.
+The 12-row rule is a short-list minimum, no longer a page capacity limit.
+Transient zero-height measurements (such as when printing hides the measuring
+container) no longer overwrite pagination. Print color-scheme is forced to
+light so even A4 page margins remain white from a dark-mode browser.
+
+Verified saved A4 PDFs with 1, 12, 13, 20, 50 and 72 normal entries, plus 1, 5,
+13, 50 and 72 entries with wrapped long names/team details. The synthetic
+72-entry normal list packed as 16 / 26 / 26 / 4; this is a measured result,
+not a hardcoded count. PDFs matched the rendered page count with no extra
+pages, skipped/duplicated registration numbers or broken serial numbering.
+The first page alone retains full branding and the summary; continuation
+headers and page numbers remain intact. One entry still produces one filled
+row plus eleven blank rows. The first-page PDF was visually inspected and its
+white margin confirmed in dark mode. Regression tests cover capacity beyond
+12, variable heights, exact-fit boundaries and empty/short lists.
+No migration or production data changes are required.

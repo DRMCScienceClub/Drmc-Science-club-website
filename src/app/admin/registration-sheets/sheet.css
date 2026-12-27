@@ -105,7 +105,7 @@
   body:has(> .participant-preview) > :not(.participant-preview) { display: none !important; }
   .participant-preview { position: static !important; overflow: visible !important; background: #fff !important; }
   html:has(.registration-paper),
-  html:has(.registration-paper) body { background: #fff !important; margin: 0 !important; }
+  html:has(.registration-paper) body { background: #fff !important; color-scheme: light !important; margin: 0 !important; }
   body:has(.registration-paper) .sheet-toolbar,
   body:has(.registration-paper) nextjs-portal { display: none !important; }
   .sheet-preview { overflow: visible !important; }
