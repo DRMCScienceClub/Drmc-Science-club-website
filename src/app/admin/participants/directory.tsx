@@ -21,7 +21,7 @@ export function Directory({rows,festivals,canDelete}:{rows:Participant[];festiva
   const [notice,setNotice]=useState("");
   const [filters,setFilters]=useState(initialFilters);
   const [ids,setIds]=useState(new Set<string>());
-  const [preview,setPreview]=useState<{entries:Participant[];timestamp:string;reference:string}|null>(null);
+  const [preview,setPreview]=useState<{entries:Participant[]}|null>(null);
   const activeRows=useMemo(()=>rows.filter(r=>!deleted.has(r.id)),[rows,deleted]);
   const matches=useMemo(()=>matching(activeRows,filters),[activeRows,filters]);
   const totals=counts(matches);
@@ -45,8 +45,7 @@ export function Directory({rows,festivals,canDelete}:{rows:Participant[];festiva
     finally{setDeleting(null)}
   }
   function open(entries:Participant[]) {
-    setPreview({entries,reference:crypto.randomUUID().slice(0,8).toUpperCase(),
-      timestamp:new Date().toLocaleString("en-GB",{timeZone:"Asia/Dhaka",dateStyle:"short",timeStyle:"short"})});
+    setPreview({entries});
   }
   if(preview) {
     return createPortal(<main className="participant-preview sheet-preview fixed inset-0 z-[1000] overflow-auto bg-slate-100">
@@ -57,7 +56,7 @@ export function Directory({rows,festivals,canDelete}:{rows:Participant[];festiva
         const festivals=new Set(preview.entries.map(row=>row.festival));
         const events=new Set(preview.entries.map(row=>row.event));
         const categories=new Set(preview.entries.map(row=>row.category).filter(Boolean));
-        return <BrandedSheet entries={preview.entries.map(row=>({id:row.number,name:row.name,team:row.team,institution:row.institution,grade:row.grade??"Not recorded",category:row.category,festival:row.festival,event:row.event}))} page={1} options={{...first,festival:festivals.size===1?first.festival:"Selected festivals",event:events.size===1?first.event:"Selected segments",category:categories.size===1?[...categories][0]:categories.size?"See entries":"",pages:1,rows:preview.entries.length,start:1,timestamp:preview.timestamp,reference:preview.reference,total:preview.entries.length}}/>;
+        return <BrandedSheet entries={preview.entries.map(row=>({id:row.number,name:row.name,team:row.team,institution:row.institution,grade:row.grade??"Not recorded",category:row.category,festival:row.festival,event:row.event}))} page={1} options={{...first,festival:festivals.size===1?first.festival:"Selected festivals",event:events.size===1?first.event:"Selected segments",category:categories.size===1?[...categories][0]:categories.size?"See entries":"",pages:1,rows:preview.entries.length,start:1,total:preview.entries.length}}/>;
       })()}
     </main>,document.body);
   }

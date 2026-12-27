@@ -6,24 +6,24 @@ import "./sheet.css";
 
 type SheetProps = {
   festival: string; event: string; category: string; session: string; venue: string;
-  pages: number; rows: number; start: number; reference: string; timestamp: string;
+  pages: number; rows: number; start: number; reference?: string; timestamp?: string;
   showCategory?: boolean; total?: number;
 };
 type FilledRow = { id: string; name: string; team: string; institution: string; grade: string; category: string; festival?: string; event?: string };
 
-function ClubHeading() {
+function ClubHeading({ roster = false }: { roster?: boolean }) {
   return <header className="sheet-brand-heading">
     <Image unoptimized loading="eager" src="/images/brand/drmc-college-crest.png" alt="DRMC crest" width={110} height={103} />
-    <div><strong>Dhaka Residential Model College</strong><small>Mohammadpur, Dhaka-1207</small><b>DRMC SCIENCE CLUB</b></div>
+    <div><strong>Dhaka Residential Model College</strong>{roster ? <><b>DRMC SCIENCE CLUB / FESTIVAL OPERATIONS</b><small>Mohammadpur, Dhaka-1207</small></> : <><small>Mohammadpur, Dhaka-1207</small><b>DRMC SCIENCE CLUB</b></>}</div>
     <Image unoptimized loading="eager" src="/images/brand/drmc-science-club-logo.png" alt="DRMC Science Club" width={120} height={90} />
   </header>;
 }
 
 function FirstPageHeading({ options: o, count }: { options: SheetProps; count: number }) {
   return <div className="roster-first-heading">
-    <ClubHeading />
-    <section className="sheet-title"><h1>{o.festival}</h1><h2>{o.event}</h2><p>Participant Check-in List</p></section>
-    <dl>{[["Category", o.category], ["Date / Session", o.session], ["Venue", o.venue], ["Registered", `${count} participant${count === 1 ? "" : "s"}`]].filter(([label, value]) => value || label === "Registered").map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <ClubHeading roster />
+    <section className="roster-title"><h1>Participant Check-in List</h1><p>Festival / segment roster</p></section>
+    <dl>{[["Festival", o.festival], ["Segment", o.event], ["Category", o.category], ["Date / Session", o.session], ["Venue", o.venue], ["Registered", String(count)]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "To be assigned"}</dd></div>)}</dl>
   </div>;
 }
 
@@ -35,95 +35,90 @@ function ContinuationHeading({ options: o }: { options: SheetProps }) {
   </div>;
 }
 
-function RowsTable({ entries, start, options: o }: { entries: FilledRow[]; start: number; options: SheetProps }) {
+function RowsTable({ entries, start, options: o, blanks = 0, measure = false }: { entries: FilledRow[]; start: number; options: SheetProps; blanks?: number; measure?: boolean }) {
   const grouped = o.festival === "Selected festivals" || o.event === "Selected segments" || o.category === "See entries";
-  return <table className="roster-table"><colgroup>{[5, 19, 29, 22, 9, 7, 9].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
-    <thead><tr>{["SL", "Registration No.", "Participant / Team", "Institution", "Class", "Present", "Remarks"].map(label => <th key={label}>{label}</th>)}</tr></thead>
+  return <table className="roster-table"><colgroup>{[6, 18, 27, 20, 10, 9, 10].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
+    <thead><tr>{["No.", "Registration ID", "Participant / Team", "Institution", "Class", "Present", "Remarks"].map(label => <th key={label}>{label}</th>)}</tr></thead>
     <tbody>{entries.map((entry, index) => {
       const previous = entries[index - 1];
-      const group = grouped && (!previous || entry.festival !== previous.festival || entry.event !== previous.event || entry.category !== previous.category);
+      const group = grouped && (measure || !previous || entry.festival !== previous.festival || entry.event !== previous.event || entry.category !== previous.category);
       return <tr key={entry.id} className={group ? "sheet-group-start" : undefined}>
         <td>{start + index}</td><td className="registration-number">{entry.id}</td>
         <td className="participant-cell">{entry.name}{entry.team && <small className="team-name">Team: {entry.team}</small>}{group && <small className="sheet-group-label">{[entry.festival, entry.event, entry.category].filter(Boolean).join(" · ")}</small>}</td>
         <td>{entry.institution}</td><td>{entry.grade}</td><td><span className="attendance-box" /></td><td />
       </tr>;
-    })}</tbody>
+    })}{Array.from({ length: blanks }, (_, index) => <tr key={`blank-${index}`}>
+      <td>{start + entries.length + index}</td><td /><td /><td /><td /><td><span className="attendance-box" /></td><td />
+    </tr>)}</tbody>
   </table>;
 }
 
+const FIRST_PAGE_ROWS = 12;
+
+function CheckInSummary({ count }: { count: number }) {
+  return <section className="roster-summary">
+    <h2>Check-in summary</h2>
+    <div className="roster-summary-grid">{["On roster", "Present", "Absent", "Walk-ins"].map((label, index) =>
+      <div key={label}><strong>{label}</strong><span>{index === 0 ? count : "________"}</span></div>
+    )}</div>
+    <h2>Desk notes / exceptions</h2>
+    <div className="roster-notes" />
+  </section>;
+}
+
 function RosterPages({ options, entries }: { options: SheetProps; entries: FilledRow[] }) {
-  const [pages, setPages] = useState<FilledRow[][]>([entries]);
+  const [pages, setPages] = useState(() => [entries.slice(0, FIRST_PAGE_ROWS)]);
   const measurementRef = useRef<HTMLDivElement>(null);
-  const firstHeadingRef = useRef<HTMLDivElement>(null);
-  const continuationHeadingRef = useRef<HTMLDivElement>(null);
-  const tableHeadRef = useRef<HTMLTableRowElement>(null);
-  const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
-  const grouped = options.festival === "Selected festivals" || options.event === "Selected segments" || options.category === "See entries";
 
   useLayoutEffect(() => {
+    const root = measurementRef.current;
+    if (!root) return;
     const measure = () => {
-      const measureRoot = measurementRef.current;
-      const firstHeading = firstHeadingRef.current;
-      const continuationHeading = continuationHeadingRef.current;
-      const tableHead = tableHeadRef.current;
-      if (!measureRoot || !firstHeading || !continuationHeading || !tableHead) return;
-
-      const pxPerMm = 96 / 25.4;
-      const contentHeightMm = 297 - 9 - 17;
-      const headerHeightMm = tableHead.getBoundingClientRect().height / pxPerMm;
-      const firstCapacity = contentHeightMm - firstHeading.getBoundingClientRect().height / pxPerMm - headerHeightMm - 2;
-      const continuationCapacity = contentHeightMm - continuationHeading.getBoundingClientRect().height / pxPerMm - headerHeightMm - 2;
-      const heights = entries.map((_, index) => (rowRefs.current[index]?.getBoundingClientRect().height ?? 0) / pxPerMm);
-
-      const packed: FilledRow[][] = [];
-      let current: FilledRow[] = [];
+      const height = (selector: string) => root.querySelector(selector)?.getBoundingClientRect().height ?? 0;
+      const budget = height(".roster-page-budget") - height(".roster-table thead") - height(".roster-footer") - 4;
+      const firstBudget = budget - height(".roster-first-heading") - height(".roster-summary");
+      const nextBudget = budget - height(".roster-continuation-heading");
+      const heights = Array.from(root.querySelectorAll("tbody tr"), row => row.getBoundingClientRect().height);
+      const packed: FilledRow[][] = [[]];
       let used = 0;
-      let capacity = firstCapacity;
       entries.forEach((entry, index) => {
-        const height = heights[index];
-        if (current.length && used + height > capacity) {
-          packed.push(current);
-          current = [];
+        let page = packed[packed.length - 1];
+        const first = packed.length === 1;
+        if (page.length && ((first && page.length === FIRST_PAGE_ROWS) || used + heights[index] > (first ? firstBudget : nextBudget))) {
+          page = [];
+          packed.push(page);
           used = 0;
-          capacity = continuationCapacity;
         }
-        current.push(entry);
-        used += height;
+        page.push(entry);
+        used += heights[index];
       });
-      if (current.length) packed.push(current);
-      setPages(packed.length ? packed : [[]]);
+      setPages(packed);
     };
 
-    const frame = window.requestAnimationFrame(measure);
+    measure();
     const observer = new ResizeObserver(measure);
-    if (measurementRef.current) observer.observe(measurementRef.current);
-    window.addEventListener("resize", measure);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [entries, options.festival, options.event, options.category, options.session, options.venue]);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [entries, options]);
 
   return <>
     <div className="registration-paper registration-roster roster-measurement" ref={measurementRef} aria-hidden="true">
-      <div ref={firstHeadingRef}><FirstPageHeading options={options} count={entries.length} /></div>
-      <div ref={continuationHeadingRef}><ContinuationHeading options={options} /></div>
-      <table className="roster-table"><colgroup>{[5, 19, 29, 22, 9, 7, 9].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
-        <thead><tr ref={tableHeadRef}>{["SL", "Registration No.", "Participant / Team", "Institution", "Class", "Present", "Remarks"].map(label => <th key={label}>{label}</th>)}</tr></thead>
-        <tbody>{entries.map((entry, index) => {
-          const previous = entries[index - 1];
-          const group = grouped && (!previous || entry.festival !== previous.festival || entry.event !== previous.event || entry.category !== previous.category);
-          return <tr key={entry.id} ref={node => { rowRefs.current[index] = node; }} className={group ? "sheet-group-start" : undefined}>
-            <td>{index + 1}</td><td className="registration-number">{entry.id}</td><td className="participant-cell">{entry.name}{entry.team && <small className="team-name">Team: {entry.team}</small>}{group && <small className="sheet-group-label">{[entry.festival, entry.event, entry.category].filter(Boolean).join(" · ")}</small>}</td><td>{entry.institution}</td><td>{entry.grade}</td><td><span className="attendance-box" /></td><td />
-          </tr>;
-        })}</tbody>
-      </table>
+      <div className="roster-page-budget" />
+      <FirstPageHeading options={options} count={entries.length} />
+      <ContinuationHeading options={options} />
+      <RowsTable entries={entries} start={1} options={options} measure />
+      <CheckInSummary count={entries.length} />
+      <footer className="roster-footer">Page 1 of 1</footer>
     </div>
-    {pages.map((pageEntries, pageIndex) => <article className="registration-paper registration-roster" key={`${pageIndex}-${pageEntries[0]?.id ?? "empty"}`}>
-      {pageIndex === 0 ? <FirstPageHeading options={options} count={entries.length} /> : <ContinuationHeading options={options} />}
-      <RowsTable entries={pageEntries} start={pageEntries.length ? entries.indexOf(pageEntries[0]) + 1 : 1} options={options} />
-      <footer className="roster-footer"><span>DRMC Science Club · Festival Operations</span><span>{entries.length} listed · {options.reference} · Prepared {options.timestamp} (Dhaka)</span></footer>
+    {pages.map((pageEntries, index) => <article className="registration-paper registration-roster" key={index}>
+      {index === 0 ? <FirstPageHeading options={options} count={entries.length} /> : <ContinuationHeading options={options} />}
+      <RowsTable entries={pageEntries} start={pageEntries.length ? entries.indexOf(pageEntries[0]) + 1 : 1} options={options}
+        blanks={index === 0 ? Math.max(0, FIRST_PAGE_ROWS - entries.length) : 0} />
+      {index === 0 && <CheckInSummary count={entries.length} />}
+      <footer className="roster-footer">
+        {index === 0 && <div className="roster-signatures"><span>Prepared by: __________________</span><span>Checked by: __________________</span></div>}
+        <strong>Page {index + 1} of {pages.length}</strong>
+      </footer>
     </article>)}
   </>;
 }

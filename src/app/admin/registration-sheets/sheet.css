@@ -118,20 +118,78 @@
     overflow: visible;
   }
   .roster-measurement { display: none !important; }
-  .registration-roster {
-    box-sizing: border-box;
-    height: 271mm;
-    min-height: 271mm;
-    width: auto;
-    display: flex;
-    flex-direction: column;
-  }
-  .registration-roster .roster-first-heading,
-  .registration-roster .roster-continuation-heading { flex: none; }
-  .registration-roster .roster-table { flex: none; }
-  .registration-roster .roster-footer { display: none; }
   .registration-paper + .registration-paper { break-before: page; }
   .registration-paper thead { display: table-header-group; }
   .registration-paper tbody tr { break-inside: avoid-page; page-break-inside: avoid; }
   .registration-roster .roster-continuation-heading { margin-bottom: 2mm; }
+}
+
+.registration-roster {
+  --roster-height: 271.5mm;
+  --roster-ink: #123243;
+  --roster-teal: #00716b;
+  --roster-rule: #b6cdd5;
+  color: var(--roster-ink);
+  padding: 8mm 13mm;
+}
+.registration-roster .sheet-brand-heading {
+  grid-template-columns: 15mm 1fr 19mm;
+  gap: 5mm;
+  text-align: left;
+  border-bottom: .5pt solid var(--roster-rule);
+  padding-bottom: 4mm;
+}
+.registration-roster .sheet-brand-heading img { width: 100%; height: 15mm; }
+.registration-roster .sheet-brand-heading strong { font-size: 11pt; text-transform: uppercase; }
+.registration-roster .sheet-brand-heading b { font-size: 7pt; color: var(--roster-teal); }
+.registration-roster .sheet-brand-heading small { font-size: 7pt; }
+.roster-first-heading { border-top: 3mm solid var(--roster-ink); padding-top: 4mm; }
+.roster-title { padding: 3mm 0 6mm; }
+.roster-title h1 { font-size: 15pt; text-transform: uppercase; font-weight: 700; }
+.roster-title p { font-size: 7pt; }
+.registration-roster dl { margin: 0 0 1mm; gap: 2mm 6mm; }
+.registration-roster dl div { display: block; border-bottom: .5pt solid var(--roster-rule); }
+.registration-roster dt { color: var(--roster-teal); text-transform: uppercase; font-size: 6.5pt; }
+.registration-roster dd { border: 0; font-weight: 700; }
+.roster-continuation-heading { flex-wrap: wrap; padding-bottom: 1mm; }
+.registration-roster .roster-table th {
+  background: var(--roster-ink);
+  color: #fff;
+  font-size: 6.5pt;
+  text-transform: uppercase;
+  border-color: var(--roster-ink);
+}
+.registration-roster .roster-table td {
+  height: 9.6mm;
+  vertical-align: middle;
+  border-color: var(--roster-rule);
+}
+.registration-roster .roster-table td:nth-child(n+2):nth-child(-n+5) { text-align: left; }
+.registration-roster .roster-table tbody tr:nth-child(odd) { background: #f1f6f6; }
+.registration-roster .attendance-box { border-color: var(--roster-teal); border-radius: .6mm; }
+.roster-summary { padding-top: 5mm; font-size: 8pt; }
+.roster-summary h2 { color: var(--roster-teal); font-weight: bold; text-transform: uppercase; }
+.roster-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 1mm 0 4mm; }
+.roster-summary-grid div { border: .5pt solid var(--roster-rule); border-radius: 1.5mm; padding: 1mm 2mm; }
+.roster-summary-grid strong { display: block; text-transform: uppercase; font-size: 6.5pt; }
+.roster-notes { height: 6mm; border-bottom: .7pt solid var(--roster-ink); }
+.registration-roster .roster-footer { margin-top: auto; justify-content: flex-end; padding-block: 1.5mm; }
+.roster-signatures { flex: 1; display: flex; justify-content: space-between; padding-right: 7mm; }
+.roster-measurement { width: 184mm !important; }
+.roster-page-budget { position: absolute; height: var(--roster-height); width: 1px; }
+@media print {
+  @page roster {
+    size: A4 portrait;
+    margin: 8mm 13mm 17mm;
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+  .registration-roster {
+    page: roster;
+    height: var(--roster-height);
+    min-height: 0;
+    padding: 0;
+  }
+  .registration-roster > * { flex: none; }
+  .registration-roster .roster-footer { display: flex; }
 }
