@@ -15,7 +15,7 @@ export default async function ParticipantsPage() {
   const persons=new Map<string,string>();
   let cursor="";
   for (;;) {
-    let query=client.from("festival_registrations").select("id,registration_number,grade,festival_id,segment_slug,category,participant_name,institution,team_name,status,email_verification_state,participant_key,created_at,attendance,group_id").order("id").limit(500);
+    let query=client.from("festival_registrations").select("is_test,id,registration_number,grade,festival_id,segment_slug,category,participant_name,institution,team_name,status,email_verification_state,participant_key,created_at,attendance,group_id").order("id").limit(500);
     if(cursor) query=query.gt("id",cursor);
     const {data,error}=await query;
     if(error) throw new Error("Unable to load participant registrations.");
@@ -23,7 +23,7 @@ export default async function ParticipantsPage() {
     for(const r of data) {
       const fest=festivals.get(r.festival_id);
       if(r.participant_key && !persons.has(r.participant_key)) persons.set(r.participant_key,String(persons.size+1));
-      rows.push({id:r.id,festivalId:r.festival_id,festival:fest?.title??r.festival_id,segment:r.segment_slug,
+      rows.push({isTest:r.is_test,id:r.id,festivalId:r.festival_id,festival:fest?.title??r.festival_id,segment:r.segment_slug,
         event:fest?.segments.find(s=>s.slug===r.segment_slug)?.title??r.segment_slug,category:r.category,
         number:r.registration_number,grade:r.grade,usesCategories:!!fest?.segments.find(s=>s.slug===r.segment_slug)?.categoryRules.length,
         name:r.participant_name,institution:r.institution,team:r.team_name,status:r.status,verification:r.email_verification_state,attendance:r.attendance,groupId:r.group_id,

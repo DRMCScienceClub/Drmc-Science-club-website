@@ -4,7 +4,7 @@ import type { FestivalChoice } from "./options";
 import { z } from "zod";
 import {registrationCategories,savedEligibilityRules} from "@/lib/segment-registration";
 
-const segment = z.object({ slug: z.string().min(1), title: z.string().min(1), category: z.string().nullish(),registrationKind:z.enum(["standard","project-display"]).optional(),eligibleClasses:z.array(z.string()).optional(),categoryRules:z.array(z.object({name:z.enum(registrationCategories),classes:z.array(z.string())})).optional() });
+const segment = z.object({ slug: z.string().min(1), title: z.string().min(1), category: z.string().nullish(),registrationMode:z.enum(["individual","team","closed"]).optional(),minMembers:z.number().optional(),maxMembers:z.number().optional(),sameInstitution:z.boolean().optional(),allowMixedClasses:z.boolean().optional(),registrationKind:z.enum(["standard","project-display"]).optional(),eligibleClasses:z.array(z.string()).optional(),categoryRules:z.array(z.object({name:z.enum(registrationCategories),classes:z.array(z.string())})).optional() });
 export async function loadFestivals(): Promise<FestivalChoice[]> {
   const client = await createSupabaseServerClient();
   const { data, error } = await client.from("festivals")

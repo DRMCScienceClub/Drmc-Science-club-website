@@ -76,3 +76,14 @@ Homepage featured-festival follow-up: migration 017 keeps one published festival
 Registration-number card lookup (2026-12-23): the public Find my registration page now takes an exact registration number and opens one read-only card without an email code or participant session. The new `202612230002_public_registration_card_lookup.sql` migration adds a service-role-only lookup function and hashed-attempt rate log; apply it to staging after preceding registration migrations, then test with synthetic records. Card output contains festival, event, names, institution, class/category, number, and status but no contact data. The separate email-code confirmation flow remains required to accept participation. Existing email-authorized UUID links remain guarded for their short lifetime. Production migration, real database lookup, and browser print checks have not been performed.
 
 Contact-based read-only card lookup (2026-12-24): registration number remains exact-card lookup; registered email and normalized phone can now list matching card summaries, ten per page. `202612240001_registration_contact_card_lookup.sql` adds a service-role-only search function using the existing hashed attempt log, tighter rate limits, bounded pagination, and contact indexes. Public payloads omit email, phone, and private fields. The SQL fixture in `supabase/tests/registration_contact_card_lookup.sql` covers individual/team/multiple/invalid/no-match/read-only behavior when run in staging. The migration and SQL fixture have not been applied or run against production. Contact knowledge is not ownership proof; rate limits mitigate but cannot eliminate enumeration risk.
+
+## Admin-only TEST participation — 2026-12-27
+
+Implemented dedicated editorial create/delete actions, explicit database TEST
+markers, creator/remover auditing, test filtering, private card previews and
+opt-in TEST check-in printing. Public lookup and operational duplicate claims
+exclude tests; result links and member IDs reject them. Ordinary public dummy
+contacts still require verification. No production migration or data changes.
+
+Setup, migration ordering, cleanup behavior and verification limits:
+[Admin test participation](ADMIN_TEST_PARTICIPATION.md).

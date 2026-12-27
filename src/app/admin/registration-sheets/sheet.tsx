@@ -9,7 +9,7 @@ type SheetProps = {
   pages: number; rows: number; start: number; reference?: string; timestamp?: string;
   showCategory?: boolean; total?: number;
 };
-type FilledRow = { id: string; name: string; team: string; institution: string; grade: string; category: string; festival?: string; event?: string };
+type FilledRow = { isTest?:boolean; id: string; name: string; team: string; institution: string; grade: string; category: string; festival?: string; event?: string };
 
 function ClubHeading({ roster = false }: { roster?: boolean }) {
   return <header className="sheet-brand-heading">
@@ -44,7 +44,7 @@ function RowsTable({ entries, start, options: o, blanks = 0, measure = false }: 
       const group = grouped && (measure || !previous || entry.festival !== previous.festival || entry.event !== previous.event || entry.category !== previous.category);
       return <tr key={entry.id} className={group ? "sheet-group-start" : undefined}>
         <td>{start + index}</td><td className="registration-number">{entry.id}</td>
-        <td className="participant-cell">{entry.name}{entry.team && <small className="team-name">Team: {entry.team}</small>}{group && <small className="sheet-group-label">{[entry.festival, entry.event, entry.category].filter(Boolean).join(" · ")}</small>}</td>
+        <td className="participant-cell">{entry.isTest&&<strong>TEST · </strong>}{entry.name}{entry.team && <small className="team-name">Team: {entry.team}</small>}{group && <small className="sheet-group-label">{[entry.festival, entry.event, entry.category].filter(Boolean).join(" · ")}</small>}</td>
         <td>{entry.institution}</td><td>{entry.grade}</td><td><span className="attendance-box" /></td><td />
       </tr>;
     })}{Array.from({ length: blanks }, (_, index) => <tr key={`blank-${index}`}>

@@ -35,7 +35,7 @@ function ResultPanel({ row, festival, segment, segments, sources, canDelete, aut
   const [feedback, setFeedback] = useState("");
   const [preview, setPreview] = useState<FestivalResult | null>(null);
   const panelRef = useRef<HTMLElement>(null);
-  useEffect(() => { if (autoExpand) { setExpanded(true); requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })); } }, [autoExpand]);
+  useEffect(() => { if (!autoExpand) return; const frame = requestAnimationFrame(() => { setExpanded(true); panelRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }); return () => cancelAnimationFrame(frame); }, [autoExpand]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
@@ -129,7 +129,7 @@ export function ResultEditor({ festival, segments, rows: initialRows, sources, c
   const currentSegment = segments.find(item => item.slug === segment);
   const categories = [...new Set([...(currentSegment?.categoryRules ?? []).map(category => category.name), ...(currentSegment?.resultCategories ?? "").split(",").map(item => item.trim()).filter(Boolean)])];
   useEffect(() => {
-    if (!search.trim()) { setHits([]); setLookup(""); setHasMore(false); setSearchPage(0); return; }
+    if (!search.trim()) return;
     let alive = true;
     const timer = setTimeout(async () => {
       setLookup("Searching…");
@@ -156,9 +156,9 @@ export function ResultEditor({ festival, segments, rows: initialRows, sources, c
     setNewRows(current => current.map(row => String(row.id) === id ? updated : row));
   }
   return <div className="space-y-6">
-    <section className={surface}><label className="block max-w-xl text-sm font-bold text-navy-950">Segment<select className={input} value={segment} onChange={event => { setSegment(event.target.value); setSearch(""); setHits([]); setSearchPage(0); }} >{segments.map(item => <option value={item.slug} key={item.slug}>{item.title}</option>)}</select></label></section>
+    <section className={surface}><label className="block max-w-xl text-sm font-bold text-navy-950">Segment<select className={input} value={segment} onChange={event => { setSegment(event.target.value); setSearch(""); setHits([]); setLookup(""); setHasMore(false); setSearchPage(0); }} >{segments.map(item => <option value={item.slug} key={item.slug}>{item.title}</option>)}</select></label></section>
     <section className={surface}><div className="flex flex-wrap gap-3"><button type="button" className={action} onClick={() => document.getElementById("registration-search")?.focus()}>Find registration</button><button type="button" className={secondary} onClick={() => start()}>Add manually</button></div>
-      <label className="mt-5 block text-sm font-bold text-navy-950">Find registration<input id="registration-search" className={input} value={search} onChange={event => { setHits([]); setSearchPage(0); setSearch(event.target.value); }} placeholder="Registration number, participant, team or institution" /></label>
+      <label className="mt-5 block text-sm font-bold text-navy-950">Find registration<input id="registration-search" className={input} value={search} onChange={event => { setHits([]); setLookup(""); setHasMore(false); setSearchPage(0); setSearch(event.target.value); }} placeholder="Registration number, participant, team or institution" /></label>
       {lookup && <p role="status" className="mt-2 text-sm text-slate-600">{lookup}</p>}
       {!!search.trim() && <div className="mt-4 grid gap-3 sm:grid-cols-2">{hits.map(hit => {
         const linked = linkedResultForRegistration([...rows, ...newRows], hit.id);

@@ -1,0 +1,90 @@
+# Admin test participation
+
+Open **Admin → Participants → Create test registration** at
+`/admin/participants/test-registration`.
+
+Choose a saved festival and segment. The segment's configured Individual/Team
+mode, team size, class/category, Project Display, institution and mixed-class
+rules apply. Test registrations can be created for unpublished or closed
+festivals so draft programmes can be checked. Segments still need valid saved
+registration settings. Leader contacts start as `admin@gmail.com` and
+`01999999999`; phone numbers use the existing international normalization.
+
+The create action and database RPC both require an active editor,
+executive_admin or super_admin identity. The retained legacy contributor role,
+inactive profiles, missing identities and anonymous callers are rejected.
+Executive admins inherit the project's editorial RLS tier. The request UUID
+makes an unchanged retry return the same registration, while changed retries
+are rejected. Do not refresh the page during an uncertain save; retry the same
+form first.
+
+## Setup
+
+Apply `supabase/migrations/202612270002_admin_test_participation.sql` **after all
+previous migrations**, including both `202612270001_...` files. Apply it to a
+local/staging database first. This work did not apply it to production.
+No new environment variables, SMTP settings or email templates are needed.
+Deploy the application and migration together before using these controls.
+
+This additive migration preserves existing records as `is_test = false` and
+adds `is_test` / `test_created_by` columns, editorial RPCs, test-aware duplicate
+claims, and public/result exclusions. It preserves RLS. It consumes the existing
+registration-number sequence only inside the owner-executed insert trigger;
+no new sequence/client write grants are needed. The owner-only
+`real_festival_registrations` view is used by existing trusted readers and
+claim-check wrappers. Result searches keep their original invoker permissions
+and base-table RLS. A separate trigger rejects test IDs in both registration
+links and result member IDs, including drafts and publication updates.
+
+## Viewing, printing and cleanup
+
+The Participants **Records** filter defaults to real registrations. Choose
+**TEST registrations only** or **Include TEST registrations** to see tests.
+Real participation totals remain separate from the TEST entry count.
+A TEST card preview uses the same card component as public cards, but requires
+an editorial admin session at every request and has a prominent TEST banner.
+It exposes no email or phone. Public lookup cannot open it by number or UUID.
+
+Print previews exclude TEST entries unless **Include TEST records in print
+previews** is explicitly checked. Included rows carry an ink-friendly TEST label.
+The existing measured A4 layout and print controls are reused. There is no new
+export endpoint. Future operational exports/reports must filter `is_test = false`.
+
+**Delete** on a TEST row confirms removal of that whole test team. Any allowed
+editorial admin can remove tests; real deletion remains super-admin-only.
+Cleanup removes linked pending attempts and cascade-dependent confirmation
+challenges. It refuses mixed real/test teams or unexpected result references
+instead of deleting valuable linked data. Creation and cleanup write audit log
+entries with actor IDs, creator IDs and affected registration IDs/numbers.
+Shared contact values do not identify a test. Public submission never gains a
+bypass from either dummy contact and still requires its normal verification.
+
+## Verification performed
+
+All existing migrations plus the new migration applied to a disposable PGlite
+PostgreSQL database. Supabase Auth/Storage schema interfaces were stubbed;
+actual project tables, functions, grants, RLS and registration triggers were
+loaded from repository migrations. `supabase/tests/admin_test_participation.sql`
+then passed with rolled-back synthetic fixtures. It covers:
+
+- Editor, executive admin and superadmin creation and deletion.
+- Missing identity, legacy contributor and anonymous RPC rejection.
+- Retry idempotency, class rejection, duplicate team member rejection and
+  whole-team cleanup with real records preserved.
+- Phone normalization, immediate TEST readiness, creator/remover audit entries.
+- Exclusion from exact-number, email and phone public lookup and result search.
+- Rejection of test result links and forged result member IDs.
+- Public dummy-contact submissions remaining pending; real duplicate claim
+  checks ignoring test contacts; no test confirmation challenges.
+
+Focused TypeScript tests cover roster validation, category boundaries,
+University/Open to All, Project Display, team size/institution requirements,
+shared guardian contact validation and default test exclusion.
+
+This verifies database behavior in isolation. It does **not** claim live
+production role testing, SMTP delivery, authenticated browser interaction,
+mobile screenshots or visual PDF inspection. No real emails, production
+registrations or production settings were changed. Those browser workflows
+should be smoke-tested on a deliberately accessible staging deployment after
+applying the migration. The same role-guarded code runs on localhost and Vercel;
+there is no hostname-based bypass.
