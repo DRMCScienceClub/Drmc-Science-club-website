@@ -340,6 +340,8 @@ async function syncFestivalRelations(
   supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
   festivalId: string,
   values: Record<string, unknown>,
+  deleteRemovedSegmentRegistrations = false,
+  removedSegmentSlugs: string[] = [],
 ) {
   // All active editorial roles synchronize the relational programme tables.
 
@@ -356,9 +358,16 @@ async function syncFestivalRelations(
   if(readError)throw new Error("Cannot read existing segments.");
   const kept=new Set(segments.map(segment=>String(segment.slug)));
   const removed=previous.filter(segment=>!kept.has(segment.slug)).map(segment=>segment.id);
-  if(removed.length){
-    const {error}=await supabase.from("festival_segments").delete().eq("festival_id",festivalId).in("id",removed);
-    if(error)throw new Error("Cannot remove obsolete segments.");
+  if(removed.length || removedSegmentSlugs.length){
+    const {error}=await supabase.rpc("remove_festival_segments",{
+      p_festival_id:festivalId,
+      p_segment_ids:removed,
+      p_segment_slugs:removedSegmentSlugs,
+      p_delete_registrations:deleteRemovedSegmentRegistrations,
+    });
+    if(error)throw new Error(error.code === "42501"
+      ? "Only a super admin can delete registrations while removing a segment. Choose to keep the registrations instead."
+      : `Cannot remove obsolete segments: ${error.message}`);
   }
 
   if (Array.isArray(segments) && segments.length) {
@@ -577,6 +586,7 @@ export async function saveCmsRecordAction(
     }
   }
   const id = typeof values.id === "string" && values.id ? values.id : null;
+  const segmentRemovalDecision = String(formData.get("segmentRemovalDecision") ?? "");
   let existingData: Record<string, unknown> = {};
   let existingPublishedAt: string | null = null;
   let existingSlug: string | null = null;
@@ -598,6 +608,44 @@ export async function saveCmsRecordAction(
       .maybeSingle();
     if (error) return { ok: false, message: `The record could not be loaded: ${error.message}` };
     if (typeof existing?.published_at === "string") existingPublishedAt = existing.published_at;
+  }
+
+  let deleteRemovedSegmentRegistrations = false;
+  if (resource.key === "festivals" && id) {
+    const submittedSegments = parseJsonField(values.segments_json, []) as Array<Record<string, unknown>>;
+    const { data: existingSegments, error: segmentsReadError } = await supabase
+      .from("festival_segments").select("id,slug,title").eq("festival_id", id);
+    if (segmentsReadError) return { ok: false, message: "Existing festival segments could not be checked before saving." };
+    const keptSlugs = new Set(submittedSegments.map((segment) => String(segment.slug ?? "")));
+    const previousBySlug = new Map<string, { title: string }>();
+    const legacySegments = Array.isArray(existingData.segments) ? existingData.segments as Array<Record<string, unknown>> : [];
+    for (const segment of legacySegments) {
+      const slug = String(segment.slug ?? "").trim();
+      if (slug && !keptSlugs.has(slug)) previousBySlug.set(slug, { title: String(segment.title ?? slug) });
+    }
+    for (const segment of existingSegments ?? []) {
+      if (!keptSlugs.has(segment.slug)) previousBySlug.set(segment.slug, { title: segment.title });
+    }
+    const removedSegments = [...previousBySlug.entries()].map(([slug, segment]) => ({ slug, ...segment }));
+    const affected = [] as Array<{ slug: string; title: string; registrations: number }>;
+    for (const segment of removedSegments) {
+      const { count, error } = await supabase.from("festival_registrations")
+        .select("id", { count: "exact", head: true }).eq("festival_id", id).eq("segment_slug", segment.slug);
+      if (error) return { ok: false, message: "Registrations linked to a removed segment could not be checked. No segment changes were saved." };
+      if ((count ?? 0) > 0) affected.push({ slug: segment.slug, title: segment.title, registrations: count ?? 0 });
+    }
+    if (affected.length && !["keep", "delete"].includes(segmentRemovalDecision)) {
+      const total = affected.reduce((sum, segment) => sum + segment.registrations, 0);
+      return {
+        ok: false,
+        message: `${total} registration${total === 1 ? " is" : "s are"} linked to segment${affected.length === 1 ? "" : "s"} being removed. Choose whether to keep or deliberately delete them.`,
+        segmentRemoval: affected,
+      };
+    }
+    if (segmentRemovalDecision === "delete" && identity.role !== "super_admin") {
+      return { ok: false, message: "Only a super admin can delete registrations. You can remove the segment and keep its registrations." };
+    }
+    deleteRemovedSegmentRegistrations = segmentRemovalDecision === "delete";
   }
 
   const publicData = publicDataFor(resource, values, existingData, id ?? undefined);
@@ -625,7 +673,16 @@ export async function saveCmsRecordAction(
 
   if (resource.key === "festivals" && savedId) {
     try {
-      await syncFestivalRelations(supabase, savedId, values);
+      const submittedSegments = parseJsonField(values.segments_json, []) as Array<Record<string, unknown>>;
+      const keptSlugs = new Set(submittedSegments.map((segment) => String(segment.slug ?? "")));
+      const previousSlugs = new Set<string>();
+      if (Array.isArray(existingData.segments)) {
+        for (const segment of existingData.segments as Array<Record<string, unknown>>) {
+          const slug = String(segment.slug ?? "").trim();
+          if (slug && !keptSlugs.has(slug)) previousSlugs.add(slug);
+        }
+      }
+      await syncFestivalRelations(supabase, savedId, values, deleteRemovedSegmentRegistrations, [...previousSlugs]);
     } catch (error) {
       return { ok: false, message: error instanceof Error ? error.message : "Festival relationships could not be synchronized." };
     }

@@ -158,6 +158,7 @@ function EditorField({ field, record, resource, errors, media }: { field: CmsFie
 function CmsEditorFormContent({
   resource,
   record,
+  role,
   media,
 }: {
   resource: CmsResource;
@@ -255,6 +256,35 @@ function CmsEditorFormContent({
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
+          {state.segmentRemoval && (
+            <section className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950" aria-labelledby="segment-registration-decision">
+              <h3 id="segment-registration-decision" className="font-extrabold">Choose what happens to these registrations</h3>
+              <ul className="mt-2 space-y-1 text-sm">
+                {state.segmentRemoval.map((segment) => (
+                  <li key={segment.title}>{segment.title}: {segment.registrations} registration{segment.registrations === 1 ? "" : "s"}</li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs leading-5">Keeping them preserves the records in Participants; their segment will appear by its saved segment name/slug. Deleting them is permanent and also removes linked pending verification records.</p>
+              <button
+                type="submit"
+                formAction={action}
+                name="segmentRemovalDecision"
+                value="keep"
+                disabled={pending || uploadBusy}
+                className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-teal-700 bg-teal-50 px-3 text-sm font-extrabold text-teal-900 hover:bg-teal-100 disabled:opacity-60"
+              >Remove segment and keep registrations</button>
+              {role === "super_admin" && (
+                <button
+                  type="submit"
+                  formAction={action}
+                  name="segmentRemovalDecision"
+                  value="delete"
+                  disabled={pending || uploadBusy}
+                  className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-red-300 bg-red-50 px-3 text-sm font-extrabold text-red-900 hover:bg-red-100 disabled:opacity-60"
+                >Delete registrations and segment</button>
+              )}
+            </section>
+          )}
           {state.message && (
             <div role={state.ok ? "status" : "alert"} className={`mb-4 hidden rounded-xl border px-3.5 py-3 text-xs font-bold leading-5 xl:block ${state.ok ? "border-teal-200 bg-teal-50 text-teal-800" : "border-red-200 bg-red-50 text-red-900"}`}>
               {state.message}

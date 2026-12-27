@@ -30,6 +30,7 @@ export type CmsFormResult = {
   ok: boolean;
   message: string;
   fieldErrors?: Record<string, string[]>;
+  segmentRemoval?: Array<{ title: string; registrations: number }>;
 };
 
 export function validateCmsForm(resource: CmsResource, formData: FormData) {
