@@ -51,33 +51,65 @@ export async function resolveInlineMediaValues(
     }).eq("id", id);
     if (updateError) throw new Error(`Published file metadata could not be saved: ${updateError.message}`);
     cache.set(id, publicUrl);
-    // The old staging file is detached after promotion. Public objects are never deleted here.
-    await supabase.storage.from("cms-staging").remove([asset.object_path]);
+    // Cleanup is best effort: a failed staging removal must not make a completed
+    // promotion look like a failed save. Public objects are never deleted here.
+    const { error: cleanupError } = await supabase.storage.from("cms-staging").remove([asset.object_path]);
+    if (cleanupError) console.warn("Staging media cleanup failed after publication.");
     return publicUrl;
   }
 
-  async function walk(value: unknown): Promise<unknown> {
-    if (typeof value === "string") return publishReference(value);
-    if (Array.isArray(value)) {
-      const items = [];
-      for (const item of value) items.push(await walk(item));
-      return items;
+  function collectReferences(value: unknown, ids: Set<string>) {
+    if (typeof value === "string") {
+      const match = referencePattern.exec(value);
+      if (match) ids.add(match[1].toLowerCase());
+    } else if (Array.isArray(value)) {
+      for (const item of value) collectReferences(item, ids);
+    } else if (value && typeof value === "object") {
+      for (const item of Object.values(value)) collectReferences(item, ids);
     }
+  }
+
+  const parsedJson = new Map<string, unknown>();
+  const ids = new Set<string>();
+  for (const [key, value] of Object.entries(resolved)) {
+    if (typeof value !== "string") continue;
+    if (key.endsWith("_json") && value.trim()) {
+      const parsed = JSON.parse(value);
+      parsedJson.set(key, parsed);
+      collectReferences(parsed, ids);
+    } else {
+      collectReferences(value, ids);
+    }
+  }
+
+  // Each file needs several remote storage calls. Bound concurrency so a large
+  // gallery does not turn a single save into dozens of serial network trips.
+  const pending = [...ids];
+  let next = 0;
+  const promotions = await Promise.allSettled(Array.from({ length: Math.min(4, pending.length) }, async () => {
+    while (next < pending.length) {
+      const id = pending[next++];
+      await publishReference(`media:${id}`);
+    }
+  }));
+  const failedPromotion = promotions.find(result => result.status === "rejected");
+  if (failedPromotion?.status === "rejected") throw failedPromotion.reason;
+
+  function replaceReferences(value: unknown): unknown {
+    if (typeof value === "string") {
+      const match = referencePattern.exec(value);
+      return match ? cache.get(match[1].toLowerCase()) ?? value : value;
+    }
+    if (Array.isArray(value)) return value.map(replaceReferences);
     if (value && typeof value === "object") {
-      const entries: Array<[string, unknown]> = [];
-      for (const [key, item] of Object.entries(value)) entries.push([key, await walk(item)]);
-      return Object.fromEntries(entries);
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceReferences(item)]));
     }
     return value;
   }
 
   for (const [key, value] of Object.entries(resolved)) {
-    if (typeof value !== "string") continue;
-    if (key.endsWith("_json") && value.trim()) {
-      resolved[key] = JSON.stringify(await walk(JSON.parse(value)));
-    } else {
-      resolved[key] = await publishReference(value);
-    }
+    if (parsedJson.has(key)) resolved[key] = JSON.stringify(replaceReferences(parsedJson.get(key)));
+    else if (typeof value === "string") resolved[key] = replaceReferences(value);
   }
   return resolved;
 }

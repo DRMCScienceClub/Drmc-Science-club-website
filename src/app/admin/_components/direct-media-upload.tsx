@@ -156,28 +156,43 @@ export function GalleryUpload({ photos, onChange, label }: { photos: GalleryPhot
     context?.setUploading(id, true);
     setError("");
     setMessage("");
-    const uploaded: GalleryPhoto[] = [];
+    const selected = Array.from(files);
+    const uploaded: Array<GalleryPhoto | undefined> = new Array(selected.length);
     try {
-      for (const [index, file] of Array.from(files).entries()) {
-        setProgress(`Uploading ${index + 1} of ${files.length}…`);
+      for (const file of selected) {
         if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) throw new Error(`${file.name}: choose a JPEG, PNG, WebP, or AVIF image.`);
         if (file.size > 1024 * 1024) throw new Error(`${file.name}: images must be 1 MB or smaller.`);
-        const form = new FormData();
-        form.set("file", file);
-        form.set("kind", "image");
-        form.set("alt_text", `${label} gallery photo`);
-        const response = await fetch("/api/admin/media", { method: "POST", body: form });
-        const result = response.headers.get("content-type")?.includes("application/json")
-          ? await response.json().catch(() => null) as { ok?: boolean; id?: string; width?: number; height?: number; message?: string } | null
-          : null;
-        if (!response.ok || !result?.ok || !result.id) throw new Error(result?.message ?? `${file.name}: upload failed (${response.status}).`);
-        uploaded.push({ src: `media:${result.id}`, alt: `${label} gallery photo`, width: result.width ?? 1600, height: result.height ?? 900 });
       }
-      setMessage(`${uploaded.length} ${uploaded.length === 1 ? "photo" : "photos"} uploaded. Save this record to attach them.`);
+      let next = 0;
+      let completed = 0;
+      async function uploadNext() {
+        while (next < selected.length) {
+          const index = next++;
+          const file = selected[index];
+          const form = new FormData();
+          form.set("file", file);
+          form.set("kind", "image");
+          form.set("alt_text", `${label} gallery photo`);
+          const response = await fetch("/api/admin/media", { method: "POST", body: form });
+          const result = response.headers.get("content-type")?.includes("application/json")
+            ? await response.json().catch(() => null) as { ok?: boolean; id?: string; width?: number; height?: number; message?: string } | null
+            : null;
+          if (!response.ok || !result?.ok || !result.id) throw new Error(result?.message ?? `${file.name}: upload failed (${response.status}).`);
+          uploaded[index] = { src: `media:${result.id}`, alt: `${label} gallery photo`, width: result.width ?? 1600, height: result.height ?? 900 };
+          setProgress(`Uploaded ${++completed} of ${selected.length} photos…`);
+        }
+      }
+      setProgress(`Uploading 0 of ${selected.length} photos…`);
+      const uploads = await Promise.allSettled(Array.from({ length: Math.min(3, selected.length) }, uploadNext));
+      const failedUpload = uploads.find(result => result.status === "rejected");
+      if (failedUpload?.status === "rejected") throw failedUpload.reason;
+      setMessage(`${completed} ${completed === 1 ? "photo" : "photos"} uploaded. Save this record to attach them.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Upload failed. Try again.");
     } finally {
-      if (uploaded.length) onChange([...photos, ...uploaded]);
+      const successful = uploaded.filter((photo): photo is GalleryPhoto => Boolean(photo));
+      if (successful.length) onChange([...photos, ...successful]);
+      if (successful.length && successful.length < selected.length) setMessage(`${successful.length} photos uploaded. They are ready to save; retry the remaining files.`);
       setProgress("");
       setBusy(false);
       context?.setUploading(id, false);
