@@ -19,6 +19,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbData, validCalendarDate } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 import { FestivalScheduleDay } from "./festival-schedule-day";
+import { FestivalGalleryMasonry } from "@/components/festival-gallery-masonry";
 import type {
   Festival,
   FestivalOrganization,
@@ -407,37 +408,22 @@ export default async function FestivalDetailPage({
             inverse
           />
           {festival.gallery.length > 0 ? (
-            <div className="mt-10 grid auto-rows-[210px] gap-4 sm:grid-cols-2 sm:auto-rows-[260px] lg:grid-cols-3">
-              {festival.gallery.map((image, index) => (
-                <figure
-                  key={`${image.src}-${index}`}
-                  className={`group relative overflow-hidden rounded-3xl border border-white/10 bg-navy-900 ${index === 0 ? "sm:col-span-2 lg:row-span-2 lg:min-h-[536px]" : ""}`}
+            <>
+              <div className="mt-10">
+                <FestivalGalleryMasonry
+                  images={festival.gallery.slice(0, 6)}
+                  posterArtwork={festival.recordStatus === "poster-verified"}
+                />
+              </div>
+              <div className="mt-7 flex justify-center">
+                <ButtonLink
+                  href={`/festivals/${encodeURIComponent(festival.slug)}/gallery`}
+                  variant="secondary"
                 >
-                  <Image
-                    src={image.src}
-                    alt=""
-                    fill
-                    sizes={
-                      index === 0
-                        ? "(min-width: 1024px) 66vw, 100vw"
-                        : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                    }
-                    className={
-                      festival.recordStatus === "poster-verified"
-                        ? "object-contain"
-                        : "object-cover transition-transform duration-700 group-hover:scale-[1.025]"
-                    }
-                  />
-                  {festival.recordStatus === "poster-verified" ? (
-                    <figcaption className="sr-only">{image.alt}</figcaption>
-                  ) : (
-                    <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/90 to-transparent px-5 pb-5 pt-16 text-xs font-semibold leading-5 text-slate-200">
-                      {image.alt}
-                    </figcaption>
-                  )}
-                </figure>
-              ))}
-            </div>
+                  Show more
+                </ButtonLink>
+              </div>
+            </>
           ) : (
             <div className="mt-10">
               <EmptyState

@@ -43,6 +43,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: festival.status === "completed" ? 0.7 : 0.9,
   }));
 
+  const festivalGalleryPages: MetadataRoute.Sitemap = festivals
+    .filter((festival) => isIndexableFestivalSlug(festival.slug) && festival.gallery.length > 0)
+    .map((festival) => ({
+      url: `${siteConfig.url}/festivals/${festival.slug}/gallery`,
+      changeFrequency: festival.status === "completed" ? "yearly" : "weekly",
+      priority: festival.status === "completed" ? 0.5 : 0.7,
+    }));
+
   const resultPages: MetadataRoute.Sitemap = festivals
     .filter((festival) => isIndexableFestivalSlug(festival.slug))
     .flatMap((festival) => festival.segments
@@ -72,5 +80,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticPages, ...activityPages, ...achievementPages, ...festivalPages, ...resultPages, ...magazinePages, ...mentorPages];
+  return [...staticPages, ...activityPages, ...achievementPages, ...festivalPages, ...festivalGalleryPages, ...resultPages, ...magazinePages, ...mentorPages];
 }
