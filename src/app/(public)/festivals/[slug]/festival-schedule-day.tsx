@@ -16,6 +16,7 @@ export function FestivalScheduleDay({ day, dayNumber }: { day: ScheduleDay; dayN
   const [moreBelow, setMoreBelow] = useState(false);
   const items = day.items.toSorted((a, b) => startMinutes(a.time) - startMinutes(b.time) || a.time.localeCompare(b.time));
   const scrollable = items.length > 6;
+  const showDayNumber = day.label.trim().toLocaleLowerCase() !== `day ${dayNumber}`.toLocaleLowerCase();
 
   useEffect(() => {
     if (!scrollable) return;
@@ -40,8 +41,8 @@ export function FestivalScheduleDay({ day, dayNumber }: { day: ScheduleDay; dayN
   return <article className="festival-schedule-day overflow-hidden rounded-3xl border border-surface-border bg-slate-50 shadow-card">
     <header className="flex items-center justify-between gap-4 border-b border-slate-200 bg-navy-950 px-6 py-5 text-white">
       <div>
-        <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-teal-300">Day {dayNumber}</p>
-        <h3 className="mt-1 font-display text-xl font-extrabold">{day.label}</h3>
+        {showDayNumber && <p className="text-xs font-extrabold uppercase tracking-[0.13em] text-teal-300">Day {dayNumber}</p>}
+        <h3 className={`${showDayNumber ? "mt-1 " : ""}font-display text-xl font-extrabold`}>{day.label}</h3>
       </div>
       <time dateTime={day.date} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-science-100">{day.date}</time>
     </header>
