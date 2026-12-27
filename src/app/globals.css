@@ -469,17 +469,18 @@ html.theme-dark .accent-text { background-image: linear-gradient(100deg, #70decf
   background-size: 38px 38px;
 }
 
-/* Columns pack the next photo directly below the previous one, regardless of
-   its aspect ratio. Grid rows left large holes below portrait artwork. */
 .festival-gallery-masonry {
-  columns: 2;
-  column-gap: .65rem;
+  display: grid;
+  grid-auto-flow: dense;
+  grid-auto-rows: 4px;
+  gap: 8px;
+  align-items: stretch;
 }
 .festival-gallery-masonry__item {
   width: 100%;
   min-width: 0;
-  margin: 0 0 .65rem;
-  break-inside: avoid;
+  min-height: 0;
+  margin: 0;
 }
 .festival-gallery-preview {
   position: relative;
@@ -517,19 +518,8 @@ html.theme-dark .accent-text { background-image: linear-gradient(100deg, #70decf
   box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
 }
 @media (min-width: 640px) {
-  .festival-gallery-masonry { columns: 3; column-gap: .75rem; }
-  .festival-gallery-masonry__item { margin-bottom: .75rem; }
   .festival-gallery-preview::after { height: 11rem; }
   .festival-gallery-preview-action { bottom: 1.4rem; }
-}
-@media (min-width: 900px) {
-  .festival-gallery-masonry { columns: 4; }
-}
-@media (min-width: 1200px) {
-  .festival-gallery-masonry { columns: 5; }
-}
-@media (min-width: 1500px) {
-  .festival-gallery-masonry { columns: 6; }
 }
 
 .admin-sidebar {
