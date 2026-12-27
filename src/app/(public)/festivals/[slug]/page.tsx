@@ -627,7 +627,7 @@ function FestivalHero({ festival }: { festival: Festival }) {
               className="absolute -inset-4 rotate-2 rounded-[2.25rem] border border-science-300/15 bg-white/[0.025]"
             />
             <div
-              className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-navy-900 shadow-2xl shadow-black/30"
+              className="relative border border-white/10 bg-navy-900 shadow-2xl shadow-black/30"
             >
               <Image
                 src={festival.coverImage.src}
