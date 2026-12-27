@@ -6,6 +6,8 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { requireAdmin } from "@/lib/auth";
 import { getCmsOverview } from "@/lib/cms/admin-repository";
 import { cmsResources } from "@/lib/cms/resources";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { MaintenanceToggle } from "@/app/admin/settings/maintenance/maintenance-toggle";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +40,14 @@ function formatDate(value: unknown) {
 export default async function AdminDashboardPage() {
   const identity = await requireAdmin("/admin");
   const overview = await getCmsOverview();
+  const canManageMaintenance = ["super_admin", "executive_admin", "editor"].includes(identity.role);
+  let maintenanceState: { enabled: boolean } | { unavailable: true } | null = null;
+  if (canManageMaintenance) {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.from("site_settings").select("value").eq("key", "maintenance_mode").maybeSingle();
+    const value = data?.value as { enabled?: unknown } | null;
+    maintenanceState = error || !data ? { unavailable: true } : { enabled: value?.enabled === true };
+  }
   const totalPublished = overview.counts.reduce((sum, item) => sum + item.published, 0);
   const totalDrafts = overview.counts.reduce((sum, item) => sum + item.drafts, 0);
 
@@ -63,7 +73,17 @@ export default async function AdminDashboardPage() {
           description="Review publication health, continue editorial work, and keep the public website accurate. Every mutation is authorised server-side and recorded in the audit history."
         />
 
-        <Link href="/admin/registration-sheets" className="mt-5 inline-block font-bold text-science-700 underline">Blank registration sheets</Link>
+        {maintenanceState && (
+          <div className="mt-7">
+            {"unavailable" in maintenanceState ? (
+              <section role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-5 text-sm font-semibold text-red-900">
+                The maintenance setting could not be loaded. No changes have been made. Check that the maintenance migration is applied, then reload this page.
+              </section>
+            ) : (
+              <MaintenanceToggle initialEnabled={maintenanceState.enabled} />
+            )}
+          </div>
+        )}
         <section aria-labelledby="dashboard-snapshot" className="mt-9">
           <h2 id="dashboard-snapshot" className="font-display text-xl font-extrabold tracking-[-0.02em] text-navy-950">Site snapshot</h2>
           <p className="mt-1 text-sm text-slate-500">Live counts from the protected Supabase workspace.</p>
