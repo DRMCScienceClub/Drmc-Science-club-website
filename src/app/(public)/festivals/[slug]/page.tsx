@@ -640,15 +640,9 @@ function FestivalHero({ festival }: { festival: Festival }) {
                 className="block h-auto w-full rounded-[inherit]"
               />
             </div>
-            {festival.recordStatus === "poster-verified" ? (
-              <figcaption className="mt-4 text-center text-xs font-semibold uppercase tracking-[0.12em] text-science-100">
-                Festival cover image
-              </figcaption>
-            ) : (
-              <figcaption className="absolute inset-x-0 bottom-0 rounded-b-[2rem] bg-gradient-to-t from-navy-950/90 to-transparent p-6 pt-20 text-xs font-semibold uppercase tracking-[0.12em] text-science-100">
-                Festival cover artwork
-              </figcaption>
-            )}
+            <figcaption className="mt-4 text-center text-xs font-semibold uppercase tracking-[0.12em] text-science-100">
+              {festival.recordStatus === "poster-verified" ? "Festival cover image" : "Festival cover artwork"}
+            </figcaption>
           </figure>
         </div>
       </Container>
