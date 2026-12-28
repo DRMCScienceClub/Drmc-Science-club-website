@@ -91,8 +91,8 @@ export default async function AchievementDetailPage({
                 <p className="mt-5 max-w-2xl text-lg font-semibold leading-8 text-science-200">{achievement.competition}</p>
                 <p className="mt-4 max-w-2xl leading-7 text-slate-300">{achievement.summary}</p>
               </div>
-              <figure className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/10 bg-black/20 shadow-2xl">
-                <Image src={achievement.image.src} alt={achievement.image.alt} fill priority sizes="(min-width: 1024px) 34vw, 100vw" className="object-contain" />
+              <figure className="overflow-hidden rounded-[2rem] border border-white/10 shadow-2xl">
+                <Image src={achievement.image.src} alt={achievement.image.alt} width={achievement.image.width} height={achievement.image.height} priority sizes="(min-width: 1024px) 34vw, 100vw" className="block h-auto w-full" />
               </figure>
             </div>
           </Container>
