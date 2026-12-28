@@ -11,7 +11,6 @@ function recipientLabel(recipients: string[]) {
 
 export function AchievementCard({ achievement }: { achievement: Achievement & { slug?: string } }) {
   const recipients = recipientLabel(achievement.recipients);
-  const isPoster = /poster|artwork|certificate/i.test(achievement.image.alt);
   const hasMetadata = Boolean(achievement.organizer || achievement.location);
   const date = achievementDate(achievement as unknown as Record<string, unknown>, achievement.id);
 
@@ -21,13 +20,13 @@ export function AchievementCard({ achievement }: { achievement: Achievement & { 
       data-reveal="up"
       className="surface-card group flex h-full scroll-mt-28 flex-col overflow-hidden rounded-3xl border border-surface-border shadow-card"
     >
-      <div className={`relative h-44 overflow-hidden sm:h-60 lg:h-64 ${isPoster ? "bg-slate-100" : "bg-navy-900"}`}>
+      <div className="relative h-44 overflow-hidden bg-navy-900 sm:h-60 lg:h-64">
         <Image
           src={achievement.image.src}
           alt={achievement.image.alt}
           fill
           sizes="(min-width: 1536px) 460px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className={isPoster ? "object-contain p-3 transition-transform duration-500 group-hover:scale-[1.015]" : "object-cover transition-transform duration-500 group-hover:scale-[1.015]"}
+          className="object-contain p-3"
         />
         <div className="absolute left-4 top-4">
           <StatusBadge tone={date.year ? "blue" : "slate"}>
