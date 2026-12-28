@@ -202,6 +202,31 @@ html.theme-dark .admin-workspace .bg-white {
 
 html.theme-dark .dark-canvas { background-color: #05080d; }
 
+/* Consistent blue CMS editor panels for grouped festival content and uploads. */
+.admin-blue-card { background: #eaf4fb; border-color: #d1dbe5; }
+.admin-blue-inner { background: #f8fbff; border-color: #dbe3eb; }
+html.theme-dark .admin-blue-card { background: var(--theme-surface); border-color: var(--theme-border); }
+html.theme-dark .admin-blue-inner { background: #0d263c; border-color: var(--theme-border); }
+
+/* Apply the same outer/inner treatment to every bordered CMS card. This is
+   limited to semantic card elements so inputs and buttons keep their own UI. */
+html:not(.theme-dark) .admin-workspace :is(section,article,aside)[class*="rounded-"][class*="border"]:is([class~="bg-white"],[class*="bg-slate-50"],[class*="bg-paper-50"]) {
+  background-color: #eaf4fb !important;
+  border-color: #d1dbe5 !important;
+}
+html:not(.theme-dark) .admin-workspace :is(section,article,aside) :is(section,article,aside)[class*="rounded-"][class*="border"]:is([class~="bg-white"],[class*="bg-slate-50"],[class*="bg-paper-50"]) {
+  background-color: #f8fbff !important;
+  border-color: #dbe3eb !important;
+}
+html.theme-dark .admin-workspace :is(section,article,aside)[class*="rounded-"][class*="border"]:is([class~="bg-white"],[class*="bg-slate-50"],[class*="bg-paper-50"]) {
+  background-color: var(--theme-surface) !important;
+  border-color: var(--theme-border) !important;
+}
+html.theme-dark .admin-workspace :is(section,article,aside) :is(section,article,aside)[class*="rounded-"][class*="border"]:is([class~="bg-white"],[class*="bg-slate-50"],[class*="bg-paper-50"]) {
+  background-color: #0d263c !important;
+  border-color: var(--theme-border) !important;
+}
+
 html.theme-dark .bg-paper-50, html.theme-dark .bg-paper-50\/95, html.theme-dark .bg-paper-100, html.theme-dark .bg-cream-50, html.theme-dark .bg-slate-50, html.theme-dark .bg-slate-50\/80, html.theme-dark .bg-\[\#f3f6f9\], html.theme-dark .bg-\[\#f3f7fa\], html.theme-dark .bg-\[\#f8fbfc\] { background-color: var(--theme-page) !important; }
 html.theme-dark .bg-white, html.theme-dark .bg-white\/95 { background-color: var(--theme-surface) !important; }
 html.theme-dark .bg-white\/70 { background-color: var(--theme-surface-muted) !important; }

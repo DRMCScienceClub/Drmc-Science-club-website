@@ -98,7 +98,7 @@ function MediaUrlField({ field, record, resource, errors, media }: { field: CmsF
     <div className="min-w-0 md:col-span-2">
       <label htmlFor={`cms-media-${field.name}`} className="text-sm font-extrabold text-navy-900">{label}</label>
       <div className="mt-2 grid min-w-0 gap-3 lg:grid-cols-[6rem_minmax(0,1fr)]">
-        <div className="relative grid size-24 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+        <div className="relative grid size-24 place-items-center overflow-hidden rounded-xl border admin-blue-inner">
           {previewable ? <Image src={url} alt="Selected cover preview" fill sizes="96px" className="object-contain p-2" /> : <Icon name="download" className="size-7 text-slate-300" />}
         </div>
         <div className="min-w-0 space-y-2">
@@ -125,7 +125,7 @@ function EditorField({ field, record, resource, errors, media }: { field: CmsFie
   }
   if (field.type === "checkbox") {
     return (
-      <label className="flex min-h-12 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4">
+      <label className="flex min-h-12 items-center gap-3 rounded-xl border admin-blue-inner px-4">
         <Checkbox name={field.name} defaultChecked={Boolean(record?.[field.name])} className="shrink-0" />
         <span><span className="block text-sm font-extrabold text-navy-900">{field.label}</span>{field.help && <span className="mt-0.5 block text-xs leading-5 text-slate-500">{field.help}</span>}</span>
       </label>
@@ -134,8 +134,9 @@ function EditorField({ field, record, resource, errors, media }: { field: CmsFie
 
   const className = "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-navy-950 shadow-sm placeholder:text-slate-400";
   const id = `cms-${field.name}`;
+  const notificationOrder = resource.key === "notifications" ? ({ tone: "md:order-1", link_label: "md:order-2", starts_at: "md:order-3", ends_at: "md:order-4", link_url: "md:order-5" } as Record<string, string>)[field.name] : undefined;
   return (
-    <div className={field.fullWidth ? "md:col-span-2" : undefined}>
+    <div className={[field.fullWidth ? "md:col-span-2" : "", notificationOrder].filter(Boolean).join(" ")}>
       <label htmlFor={id} className="text-sm font-extrabold text-navy-900">{field.label}{field.required && <span className="ml-1 text-red-600" aria-hidden="true">*</span>}</label>
       {field.type === "select" ? (
         <Select id={id} name={field.name} required={field.required} defaultValue={valueFor(field, record)} className={`mt-2 ${className}`}>
@@ -183,12 +184,12 @@ function CmsEditorFormContent({
   const uploadBusy = useDirectUploadBusy();
 
   return (
-    <form action={action} onSubmitCapture={(event) => { if (uploadBusy) event.preventDefault(); }} className="mt-7 grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+    <form action={action} onSubmitCapture={(event) => { if (uploadBusy) event.preventDefault(); }} className="mt-7 grid w-full min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <input type="hidden" name="resource" value={resource.key} />
       <input type="hidden" name="id" value={record?.id ?? ""} />
 
-      <div className="min-w-0 space-y-6">
-        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6" aria-labelledby="editor-content-heading">
+      <div className="w-full min-w-0 space-y-6">
+        <section className="min-w-0 rounded-2xl border admin-blue-card p-5 shadow-card sm:p-6" aria-labelledby="editor-content-heading">
           <div className="border-b border-slate-200 pb-4">
             <h2 id="editor-content-heading" className="font-display text-xl font-extrabold text-navy-950">Public content</h2>
             <p className="mt-1 text-sm leading-6 text-slate-500">The title, URL, summary, and presentation fields visible on the public website.</p>
@@ -201,7 +202,7 @@ function CmsEditorFormContent({
                 <FieldError messages={state.fieldErrors?.title} />
               </div>
             ) : field.name === "slug" ? (
-              <div key={field.name}>
+              <div key={field.name} className={resource.key === "notifications" ? "md:col-span-2" : undefined}>
                 <label htmlFor="cms-slug" className="text-sm font-extrabold text-navy-900">URL slug</label>
                 <input id="cms-slug" name="slug" value={slug} onChange={(event) => { setSlugEdited(true); setSlug(slugify(event.target.value)); }} className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm font-semibold text-navy-950 shadow-sm" />
                 <p className="mt-1.5 text-xs leading-5 text-slate-500">Generated from the title; you can edit it before saving.</p>
@@ -240,8 +241,8 @@ function CmsEditorFormContent({
         )}
       </div>
 
-      <aside className="space-y-5 xl:sticky xl:top-6">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
+      <aside className="w-full min-w-0 space-y-5 xl:sticky xl:top-6">
+        <section className="rounded-2xl border admin-blue-card p-5 shadow-card">
           <h2 className="font-display text-lg font-extrabold text-navy-950">Publication</h2>
           <label htmlFor="cms-status" className="mt-4 block text-sm font-extrabold text-navy-900">State</label>
           <Select id="cms-status" name="status" defaultValue={record?.status ?? "draft"} className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold text-slate-700">
@@ -255,7 +256,7 @@ function CmsEditorFormContent({
           </label>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
+        <section className="rounded-2xl border admin-blue-card p-5 shadow-card">
           {state.segmentRemoval && (
             <section className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950" aria-labelledby="segment-registration-decision">
               <h3 id="segment-registration-decision" className="font-extrabold">Choose what happens to these registrations</h3>

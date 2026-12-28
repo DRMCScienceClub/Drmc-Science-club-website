@@ -270,7 +270,7 @@ export const cmsResources: readonly CmsResource[] = [
       { name: "starts_at", label: "Starts", type: "datetime-local", required: true },
       { name: "ends_at", label: "Ends", type: "datetime-local" },
       { name: "link_label", label: "Link label", type: "text" },
-      { name: "link_url", label: "Link URL", type: "url" },
+      { name: "link_url", label: "Link URL", type: "url", fullWidth: true },
     ],
   },
 ] as const;

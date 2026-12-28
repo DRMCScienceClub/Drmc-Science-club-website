@@ -196,7 +196,7 @@ function ValueEditor({ value, path, label, resource, update, media }: {
   if (Array.isArray(value)) {
     const objectItems = value.some((item) => isObject(item)) || isObject(itemTemplate(path));
     return (
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
+      <section className="rounded-xl border admin-blue-inner p-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h4 className="text-sm font-extrabold text-navy-950">{label}</h4><p className="mt-0.5 text-xs text-slate-500">{value.length} {value.length === 1 ? "item" : "items"}</p></div><button type="button" onClick={() => update(path, [...value, itemTemplate(path)])} className="inline-flex min-h-9 items-center rounded-lg bg-science-700 px-3 text-xs font-extrabold text-white">+ Add item</button></div>
         <div className="mt-3 space-y-3">
           {value.map((item, index) => objectItems && isObject(item) ? (
@@ -218,7 +218,7 @@ function ValueEditor({ value, path, label, resource, update, media }: {
     const isImage = "src" in value && ("alt" in value || "width" in value || "height" in value);
     if (isImage) return <ImageEditor value={value} path={path} update={update} media={media} />;
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <div className="rounded-xl border admin-blue-inner p-4">
         <h4 className="text-sm font-extrabold text-navy-950">{label}</h4>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {Object.entries(value).filter(([childKey]) => !(resource === "festivals" && (["registration.status","registration.opensAt","registration.closesAt","status"].includes(normalizedPath([...path, childKey]))))).map(([childKey, child]) => (
@@ -265,7 +265,7 @@ export function VisualStructuredDataField({ resource, initialValue, media, error
   const update = (path: Path, value: JsonValue) => setData((current) => replaceAt(current, path, value) as JsonObject);
 
   return (
-    <section className="min-w-0 md:col-span-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <section className="min-w-0 md:col-span-2 rounded-2xl border admin-blue-card p-4 shadow-sm sm:p-5">
       <textarea name="data_json" value={JSON.stringify(data, null, 2)} readOnly hidden />
       <div className="border-b border-slate-200 pb-4"><h3 className="font-display text-lg font-extrabold text-navy-950">Additional page details</h3><p className="mt-1 text-xs leading-5 text-slate-600">These visual fields update the structured public page data. Existing unlisted metadata is preserved automatically.</p></div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">

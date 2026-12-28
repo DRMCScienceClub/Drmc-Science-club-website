@@ -116,7 +116,7 @@ export function FestivalOrganizationsField({
   })), null, 2);
 
   return (
-    <section className="min-w-0 md:col-span-2 rounded-2xl border border-science-200 bg-science-50/60 p-4 sm:p-5">
+    <section className="min-w-0 md:col-span-2 rounded-2xl border admin-blue-card p-4 sm:p-5">
       <textarea name={name} value={serialized} readOnly hidden />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -130,7 +130,7 @@ export function FestivalOrganizationsField({
           const isExpanded = expanded.has(organization.key);
           const panelId = `${name}-${organization.key}`;
           return (
-          <article key={organization.key} className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <article key={organization.key} className="min-w-0 overflow-hidden rounded-2xl border admin-blue-inner shadow-sm">
             <div className="flex min-w-0 items-center gap-2 p-2 sm:p-3">
               <button
                 type="button"
@@ -163,7 +163,7 @@ export function FestivalOrganizationsField({
 
             {isExpanded && <div id={panelId} className="border-t border-slate-100 p-4 sm:p-5">
             <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-[8rem_minmax(0,1fr)]">
-              <div className="relative grid size-32 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+              <div className="relative grid size-32 place-items-center overflow-hidden rounded-xl border admin-blue-inner">
                 {organization.logo?.src && !organization.logo.src.startsWith("media:") ? (
                   <Image src={organization.logo.src} alt={organization.logo.alt || ""} fill sizes="128px" className="object-contain p-2" />
                 ) : <Icon name="globe" className="size-8 text-slate-300" />}
@@ -199,7 +199,7 @@ export function FestivalOrganizationsField({
         )})}
 
         {!organizations.length && (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm font-semibold text-slate-500">No {label.toLowerCase()} added yet.</div>
+          <div className="rounded-xl border border-dashed admin-blue-inner px-4 py-8 text-center text-sm font-semibold text-slate-500">No {label.toLowerCase()} added yet.</div>
         )}
       </div>
 

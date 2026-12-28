@@ -99,7 +99,7 @@ export function DirectMediaUpload({ label, value, kind = "image", altText = "", 
   const displayedPreview = value.startsWith("media:") ? preview : value;
   const previewIsImage = mimeType ? mimeType.startsWith("image/") : kind === "image" || (kind === "either" && !/\.pdf($|\?)/i.test(displayedPreview));
   const displayName = filename || (value ? value.startsWith("media:") ? "Uploaded file" : value.split("/").at(-1) ?? value : "No file selected");
-  return <div className={`w-full min-w-0 rounded-xl border border-dashed p-3 ${dragging ? "border-science-500 bg-science-50" : "border-surface-border bg-slate-50/60"}`}
+  return <div className={`w-full min-w-0 rounded-xl border border-dashed p-3 ${dragging ? "border-science-500 admin-blue-card" : "border-science-300 admin-blue-card"}`}
     onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
     onDragLeave={() => setDragging(false)}
     onDrop={(event) => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files[0]); }}>
@@ -134,7 +134,7 @@ function GalleryThumbnail({ photo }: { photo: GalleryPhoto }) {
       .catch(() => undefined);
     return () => controller.abort();
   }, [photo.src]);
-  return <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
+  return <div className="relative aspect-[4/3] overflow-hidden rounded-lg admin-blue-inner">
     {preview ? <Image src={preview} alt={photo.alt || "Gallery photo"} fill sizes="(max-width: 640px) 45vw, 180px" className="object-contain" unoptimized={preview.includes("/storage/v1/object/sign/")} /> : <div className="grid h-full place-items-center text-xs text-slate-500">Preview unavailable</div>}
   </div>;
 }
@@ -199,7 +199,7 @@ export function GalleryUpload({ photos, onChange, label }: { photos: GalleryPhot
     }
   }
 
-  return <section className={`min-w-0 rounded-xl border border-dashed p-4 ${dragging ? "border-science-500 bg-science-50" : "border-surface-border bg-slate-50/60"}`}
+  return <section className={`min-w-0 rounded-xl border border-dashed p-4 ${dragging ? "border-science-500 admin-blue-card" : "border-science-300 admin-blue-card"}`}
     onDragOver={event => { event.preventDefault(); setDragging(true); }}
     onDragLeave={() => setDragging(false)}
     onDrop={event => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files); }}>
@@ -208,11 +208,11 @@ export function GalleryUpload({ photos, onChange, label }: { photos: GalleryPhot
       <button type="button" disabled={busy} onClick={() => input.current?.click()} className="min-h-11 rounded-lg bg-science-700 px-4 text-sm font-extrabold text-white disabled:opacity-50">{busy ? progress : "Upload photos"}</button>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple className="sr-only" tabIndex={-1} onChange={event => { if (event.target.files) void upload(event.target.files); event.target.value = ""; }} />
     </div>
-    {photos.length > 0 && <div className="mt-4 grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">{photos.map((photo, index) => <div key={`${photo.src}-${index}`} className="min-w-0 rounded-xl border border-surface-border bg-white p-2">
+    {photos.length > 0 && <div className="mt-4 grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">{photos.map((photo, index) => <div key={`${photo.src}-${index}`} className="min-w-0 rounded-xl border admin-blue-inner p-2">
       <GalleryThumbnail photo={photo} />
       <div className="mt-2 flex items-center justify-between gap-2"><span className="truncate text-xs font-semibold text-slate-600">Photo {index + 1}</span><button type="button" disabled={busy} onClick={() => onChange(photos.filter((_, itemIndex) => itemIndex !== index))} className="min-h-10 rounded-lg px-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50" aria-label={`Remove gallery photo ${index + 1}`}>Remove</button></div>
     </div>)}</div>}
-    {!photos.length && <p className="mt-4 rounded-lg border border-dashed border-surface-border px-4 py-6 text-center text-sm text-slate-600">No photos uploaded yet. You can also drop photos here.</p>}
+    {!photos.length && <p className="mt-4 rounded-lg border border-dashed admin-blue-inner px-4 py-6 text-center text-sm text-slate-600">No photos uploaded yet. You can also drop photos here.</p>}
     {message && <p role="status" className="mt-3 text-xs font-bold text-teal-700">{message}</p>}
     {error && <p role="alert" className="mt-3 text-xs font-bold text-red-700">{error}{photos.length > 0 ? " Photos already shown remain attached." : ""}</p>}
   </section>;
