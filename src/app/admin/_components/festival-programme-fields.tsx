@@ -4,7 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import { Select } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { Icon } from "@/components/ui/icon";
 import { assignSegmentSlugs } from "@/lib/cms/segment-slugs";
 import { registrationRules, registrationCategories, classRanges, fixedCategoryRules, offeredCategories, type CategoryRule } from "@/lib/segment-registration";
@@ -16,7 +16,7 @@ import { TimeInput } from "@/components/ui/time-input";
 
 type Segment = {
   id?: string;
-  resultCategories?:string; requiresProject?:boolean;
+  resultCategories?:string; requiresProject?:boolean; freeOlympiad?:boolean; olympiadPublished?:boolean; olympiadHeading?:string; olympiadSection?:boolean; olympiadEvents?:{name:string;description:string;groups:string[];enabled:boolean}[];
   registrationKind?: "standard"|"project-display";
   registrationMode?: string; minMembers?: number; maxMembers?: number; sameInstitution?: boolean;
   eligibleClasses?:string[]; categoryRules?:CategoryRule[]; allowMixedClasses?:boolean;
@@ -29,6 +29,24 @@ type Segment = {
   teamSize: string;
   fee: string;
 };
+type EditorSegment=Segment&{editorKey:number;saved:boolean};
+
+const DEFAULT_OLYMPIADS = [
+  {name:"Math Olympiad",groups:["Primary","Junior","Secondary","Senior"]},
+  {name:"Junior Science Olympiad",groups:["Primary","Junior","Secondary"]},
+  {name:"Biology Olympiad",groups:["Secondary","Senior"]},
+  {name:"Chemistry Olympiad",groups:["Secondary","Senior"]},
+  {name:"Physics Olympiad",groups:["Secondary","Senior"]},
+  {name:"Astronomy & Astrophysics Olympiad",groups:["Secondary","Senior"]},
+  {name:"IQ Test",groups:["Junior","Secondary","Senior"]},
+  {name:"Sci-Fi Crossword Matching",groups:["Junior","Secondary","Senior"]},
+];
+const OLYMPIAD_GROUPS=["Primary","Junior","Secondary","Senior"];
+function OlympiadsAdminPanel({segments,onChange,nextKeyRef,setExpanded}:{segments:EditorSegment[];onChange:Dispatch<SetStateAction<EditorSegment[]>>;nextKeyRef:MutableRefObject<number>;setExpanded:Dispatch<SetStateAction<number[]>>}){
+  const olympiads=segments.find(item=>item.olympiadSection);
+  const [collapsed,setCollapsed]=useState(false);
+  return <section className="rounded-xl border border-science-300 bg-science-50 p-4 text-navy-950"><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-bold">Olympiads segment</h3><p className="mt-1 text-sm text-slate-600">One festival segment and one participant registration, with multiple event choices.</p></div><div className="flex gap-2">{olympiads&&<button type="button" aria-expanded={!collapsed} onClick={()=>setCollapsed(value=>!value)} className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold">{collapsed?"Expand":"Collapse"} Olympiads</button>}{!olympiads&&<button type="button" onClick={()=>{const editorKey=nextKeyRef.current++;const rules=fixedCategoryRules(registrationCategories);const item:EditorSegment={editorKey,saved:false,id:crypto.randomUUID(),slug:"",title:"Olympiads",category:"Olympiads",summary:"Choose one or more Olympiad events.",instructions:"",eligibility:"",teamSize:"",fee:"Free",registrationMode:"closed",registrationKind:"standard",minMembers:1,maxMembers:1,sameInstitution:false,eligibleClasses:[...new Set(rules.flatMap(rule=>rule.classes))],categoryRules:rules,allowMixedClasses:false,olympiadSection:true,olympiadPublished:false,olympiadHeading:"Olympiads",olympiadEvents:DEFAULT_OLYMPIADS.map(event=>({name:event.name,description:"",groups:event.groups,enabled:true}))};onChange(current=>[...current,item]);setExpanded(current=>[...current,editorKey]);}} className="min-h-10 rounded-lg bg-science-700 px-4 text-sm font-bold text-white">Add Olympiads segment</button>}</div></div>{olympiads&&!collapsed&&<div className="mt-4 space-y-4"><div className="grid gap-3 sm:grid-cols-2"><TextInput label="Public heading" value={olympiads.olympiadHeading??"Olympiads"} onChange={value=>onChange(current=>current.map(item=>item.olympiadSection?{...item,olympiadHeading:value}:item))}/><label className="flex min-h-11 items-center gap-3 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold"><Checkbox checked={olympiads.olympiadPublished===true} onChange={event=>{const checked=event.currentTarget.checked;onChange(current=>current.map(item=>item.olympiadSection?{...item,olympiadPublished:checked}:item));}}/> Publish segment publicly</label><label className="flex min-h-11 items-center gap-3 rounded-lg border border-slate-300 bg-white px-3 text-sm font-bold"><Checkbox checked={olympiads.registrationMode==="individual"} onChange={event=>{const checked=event.currentTarget.checked;onChange(current=>current.map(item=>item.olympiadSection?{...item,registrationMode:checked?"individual":"closed"}:item));}}/> Open registration</label></div><button type="button" onClick={()=>onChange(current=>current.map(item=>item.olympiadSection?{...item,olympiadEvents:[...(item.olympiadEvents??[]),{name:"",description:"",groups:[],enabled:true}]}:item))} className="min-h-10 rounded-lg bg-science-700 px-4 text-sm font-bold text-white">+ Add Olympiad</button>{(olympiads.olympiadEvents??[]).map((event,index)=><div key={index} className="grid min-w-0 gap-3 rounded-lg border border-slate-300 bg-white p-3 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]"><div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-sm font-bold"><Checkbox checked={event.enabled} onChange={e=>{const enabled=e.currentTarget.checked;onChange(current=>current.map(item=>item.olympiadSection?{...item,olympiadEvents:item.olympiadEvents?.map((value,i)=>i===index?{...value,enabled}:value)}:item));}}/> Enabled</label><button type="button" onClick={()=>onChange(current=>current.map(item=>item.olympiadSection?{...item,olympiadEvents:item.olympiadEvents?.filter((_,i)=>i!==index)}:item))} className="min-h-9 rounded-lg px-2 text-sm font-bold text-red-700 underline">Remove</button></div><TextInput label="Event name" value={event.name} onChange={value=>onChange(current=>current.map(item=>item.olympiadSection?{...item,olympiadEvents:item.olympiadEvents?.map((row,i)=>i===index?{...row,name:value}:row)}:item))}/><div className="block min-w-0 text-xs font-extrabold">Eligible groups<div className="mt-1 grid w-full min-w-0 grid-cols-2 gap-2 rounded-lg border border-slate-300 bg-slate-50 p-2">{OLYMPIAD_GROUPS.map(group=><label key={group} className="flex min-h-10 min-w-0 flex-wrap items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-semibold leading-tight"><Checkbox checked={event.groups.includes(group)} onChange={e=>{const checked=e.currentTarget.checked;onChange(current=>current.map(item=>item.olympiadSection?{...item,olympiadEvents:item.olympiadEvents?.map((row,i)=>i===index?{...row,groups:checked?[...new Set([...row.groups,group])]:row.groups.filter(name=>name!==group)}:row)}:item));}}/><span className="min-w-0 break-words">{group}</span></label>)}</div></div><label className="block text-xs font-extrabold sm:col-span-3">Description<textarea value={event.description} onChange={e=>{const description=e.currentTarget.value;onChange(current=>current.map(item=>item.olympiadSection?{...item,olympiadEvents:item.olympiadEvents?.map((row,i)=>i===index?{...row,description}:row)}:item));}} className="mt-1 min-h-16 w-full rounded-lg border border-slate-300 p-2 text-sm"/></label></div>)}</div>}</section>;
+}
 
 function arrayFrom(value: string) {
   try {
@@ -82,7 +100,6 @@ function FieldShell({ title, description, count, children, addLabel, onAdd, erro
 }
 
 export function FestivalSegmentsField({ initialValue, errors, onChange }: { initialValue: string; errors?: string[]; onChange?: (segments: ScheduleSegment[]) => void }) {
-  type EditorSegment = Segment & { editorKey: number; saved: boolean };
   const nextKey = useRef(arrayFrom(initialValue).length);
   const lastErrors = useRef<string[] | undefined>(undefined);
   const [segments, setSegments] = useState<EditorSegment[]>(() => arrayFrom(initialValue).map((item, index) => {
@@ -91,7 +108,9 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
       editorKey: index, saved: true,
       id: typeof value.id === "string" ? value.id : undefined,
       slug: String(value.slug ?? ""), title: String(value.title ?? ""), category: String(value.category ?? ""),
-      resultCategories:String(value.resultCategories??""), requiresProject:value.requiresProject===true,
+      resultCategories:String(value.resultCategories??""), requiresProject:value.requiresProject===true, freeOlympiad:value.freeOlympiad===true,
+      olympiadPublished:value.olympiadPublished===true, olympiadHeading:String(value.olympiadHeading??"Free Olympiads"),
+      olympiadSection:value.olympiadSection===true, olympiadEvents:Array.isArray(value.olympiadEvents)?value.olympiadEvents as Segment["olympiadEvents"]:undefined,
       registrationKind:value.registrationKind==="project-display"?"project-display":"standard",
       registrationMode: String(value.registrationMode ?? ""), minMembers: value.minMembers==null?undefined:Number(value.minMembers),
       maxMembers: value.maxMembers==null?undefined:Number(value.maxMembers), sameInstitution: value.sameInstitution === true,
@@ -135,6 +154,7 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
   return (
     <FieldShell title="Festival segments" description="Add competitions, olympiads, exhibitions, workshops, and other programme segments." count={segments.length} addLabel="Add segment" onAdd={() => { const editorKey = nextKey.current++; setSegments((current) => [...current, { editorKey, saved: false, id: crypto.randomUUID(), slug: "", title: "", category: "", summary: "", instructions: "", eligibility: "", teamSize: "", fee: "" }]); setExpanded((current) => [...current, editorKey]); }} errors={errors}>
       <textarea name="segments_json" value={serialized} readOnly hidden />
+      <OlympiadsAdminPanel segments={segments} onChange={setSegments} nextKeyRef={nextKey} setExpanded={setExpanded}/>
       {segments.length > 0 && <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setExpanded(segments.map((segment) => segment.editorKey))} className="min-h-11 rounded-lg border border-surface-border bg-white px-4 text-sm font-bold text-navy-900 shadow-sm hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">Expand all</button>
         <button type="button" onClick={() => setExpanded([])} className="min-h-11 rounded-lg border border-surface-border bg-white px-4 text-sm font-bold text-navy-900 shadow-sm hover:bg-science-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700">Collapse all</button>
@@ -147,8 +167,8 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
               <span className="min-w-0"><span className="block break-words text-sm font-extrabold text-navy-950">{segment.title.trim() || "Untitled segment"}</span><span className="block text-xs font-bold text-slate-500">Segment {index + 1} · {expanded.includes(segment.editorKey) ? "Collapse" : "Expand"}</span></span>
             </button>
             <div className="flex flex-wrap gap-1">
-              <button type="button" disabled={index === 0} onClick={() => setSegments((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })} aria-label={`Move segment ${index + 1} up`} className="min-h-10 rounded-lg px-2 text-xs font-bold text-navy-900 hover:bg-science-50 disabled:opacity-40">Up</button>
-              <button type="button" disabled={index === segments.length - 1} onClick={() => setSegments((current) => { const next = [...current]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next; })} aria-label={`Move segment ${index + 1} down`} className="min-h-10 rounded-lg px-2 text-xs font-bold text-navy-900 hover:bg-science-50 disabled:opacity-40">Down</button>
+              <button type="button" onClick={() => { if(index===0)return; setSegments((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; }); }} aria-label={`Move segment ${index + 1} up`} className="min-h-10 rounded-lg px-2 text-xs font-bold text-navy-900 hover:bg-science-50">Up</button>
+              <button type="button" onClick={() => { if(index>=segments.length-1)return; setSegments((current) => { const next = [...current]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next; }); }} aria-label={`Move segment ${index + 1} down`} className="min-h-10 rounded-lg px-2 text-xs font-bold text-navy-900 hover:bg-science-50">Down</button>
               <button type="button" onClick={() => { if (segment.saved && !window.confirm(`Remove saved segment “${segment.title || `Segment ${index + 1}`}”? This change takes effect when you save the festival.`)) return; setSegments((current) => current.filter((item) => item.editorKey !== segment.editorKey)); setExpanded((current) => current.filter((key) => key !== segment.editorKey)); }} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-extrabold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"><Icon name="close" className="size-3.5" /> Remove</button>
             </div>
           </div>

@@ -72,6 +72,11 @@ export interface FestivalRegistration {
 
 export interface FestivalSegment {
   id?: string;
+  freeOlympiad?: boolean;
+  olympiadPublished?: boolean;
+  olympiadHeading?: string;
+  olympiadSection?: boolean;
+  olympiadEvents?: {name:string;description:string;groups:string[];enabled:boolean}[];
   registrationMode?: "individual" | "team" | "closed" | "";
   registrationKind?: "standard" | "project-display";
   minMembers?: number;

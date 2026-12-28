@@ -104,6 +104,9 @@ export default async function FestivalDetailPage({
   const publicResults = festival.results.filter(
     (result) => result.status === undefined || result.status === "published",
   );
+  const visibleSegments = festival.segments.filter(segment => !segment.olympiadSection || segment.olympiadPublished === true);
+  const olympiadSegments = visibleSegments.filter(segment => segment.olympiadSection);
+  const ordinarySegments = visibleSegments.filter(segment => !segment.olympiadSection);
 
   const usesPublishedProgramme =
     festival.segmentSource === "published-programme";
@@ -207,9 +210,9 @@ export default async function FestivalDetailPage({
                 : "Each segment tests a different scientific habit—from sustained investigation to fast reasoning and collaborative engineering."
             }
           />
-          {festival.segments.length > 0 ? (
+          {visibleSegments.length > 0 ? (
             <ol className="mt-6 flex flex-wrap justify-center gap-3 sm:mt-10 sm:gap-5">
-              {festival.segments.map((segment, index) => (
+              {ordinarySegments.map((segment, index) => (
                 <li
                   key={segment.slug}
                   id={`segment-${segment.slug}`}
@@ -285,6 +288,10 @@ export default async function FestivalDetailPage({
               />
             </div>
           )}
+          {olympiadSegments.length > 0 && <section className="mt-12" aria-labelledby="free-olympiads-heading">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><span className="eyebrow">Festival programme</span><h3 id="free-olympiads-heading" className="mt-2 font-display text-2xl font-extrabold tracking-tight text-navy-950">{olympiadSegments[0]?.olympiadHeading || "Free Olympiads"}</h3></div><p className="rounded-full border border-science-300 bg-science-50 px-4 py-2 text-sm font-bold text-science-800">{olympiadSegments.some(segment=>segment.registrationMode==="individual") ? "Registration open" : "Registration closed"}</p></div>
+            <ol className="flex flex-wrap justify-center gap-3 sm:gap-5">{olympiadSegments.map(segment=><li key={segment.slug} id={`segment-${segment.slug}`} className="surface-card flex min-w-0 w-full flex-col rounded-2xl border border-surface-border p-4 shadow-card sm:w-[calc((100%_-_1.25rem)/2)] sm:rounded-3xl sm:p-5"><span className="text-xs font-extrabold uppercase tracking-wider text-teal-700">Free registration</span><h4 className="mt-2 break-words font-display text-lg font-extrabold text-navy-950">{segment.olympiadHeading||"Olympiads"}</h4>{segment.summary&&<p className="mt-2 text-sm leading-6 text-slate-600">{segment.summary}</p>}<p className="mt-3 text-sm text-slate-600">{(segment.olympiadEvents??[]).filter(event=>event.enabled).map(event=>event.name).join(" · ")}</p><div className="mt-auto pt-4"><Link href={`/festivals/${festival.slug}/register/${encodeURIComponent(segment.slug)}`} className="inline-flex min-h-11 items-center rounded-lg bg-science-700 px-4 text-sm font-bold text-white hover:bg-science-800">{segment.registrationMode==="individual"?"Register once": "Registration closed"}</Link></div></li>)}</ol>
+          </section>}
         </Container>
       </section>
 

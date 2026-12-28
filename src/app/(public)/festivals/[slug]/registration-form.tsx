@@ -5,13 +5,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import {Select} from "@/components/ui/select";
-import {registrationClasses,categoriesForClass,projectTypesForGrade,type CategoryRule} from "@/lib/segment-registration";
+import {registrationClasses,categoriesForClass,categoryForClass,projectTypesForGrade,type CategoryRule} from "@/lib/segment-registration";
 import {contactPhoneHint,normalizeContactPhone} from "@/lib/registration-phone";
 import {registerParticipant} from "./registration-action";
 
-type Props={festival:string;segment:string;festivalTitle:string;segmentTitle:string;team:boolean;min:number;max:number;sameInstitution:boolean;eligibleClasses:string[];categoryRules:CategoryRule[];allowMixedClasses:boolean;registrationKind:"standard"|"project-display"};
+type Props={festival:string;segment:string;festivalTitle:string;segmentTitle:string;team:boolean;min:number;max:number;sameInstitution:boolean;eligibleClasses:string[];categoryRules:CategoryRule[];allowMixedClasses:boolean;registrationKind:"standard"|"project-display";olympiadEvents?:{name:string;description:string;groups:string[];enabled:boolean}[]};
 const field="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3";
-export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,team,min,max,sameInstitution,eligibleClasses,categoryRules,allowMixedClasses,registrationKind}:Props) {
+export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,team,min,max,sameInstitution,eligibleClasses,categoryRules,allowMixedClasses,registrationKind,olympiadEvents=[]}:Props) {
   const router=useRouter();
   const [ids,setIds]=useState(()=>Array.from({length:min},(_,i)=>i));
   const next=useRef(min),request=useRef(""),lock=useRef(false);
@@ -19,6 +19,7 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
   const [grades,setGrades]=useState<Record<number,string>>({});
   const [categories,setCategories]=useState<Record<number,string>>({});
   const [projectType,setProjectType]=useState("");
+  const [selectedOlympiads,setSelectedOlympiads]=useState<string[]>([]);
   const leaderGrade=grades[ids[0]]??"";
   const allowedProjectTypes=projectTypesForGrade(leaderGrade,registrationKind);
   return <form className="space-y-5" onSubmit={async e=>{
@@ -34,11 +35,13 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
     if(team && !allowMixedClasses && members.some(m=>m.grade!==members[0].grade || m.category!==members[0].category)){
       setMessage("All team members must have the same class and category for this segment.");return;
     }
+    const olympiads=ids.length?Array.from(data.getAll("olympiads")).map(String):[];
+    if(olympiadEvents.length && !olympiads.length){setMessage("Choose at least one Olympiad.");return;}
     lock.current=true;setBusy(true);setMessage("");
     try {
       request.current ||= crypto.randomUUID();
       const teamName=String(data.get("team")??"");
-      const result=await registerParticipant({festival,segment,request:request.current,team:teamName,projectType:String(data.get("projectType")??""),members,confirmed:data.get("confirmed")==="on",website:String(data.get("website")??"")});
+      const result=await registerParticipant({festival,segment,request:request.current,team:teamName,projectType:String(data.get("projectType")??""),members,olympiads,confirmed:data.get("confirmed")==="on",website:String(data.get("website")??"")});
       if(result.confirmationRef) router.push(`/festival-registration/confirm?ref=${encodeURIComponent(result.confirmationRef)}`);
       else setMessage(result.message??"Please check your details.");
     }catch{setMessage("Unable to confirm registration. Please retry.");}
@@ -62,6 +65,7 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
         {index>0 && ids.length>min && <button type="button" className="min-h-11 justify-self-start rounded-lg border border-red-300 bg-red-50 px-3 font-bold text-red-700 underline decoration-2 underline-offset-2 transition-colors hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600" onClick={()=>setIds(ids.filter(x=>x!==id))}>Remove member</button>}
       </section>)}
         {registrationKind==="project-display" && <label className="block">Project type {allowedProjectTypes.length>0&&<span className="text-red-600">*</span>}{allowedProjectTypes.length>0?<Select name="projectType" value={projectType} onChange={e=>setProjectType(e.target.value)} required><option value="">Select project type</option>{allowedProjectTypes.map(type=><option key={type} value={type}>{type}</option>)}</Select>:<span className="mt-1 block text-sm">No project type is available for {leaderGrade?`Class ${leaderGrade}`:"the selected class"}.</span>}</label>}
+      {olympiadEvents.length>0&&<fieldset className="rounded-2xl border border-surface-border p-4"><legend className="px-2 text-lg font-bold">Choose Olympiads</legend><p className="mb-3 text-sm text-slate-600">Select one or more events. Total: Free.</p><div className="grid gap-2 sm:grid-cols-2">{olympiadEvents.filter(event=>event.enabled&&event.groups.includes(categoryForClass(leaderGrade)??"")).map(event=><label key={event.name} className="flex items-start gap-3 rounded-xl border border-surface-border p-3"><Checkbox name="olympiads" value={event.name} checked={selectedOlympiads.includes(event.name)} onChange={e=>setSelectedOlympiads(current=>e.currentTarget.checked?[...current,event.name]:current.filter(name=>name!==event.name))}/><span><strong>{event.name}</strong>{event.description&&<span className="block text-sm text-slate-600">{event.description}</span>}</span></label>)}</div>{!leaderGrade&&<p className="text-sm text-slate-600">Choose a class to see eligible Olympiads.</p>}</fieldset>}
       {team && ids.length<max && <button type="button" className="min-h-11 rounded-xl border px-4 py-2 font-bold" onClick={()=>setIds([...ids,next.current++])}>Add member</button>}
       <label className="flex min-h-11 cursor-pointer items-start gap-3"><Checkbox name="confirmed" required className="mt-1"/> I confirm these details are accurate and this is not a duplicate registration. <span className="text-red-600">*</span></label>
       <button className="block min-h-12 w-full rounded-xl bg-navy-950 px-5 py-3 font-bold text-white sm:w-auto">{busy?"Submitting…":"Submit registration"}</button>

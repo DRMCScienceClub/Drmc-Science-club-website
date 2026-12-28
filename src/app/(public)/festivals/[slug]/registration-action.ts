@@ -4,10 +4,11 @@ import {createHmac} from "node:crypto";
 import {headers} from "next/headers";
 import {z} from "zod";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
-import {registrationClasses,registrationCategories,validateRegistrationSelection} from "@/lib/segment-registration";
+import {registrationClasses,registrationCategories,categoryForClass,validateRegistrationSelection} from "@/lib/segment-registration";
 import {normalizeContactPhone} from "@/lib/registration-phone";
 import {pendingReference,referenceHash,sendInitialPendingConfirmations} from "@/lib/registration-confirmation";
 import {lookupHash} from "@/lib/registration-lookup";
+import {validateOlympiadSelection,type OlympiadChoice} from "@/lib/olympiad-registration";
 
 const member = z.object({
   name:z.string().trim().min(2).max(120), institution:z.string().trim().min(2).max(180),
@@ -16,6 +17,7 @@ const member = z.object({
 });
 const submission=z.object({festival:z.string().min(1).max(200),segment:z.string().min(1).max(200),
   team:z.string().trim().max(100),projectType:z.string().max(40).default(""),request:z.uuid(),members:z.array(member).min(1).max(100),
+  olympiads:z.array(z.string().trim().min(1).max(120)).max(20).default([]),
   confirmed:z.literal(true),website:z.string().max(500).default("")});
 
 export async function registerParticipant(input:unknown) {
@@ -33,6 +35,16 @@ export async function registerParticipant(input:unknown) {
   const festivalData=festivalRow.data as {segments?:Array<Record<string,unknown>>};
   const settings=festivalData?.segments?.find(segment=>segment.slug===entry.segment);
   if(!settings) return {message:"Registration is unavailable for this segment."};
+  const isOlympiads=settings.olympiadSection===true;
+  if(isOlympiads&&settings.olympiadPublished!==true)return {message:"Olympiad registration is not available."};
+  let selectedOlympiads:string[]=[];
+  if(isOlympiads){
+    const config=Array.isArray(settings.olympiadEvents)?settings.olympiadEvents as OlympiadChoice[]:[];
+    const participantGroup=categoryForClass(entry.members[0]?.grade??"")??"";
+    const selectionError=validateOlympiadSelection(config,entry.olympiads,participantGroup);
+    if(selectionError)return {message:selectionError};
+    selectedOlympiads=entry.olympiads;
+  } else if(entry.olympiads.length) return {message:"Olympiad selections are only available in the Olympiads segment."};
   const selectionError=validateRegistrationSelection(settings,entry.members,entry.projectType);
   if(selectionError) return {message:selectionError==="invalid_project_type"?"Choose a project type available for this Project Display category.":"The selected class or category is not eligible for this segment."};
   const phones=entry.members.map(member=>member.phone ? normalizeContactPhone(member.phone) : null);
@@ -53,7 +65,7 @@ export async function registerParticipant(input:unknown) {
       const email=m.email;
       const name=m.name.normalize("NFKC").replace(/\s+/g," ").toLowerCase();
       const identity=[entry.festival,entry.segment,email,entry.request];
-      return {...m,projectType:entry.projectType,phone:phones[index],email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
+      return {...m,projectType:entry.projectType,selectedOlympiads,phone:phones[index],email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
     });
     const refs=members.map((_,index)=>referenceHash(pendingReference(entry.request,index+1)));
     const {data,error}=await client.rpc("create_pending_festival_registration",{
