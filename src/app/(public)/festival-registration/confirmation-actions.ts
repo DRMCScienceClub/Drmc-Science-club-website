@@ -3,8 +3,14 @@
 import { randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { confirmationContext, referenceHash, resendConfirmation, verifyPendingConfirmation } from "@/lib/registration-confirmation";
+import { confirmationContext, issueLocalTestCode, localTestCookieValue, referenceHash, resendConfirmation, verifyPendingConfirmation } from "@/lib/registration-confirmation";
 import { lookupCookie, lookupHash } from "@/lib/registration-lookup";
+import { isLocalDevelopmentRequest, localTestCodeHashInput, LOCAL_TEST_CODE, LOCAL_TEST_COOKIE } from "@/lib/local-registration-test";
+
+async function hasLocalTestReference(reference:string) {
+  if(!isLocalDevelopmentRequest(process.env.NODE_ENV,(await headers()).get("host"))) return false;
+  return (await cookies()).get(LOCAL_TEST_COOKIE)?.value===localTestCookieValue(reference);
+}
 
 export async function getConfirmation(reference:string) {
   return confirmationContext(reference);
@@ -15,6 +21,15 @@ export async function resendConfirmationCode(reference:string,team=false) {
   const header=await headers();
   const ip=header.get("x-forwarded-for")?.split(",")[0]?.trim()||header.get("x-real-ip")||"unknown";
   try {
+    if(!team&&await hasLocalTestReference(reference)) {
+      const state=await issueLocalTestCode(reference,lookupHash(`confirmation-ip:${ip}`));
+      const context=await confirmationContext(reference);
+      const message=state==="ready"?"Local test code 000000 is ready. No email was sent."
+        :state==="cooldown"?"Please wait before requesting another local test code."
+        :state==="limited"?"Too many requests. Please try again later."
+        :"Could not prepare a local test code. Please try again.";
+      return {message,context};
+    }
     const result=await resendConfirmation(reference,lookupHash(`confirmation-ip:${ip}`),team);
     const context=await confirmationContext(reference);
     const message=result.accepted
@@ -33,7 +48,8 @@ export async function verifyAndConfirmRegistration(reference:string,rawCode:stri
   if(!hash||!/^[0-9]{6}$/.test(code))return {state:"invalid",message:"Enter the six-digit code from your email."};
   try {
     const token=randomBytes(32).toString("hex");
-    const codeHash=lookupHash(`festival-confirmation-code:${reference}:${code}`),tokenHash=lookupHash(`token:${token}`);
+    const localTest=code===LOCAL_TEST_CODE && await hasLocalTestReference(reference);
+    const codeHash=lookupHash(localTest?localTestCodeHashInput(reference):`festival-confirmation-code:${reference}:${code}`),tokenHash=lookupHash(`token:${token}`);
     const pending=await verifyPendingConfirmation(reference,codeHash,tokenHash);
     const {data,error}=pending!==null?{data:pending,error:null}:await createSupabaseAdminClient().rpc("confirm_festival_registration",{
       p_ref_hash:hash,p_code_hash:codeHash,p_token_hash:tokenHash,

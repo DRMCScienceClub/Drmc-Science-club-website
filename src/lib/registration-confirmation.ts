@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { lookupHash, sendConfirmationCode } from "@/lib/registration-lookup";
 import {sendAndRecordRegistrationEmail} from "@/lib/resend-registration-email-core";
+import {localTestCodeHashInput,localTestCookieHashInput} from "@/lib/local-registration-test";
 
 const memberSchema = z.object({ id: z.uuid(), email: z.email(), number: z.string() });
 const issuedSchema=z.object({state:z.literal("ready"),challengeId:z.uuid(),codeExpiry:z.string(),participationDeadline:z.string()});
@@ -20,6 +21,17 @@ export function referenceForRegistration(id:string) { return lookupHash(`festiva
 export function pendingReference(request:string,position:number) { return lookupHash(`pending-festival-ref:${request}:${position}`); }
 export function referenceHash(reference:string) {
   return /^[a-f0-9]{64}$/.test(reference) ? lookupHash(`festival-confirmation-hash:${reference}`) : null;
+}
+export function localTestCookieValue(reference:string) { return lookupHash(localTestCookieHashInput(reference)); }
+
+export async function issueLocalTestCode(reference:string,ipKey:string) {
+  if(process.env.NODE_ENV!=="development") return "unavailable";
+  const hash=referenceHash(reference);
+  if(!hash) return "unavailable";
+  const {data,error}=await createSupabaseAdminClient().rpc("issue_pending_festival_code",{
+    p_ref_hash:hash,p_code_hash:lookupHash(localTestCodeHashInput(reference)),p_ip_key:ipKey,
+  });
+  return error?"failed":String(data?.state??"failed");
 }
 
 export async function ensureConfirmationReference(id:string) {

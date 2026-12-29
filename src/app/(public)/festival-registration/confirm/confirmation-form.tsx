@@ -8,7 +8,7 @@ import { getConfirmation, resendConfirmationCode, verifyAndConfirmRegistration }
 function dhaka(value:string|null) {
   return value?new Date(value).toLocaleString("en-BD",{timeZone:"Asia/Dhaka",dateStyle:"medium",timeStyle:"short"})+" (Dhaka time)":"Not available";
 }
-export function ConfirmationForm({reference,initial}:{reference:string;initial:ConfirmationContext}) {
+export function ConfirmationForm({reference,initial,localTest=false}:{reference:string;initial:ConfirmationContext;localTest?:boolean}) {
   const [context,setContext]=useState(initial),[code,setCode]=useState(""),[busy,setBusy]=useState(false);
   const [message,setMessage]=useState(""),[confirmed,setConfirmed]=useState(false),[alreadyRegistered,setAlreadyRegistered]=useState(false);
   const [now,setNow]=useState(0);
@@ -37,7 +37,7 @@ export function ConfirmationForm({reference,initial}:{reference:string;initial:C
     <div className="space-y-2"><h2 className="text-xl font-bold">{context.festival} · {context.segment}</h2>{context.number?<p>Registration No.: <strong>{context.number}</strong></p>:<p>A registration number will be assigned after verification.</p>}{context.team&&<p>Team/project: <strong>{context.team}</strong></p>}</div>
     {context.memberCount>1&&<p className="rounded-xl border border-surface-border p-4">Each team member receives a separate code and must confirm independently. Your code confirms only your own place.</p>}
     <div className="space-y-1 text-sm"><p>Confirm your participation by: <strong>{dhaka(context.participationDeadline)}</strong></p>{pending&&context.codeExpiry&&<p>Code expires: <strong>{dhaka(context.codeExpiry)}</strong></p>}</div>
-    {pending&&context.verification==="pending"&&<p role="status" className="rounded-xl border border-surface-border p-4">{message||(context.codeExpiry?"Check your inbox or spam folder for the six-digit verification code.":"Request a verification code to continue.")}</p>}
+    {pending&&context.verification==="pending"&&<p role="status" className="rounded-xl border border-surface-border p-4">{message||(localTest?(context.codeExpiry?"Local test code: 000000. No email was sent.":"Request a local test code to continue. No email will be sent."):(context.codeExpiry?"Check your inbox or spam folder for the six-digit verification code.":"Request a verification code to continue."))}</p>}
     {pending?<>
       <form onSubmit={event=>{event.preventDefault();void verify();}} className="space-y-4">
         <label className="block font-semibold">Six-digit verification code<input className="mt-2 block w-full rounded-xl border border-surface-border p-3" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={event=>setCode(event.target.value)}/></label>

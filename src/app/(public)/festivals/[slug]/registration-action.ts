@@ -1,13 +1,14 @@
 "use server";
 
 import {createHmac} from "node:crypto";
-import {headers} from "next/headers";
+import {cookies,headers} from "next/headers";
 import {z} from "zod";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {registrationClasses,registrationCategories,categoryForClass,validateRegistrationSelection} from "@/lib/segment-registration";
 import {normalizeContactPhone} from "@/lib/registration-phone";
-import {pendingReference,referenceHash,sendInitialPendingConfirmations} from "@/lib/registration-confirmation";
+import {issueLocalTestCode,localTestCookieValue,pendingReference,referenceHash,sendInitialPendingConfirmations} from "@/lib/registration-confirmation";
 import {lookupHash} from "@/lib/registration-lookup";
+import {isLocalDevelopmentRequest,isLocalTestContact,LOCAL_TEST_COOKIE} from "@/lib/local-registration-test";
 import {validateOlympiadSelection,type OlympiadChoice} from "@/lib/olympiad-registration";
 
 const member = z.object({
@@ -61,6 +62,8 @@ export async function registerParticipant(input:unknown) {
     const hash=(text:string)=>createHmac("sha256",secret).update(text).digest("hex");
     const requestHeaders=await headers();
     const address=requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || requestHeaders.get("x-real-ip") || "unknown";
+    const localTest=isLocalDevelopmentRequest(process.env.NODE_ENV,requestHeaders.get("host")) &&
+      isLocalTestContact(entry.members,entry.team);
     const members=entry.members.map((m,index)=>{
       const email=m.email;
       const name=m.name.normalize("NFKC").replace(/\s+/g," ").toLowerCase();
@@ -87,7 +90,19 @@ export async function registerParticipant(input:unknown) {
     const confirmationRef=pendingReference(entry.request,1);
     let deliveryMessage="We couldn’t send your code. Your details are saved temporarily. Please try again.";
     try {
-      if(pending.data.existing){
+      if(localTest){
+        const state=await issueLocalTestCode(confirmationRef,lookupHash(`confirmation-ip:${address}`));
+        if(state==="ready") {
+          (await cookies()).set(LOCAL_TEST_COOKIE,localTestCookieValue(confirmationRef),{
+            httpOnly:true,secure:false,sameSite:"strict",path:"/festival-registration",maxAge:24*60*60,
+          });
+          deliveryMessage="Local test code ready: enter 000000. No email was sent.";
+        } else if(state==="cooldown") {
+          deliveryMessage="Please wait before requesting another local test code.";
+        } else if(state==="limited") {
+          deliveryMessage="Too many test code requests. Please try again later.";
+        }
+      } else if(pending.data.existing){
         deliveryMessage="Your pending request is still available. Use the resend option if you need another code.";
       } else {
         const delivery=await sendInitialPendingConfirmations(entry.request,pending.data.id,lookupHash(`confirmation-ip:${address}`));
