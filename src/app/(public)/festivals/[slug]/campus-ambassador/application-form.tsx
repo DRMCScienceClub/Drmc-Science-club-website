@@ -2,6 +2,7 @@
 
 import {useActionState,useEffect,useState} from "react";
 import Image from "next/image";
+import {CaResendForm} from "@/app/(public)/festival-registration/ca/resend-form";
 import {submitCaApplication,type CaSubmissionState} from "./actions";
 
 const initial:CaSubmissionState={ok:false,message:""};
@@ -11,7 +12,7 @@ export function CaApplicationForm({festival}:{festival:string}) {
   const [state,action,pending]=useActionState(submitCaApplication,initial);
   const [preview,setPreview]=useState("");
   useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview);},[preview]);
-  if(state.ok) return <div role="status" className="surface-card rounded-2xl border border-surface-border p-6"><h2 className="text-xl font-bold">Application received</h2><p className="mt-3">{state.message}</p><p className="mt-3 font-mono font-bold">{state.reference}</p></div>;
+  if(state.ok) return <div role="status" className="surface-card rounded-2xl border border-surface-border p-6 text-center"><h2 className="text-xl font-bold">Application saved — verify your email</h2><p className="mt-3">{state.message}</p><p className="mt-3 font-mono font-bold">{state.reference}</p><p className="mt-3 text-sm">{state.emailDelivery==="accepted"?"The email provider accepted the verification request. Check your inbox or spam folder; inbox delivery is not guaranteed.":"We couldn't confirm that your verification email was sent. Your details remain pending; request another email below."}</p><p className="mt-4 text-sm">Your registration remains pending until you verify your email. Your QR code will then become available for ID card pickup at the festival desk.</p>{state.reference&&<CaResendForm reference={state.reference} email={state.email}/>}</div>;
   return <form action={action} className="surface-card space-y-6 rounded-3xl border border-surface-border p-5 shadow-card sm:p-8">
     <input type="hidden" name="festival" value={festival}/>
     <p className="text-sm text-slate-600">Fields marked <span className="font-bold text-red-600">*</span> are required. Your photo and answers are visible only to authorized festival administrators.</p>

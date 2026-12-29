@@ -203,6 +203,7 @@ html.theme-dark .admin-workspace .bg-white {
 html.theme-dark .dark-canvas { background-color: #05080d; }
 
 /* Consistent blue CMS editor panels for grouped festival content and uploads. */
+.club-qr-frame { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .admin-blue-card { background: #eaf4fb; border-color: #d1dbe5; }
 .admin-blue-inner { background: #f8fbff; border-color: #dbe3eb; }
 html.theme-dark .admin-blue-card { background: var(--theme-surface); border-color: var(--theme-border); }

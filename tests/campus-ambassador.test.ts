@@ -37,8 +37,9 @@ test("only existing admin editing roles may manage applications and view photos"
 });
 
 test("CA referral must be approved for the same festival",()=>{
-  const application={festival_id:"festival-a",status:"approved"};
+  const application={festival_id:"festival-a",status:"approved",email_verified_at:"2026-12-30T00:00:00Z"};
   assert.equal(validCaReferral(application,"festival-a"),true);
+  assert.equal(validCaReferral({...application,email_verified_at:null},"festival-a"),false);
   assert.equal(validCaReferral({...application,status:"pending"},"festival-a"),false);
   assert.equal(validCaReferral(application,"festival-b"),false);
   assert.equal(validCaReferral(null,"festival-a"),false);

@@ -5,8 +5,9 @@ import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {caApplicationSchema,caSettingsSchema,validCaPhotoInput} from "@/lib/campus-ambassador";
 import {normalizeContactPhone} from "@/lib/registration-phone";
 import {MAX_IMAGE_UPLOAD_BYTES,validateMediaBytes} from "@/lib/media/validation";
+import {sendCaVerification,type CaEmailDelivery} from "@/lib/ca-email-verification";
 
-export type CaSubmissionState={ok:boolean;message:string;reference?:string};
+export type CaSubmissionState={ok:boolean;message:string;reference?:string;email?:string;emailDelivery?:CaEmailDelivery};
 export async function submitCaApplication(_previous:CaSubmissionState,formData:FormData):Promise<CaSubmissionState> {
   const festivalSlug=String(formData.get("festival")??"");
   if(!/^[a-z0-9-]{1,200}$/.test(festivalSlug)) return {ok:false,message:"Invalid festival."};
@@ -48,5 +49,6 @@ export async function submitCaApplication(_previous:CaSubmissionState,formData:F
     await client.storage.from("ca-private").remove([path]);
     return {ok:false,message:error.code==="23505"?"An active application already exists for this email and festival.":"The application could not be saved. Please try again."};
   }
-  return {ok:true,message:"Your Campus Ambassador application was received. Save this reference for follow-up. It can be used for referrals only after approval.",reference};
+  const emailDelivery=await sendCaVerification(reference,parsed.data.email);
+  return {ok:true,message:"Your Campus Ambassador details were saved pending email verification. Save this reference for follow-up. It can be used for referrals only after email verification and admin approval.",reference,email:parsed.data.email,emailDelivery};
 }

@@ -1,7 +1,9 @@
 import Image from "next/image";
+import {ClubQrCode} from "@/components/features/club-qr-code";
+import {participantQrUrl} from "@/lib/registration-qr";
 export type RegistrationCardData={festival:string;segment:string;number:string;team:string;status:string;venue?:string;selectedOlympiads?:string[];schedule?:{date?:string;time?:string;venue?:string};members:{name:string;institution:string;grade:string|null;category:string;number?:string}[]};
 
-export function RegistrationCardContent({card,isTest=false}:{card:RegistrationCardData;isTest?:boolean}){return (
+export async function RegistrationCardContent({card,isTest=false}:{card:RegistrationCardData;isTest?:boolean}){return (
     <article className="registration-card rounded-2xl border border-surface-border bg-white p-7 text-navy-950 shadow-card sm:p-10">
       {isTest&&<p className="mb-5 rounded-lg border-2 border-amber-600 p-3 text-center font-extrabold">TEST REGISTRATION · NOT VALID FOR PARTICIPATION</p>}
       <header className="flex items-center justify-between gap-5 border-b border-slate-300 pb-6">
@@ -13,5 +15,6 @@ export function RegistrationCardContent({card,isTest=false}:{card:RegistrationCa
       {!!card.selectedOlympiads?.length&&<section className="mt-6 rounded-xl border border-slate-300 p-4"><h2 className="font-bold">Selected Olympiads</h2><ul className="mt-2 list-inside list-disc">{card.selectedOlympiads.map(name=><li key={name}>{name}</li>)}</ul></section>}
       <h2 className="mt-8 border-t border-slate-300 pt-5 font-bold">{card.team?"Team leader and members":"Participant"}</h2>
       <ol className="mt-3 space-y-3">{card.members.map((member,index)=><li key={`${member.name}-${index}`} className="break-inside-avoid rounded-lg border border-slate-300 p-3"><span className="font-bold">{index+1}. {member.name}</span>{card.team&&index===0?" (Team leader)":""}<span className="block text-sm">{member.institution}{member.grade?` · ${member.grade==="University"?"University":`Class ${member.grade}`}`:""}{member.category?` · ${member.category}`:""}</span></li>)}</ol>
+      {!isTest&&<div className="mt-7 flex justify-center border-t border-slate-300 pt-6"><ClubQrCode value={participantQrUrl(card.number)} label="Scan to open this registration card"/></div>}
     </article>
 );}

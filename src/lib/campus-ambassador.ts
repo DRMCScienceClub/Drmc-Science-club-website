@@ -50,8 +50,8 @@ export function publishedCaAwardResults(rows:Array<{award:string;recipient:strin
 export function canManageCampusAmbassadors(role:string|null|undefined) {
   return role==="editor" || role==="executive_admin" || role==="super_admin";
 }
-export function validCaReferral(application:{festival_id:string;status:string}|null|undefined,festivalId:string) {
-  return !!application && application.festival_id===festivalId && application.status==="approved";
+export function validCaReferral(application:{festival_id:string;status:string;email_verified_at:string|null}|null|undefined,festivalId:string) {
+  return !!application && application.festival_id===festivalId && application.status==="approved" && !!application.email_verified_at;
 }
 export function pendingMemberCaReferral(applicationId:string|null,memberIndex:number) {
   return memberIndex===0 ? applicationId : null;

@@ -30,7 +30,7 @@ export async function checkCaReference(festivalSlug:string,rawReference:string) 
   const client=createSupabaseAdminClient();
   const {data:festival,error:festivalError}=await client.from("festivals").select("id").eq("slug",festivalSlug).eq("status","published").maybeSingle();
   if(festivalError||!festival)return false;
-  const {data,error}=await client.from("campus_ambassador_applications").select("id,festival_id,status").eq("reference_code",code.data).maybeSingle();
+  const {data,error}=await client.from("campus_ambassador_applications").select("id,festival_id,status,email_verified_at").eq("reference_code",code.data).maybeSingle();
   return !error&&validCaReferral(data,festival.id);
 }
 
@@ -53,7 +53,7 @@ export async function registerParticipant(input:unknown) {
   if(entry.caReference){
     const code=caReferenceSchema.safeParse(entry.caReference);
     if(!code.success)return {message:"Enter a valid Campus Ambassador reference or leave it blank."};
-    const {data:ca,error:caError}=await client.from("campus_ambassador_applications").select("id,festival_id,status")
+    const {data:ca,error:caError}=await client.from("campus_ambassador_applications").select("id,festival_id,status,email_verified_at")
       .eq("reference_code",code.data).maybeSingle();
     if(caError||!validCaReferral(ca,festivalRow.id))return {message:"This Campus Ambassador reference is not approved for this festival. Check it or leave the field blank."};
     caApplicationId=ca!.id;
