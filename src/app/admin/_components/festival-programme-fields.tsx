@@ -175,7 +175,7 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
           {expanded.includes(segment.editorKey) && <div id={`segment-fields-${segment.editorKey}`} className="mt-4 grid min-w-0 gap-4 border-t border-surface-border pt-4 sm:grid-cols-2">
             {segmentError?.key === segment.editorKey && <p role="alert" className="text-sm font-bold text-red-700 sm:col-span-2">{segmentError.message}</p>}
             <TextInput id={`segment-title-${segment.editorKey}`} label="Title" value={segment.title} onChange={(value) => update(index, { title: value })} />
-            <TextInput label="Programme category (display)" value={segment.category} onChange={(value) => update(index, { category: value })} />
+            <div><TextInput label="Programme category (display)" placeholder="e.g. Olympiad, Exhibition, Display Competition" value={segment.category} onChange={(value) => update(index, { category: value })} /><p className="mt-1 text-xs font-normal text-slate-500">A label shown to visitors; choose one that describes this segment.</p></div>
             <TextInput label="Additional historical result categories (comma separated)" value={segment.resultCategories??""} onChange={value=>update(index,{resultCategories:value})}/>
             <label className="checkbox-choice self-end"><Checkbox checked={!!segment.requiresProject} onChange={e=>update(index,{requiresProject:e.target.checked})}/> Require project title for results</label>
             {segment.registrationMode!=="closed" && !registrationRules(segment) && <p className="sm:col-span-2 text-sm font-bold">Online registration needs setup. Choose a registration mode below and save the festival.</p>}
