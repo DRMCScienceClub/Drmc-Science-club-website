@@ -5,13 +5,9 @@ import { FestivalGalleryMasonry } from "@/components/festival-gallery-masonry";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { isIndexableFestivalSlug } from "@/lib/search-index";
-import { getFestival, getFestivals } from "@/lib/content";
+import { getFestival } from "@/lib/content";
 
 type Props = { params: Promise<{ slug: string }> };
-
-export async function generateStaticParams() {
-  return (await getFestivals()).map(({ slug }) => ({ slug }));
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;

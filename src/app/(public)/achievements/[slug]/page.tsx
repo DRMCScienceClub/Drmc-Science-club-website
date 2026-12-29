@@ -17,10 +17,6 @@ type AchievementPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export async function generateStaticParams() {
-  return (await getAchievements()).map(({ slug }) => ({ slug }));
-}
-
 export async function generateMetadata({
   params,
 }: AchievementPageProps): Promise<Metadata> {

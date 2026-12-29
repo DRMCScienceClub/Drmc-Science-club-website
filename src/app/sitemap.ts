@@ -5,6 +5,10 @@ import { getPublishedHomepageMentors } from "@/lib/content/mentors";
 import { isIndexableFestivalSlug } from "@/lib/search-index";
 import { publishedSegmentResults } from "@/lib/festival-results";
 
+// CMS pages change independently of deployments and Supabase may be unavailable
+// during a build. Generate the sitemap from published content at request time.
+export const dynamic = "force-dynamic";
+
 function validDate(value: string | undefined): Date | undefined {
   if (!value) return undefined;
   const date = new Date(value);

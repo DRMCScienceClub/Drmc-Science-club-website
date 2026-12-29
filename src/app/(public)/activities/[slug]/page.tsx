@@ -16,10 +16,6 @@ type ActivityPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export async function generateStaticParams() {
-  return (await getActivities()).map(({ slug }) => ({ slug }));
-}
-
 export async function generateMetadata({ params }: ActivityPageProps): Promise<Metadata> {
   const { slug } = await params;
   const activity = await getActivity(slug);

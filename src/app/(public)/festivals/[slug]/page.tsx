@@ -37,10 +37,6 @@ type FestivalPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export async function generateStaticParams() {
-  return (await getFestivals()).map(({ slug }) => ({ slug }));
-}
-
 export async function generateMetadata({
   params,
 }: FestivalPageProps): Promise<Metadata> {

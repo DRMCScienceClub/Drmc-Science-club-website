@@ -18,10 +18,6 @@ type MagazinePageProps = {
   params: Promise<{ year: string }>;
 };
 
-export async function generateStaticParams() {
-  return (await getMagazines()).map(({ year }) => ({ year: String(year) }));
-}
-
 export async function generateMetadata({
   params,
 }: MagazinePageProps): Promise<Metadata> {
