@@ -137,6 +137,10 @@ export interface FestivalOrganization {
 }
 
 export interface Festival {
+  campusAmbassador?: {
+    published:boolean; open:boolean; heading:string;
+    rewards:{name:string;description:string;availability:string;eligibility:string;active:boolean}[];
+  };
   publicationStatus?: "published" | "archived";
   resultsManaged?:boolean;
   slug: string;

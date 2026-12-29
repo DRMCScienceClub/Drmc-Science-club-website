@@ -7,13 +7,14 @@ export type Participant = {
   id:string; festival:string; event:string; category:string; name:string; institution:string;
   team:string; status:string; person:string|null; created:string;
   selectedOlympiads?:string[];
+  caReference?:string;
   festivalId:string; segment:string; session:string; venue:string;
 };
 export const initialFilters = {festivalId:"",segment:"",category:"",grade:"",status:"registered",recordType:"all",search:"",sort:"name"};
 export function matching(rows:Participant[], filters:typeof initialFilters) {
   const query = filters.search.trim().toLocaleLowerCase();
   return rows.filter(r => (filters.recordType==="all" || (filters.recordType==="test" ? r.isTest : !r.isTest)) && (["festivalId","segment","category","grade","status"] as const).every(k => !filters[k] || r[k]===filters[k])
-    && [r.name,r.number,r.id,r.institution,r.team,...(r.selectedOlympiads??[])].some(s=>s.toLocaleLowerCase().includes(query)))
+    && [r.name,r.number,r.id,r.institution,r.team,r.caReference??"",...(r.selectedOlympiads??[])].some(s=>s.toLocaleLowerCase().includes(query)))
     .sort((a,b)=>(filters.sort==="newest" ? b.created.localeCompare(a.created) :
       filters.sort==="institution" ? a.institution.localeCompare(b.institution) : a.name.localeCompare(b.name)) || a.id.localeCompare(b.id));
 }

@@ -10,6 +10,7 @@ import {issueLocalTestCode,localTestCookieValue,pendingReference,referenceHash,s
 import {lookupHash} from "@/lib/registration-lookup";
 import {isLocalDevelopmentRequest,isLocalTestContact,LOCAL_TEST_COOKIE} from "@/lib/local-registration-test";
 import {validateOlympiadSelection,type OlympiadChoice} from "@/lib/olympiad-registration";
+import {caReferenceSchema,pendingMemberCaReferral,validCaReferral} from "@/lib/campus-ambassador";
 
 const member = z.object({
   name:z.string().trim().min(2).max(120), institution:z.string().trim().min(2).max(180),
@@ -19,7 +20,19 @@ const member = z.object({
 const submission=z.object({festival:z.string().min(1).max(200),segment:z.string().min(1).max(200),
   team:z.string().trim().max(100),projectType:z.string().max(40).default(""),request:z.uuid(),members:z.array(member).min(1).max(100),
   olympiads:z.array(z.string().trim().min(1).max(120)).max(20).default([]),
+  caReference:z.string().trim().max(20).default(""),
   confirmed:z.literal(true),website:z.string().max(500).default("")});
+
+export async function checkCaReference(festivalSlug:string,rawReference:string) {
+  if(!/^[a-z0-9-]{1,200}$/.test(festivalSlug))return false;
+  const code=caReferenceSchema.safeParse(rawReference);
+  if(!code.success)return false;
+  const client=createSupabaseAdminClient();
+  const {data:festival,error:festivalError}=await client.from("festivals").select("id").eq("slug",festivalSlug).eq("status","published").maybeSingle();
+  if(festivalError||!festival)return false;
+  const {data,error}=await client.from("campus_ambassador_applications").select("id,festival_id,status").eq("reference_code",code.data).maybeSingle();
+  return !error&&validCaReferral(data,festival.id);
+}
 
 export async function registerParticipant(input:unknown) {
   const result=submission.safeParse(input);
@@ -31,11 +44,20 @@ export async function registerParticipant(input:unknown) {
   }
   const entry=result.data;
   const client=createSupabaseAdminClient();
-  const {data:festivalRow,error:festivalError}=await client.from("festivals").select("data").eq("slug",entry.festival).maybeSingle();
+  const {data:festivalRow,error:festivalError}=await client.from("festivals").select("id,data").eq("slug",entry.festival).maybeSingle();
   if(festivalError || !festivalRow) return {message:"Registration is temporarily unavailable. Please try again later."};
   const festivalData=festivalRow.data as {segments?:Array<Record<string,unknown>>};
   const settings=festivalData?.segments?.find(segment=>segment.slug===entry.segment);
   if(!settings) return {message:"Registration is unavailable for this segment."};
+  let caApplicationId:string|null=null;
+  if(entry.caReference){
+    const code=caReferenceSchema.safeParse(entry.caReference);
+    if(!code.success)return {message:"Enter a valid Campus Ambassador reference or leave it blank."};
+    const {data:ca,error:caError}=await client.from("campus_ambassador_applications").select("id,festival_id,status")
+      .eq("reference_code",code.data).maybeSingle();
+    if(caError||!validCaReferral(ca,festivalRow.id))return {message:"This Campus Ambassador reference is not approved for this festival. Check it or leave the field blank."};
+    caApplicationId=ca!.id;
+  }
   const isOlympiads=settings.olympiadSection===true;
   if(isOlympiads&&settings.olympiadPublished!==true)return {message:"Olympiad registration is not available."};
   let selectedOlympiads:string[]=[];
@@ -68,7 +90,7 @@ export async function registerParticipant(input:unknown) {
       const email=m.email;
       const name=m.name.normalize("NFKC").replace(/\s+/g," ").toLowerCase();
       const identity=[entry.festival,entry.segment,email,entry.request];
-      return {...m,projectType:entry.projectType,selectedOlympiads,phone:phones[index],email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
+      return {...m,projectType:entry.projectType,selectedOlympiads,caApplicationId:pendingMemberCaReferral(caApplicationId,index),phone:phones[index],email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
     });
     const refs=members.map((_,index)=>referenceHash(pendingReference(entry.request,index+1)));
     const {data,error}=await client.rpc("create_pending_festival_registration",{

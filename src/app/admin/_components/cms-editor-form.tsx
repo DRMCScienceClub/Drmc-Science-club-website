@@ -9,6 +9,7 @@ import Image from "next/image";
 import { useActionState, useCallback, useState } from "react";
 import { saveCmsRecordAction, type CmsFormResult } from "@/app/admin/actions";
 import { FestivalOrganizationsField } from "@/app/admin/_components/festival-organizations-field";
+import { CampusAmbassadorSettings } from "@/app/admin/_components/campus-ambassador-settings";
 import { MediaChoicePicker } from "@/app/admin/_components/media-choice-picker";
 import { DirectMediaUpload, DirectUploadProvider, useDirectUploadBusy } from "@/app/admin/_components/direct-media-upload";
 import {
@@ -70,6 +71,7 @@ function valueFor(field: CmsField, record: CmsRecord | null) {
     sponsors_json: "sponsors",
     partners_json: "partners",
     segments_json: "segments",
+    campus_ambassador_json: "campusAmbassador",
     schedule_json: "schedule",
     results_json: "results",
   };
@@ -222,6 +224,8 @@ function CmsEditorFormContent({
               />
             ) : field.name === "segments_json" ? (
               <FestivalSegmentsField key={field.name} initialValue={valueFor(field, record)} errors={state.fieldErrors?.[field.name]} onChange={onFestivalSegmentsChange}/>
+            ) : field.name === "campus_ambassador_json" ? (
+              <CampusAmbassadorSettings key={field.name} initialValue={valueFor(field, record)} errors={state.fieldErrors?.[field.name]}/>
             ) : field.name === "schedule_json" ? (
               <FestivalScheduleField key={field.name} initialValue={valueFor(field, record)} segments={festivalSegments} festivalStartsAt={festivalStartsAt} festivalEndsAt={festivalEndsAt} errors={state.fieldErrors?.[field.name]} />
             ) : resource.key === "festivals" && (field.name === "starts_at" || field.name === "ends_at") ? (

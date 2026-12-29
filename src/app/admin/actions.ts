@@ -22,6 +22,7 @@ import { canonicalSiteOrigin, invitationDestination, invitationTokenDigest, INVI
 import { invitationKindForAccount, newInvitationChallenge } from "@/lib/auth/admin-invitation-utils";
 import { mayAssignRole, mayManageAccount } from "@/lib/auth/admin-role-rules";
 import { resolveLegacySchedule, validateSchedule, type ScheduleDay, type ScheduleSegment } from "@/lib/festival-schedule";
+import {caSettingsSchema,defaultCaSettings} from "@/lib/campus-ambassador";
 
 export type { CmsFormResult } from "@/lib/cms/validation";
 
@@ -158,6 +159,7 @@ function publicDataFor(
           note: (data.registration as Record<string, unknown> | undefined)?.note ?? "Check the official club channels for updates.",
         },
         segments: parseJsonField(values.segments_json, data.segments ?? []),
+        campusAmbassador: caSettingsSchema.parse(parseJsonField(values.campus_ambassador_json, data.campusAmbassador ?? defaultCaSettings)),
         schedule: parseJsonField(values.schedule_json, data.schedule ?? []),
         results: existingData.results ?? [],
         resultsManaged: existingData.resultsManaged ?? !existingData.results,
@@ -503,6 +505,8 @@ export async function saveCmsRecordAction(
     }
   }
   if(resource.key==="festivals") {
+    const caSettings=caSettingsSchema.safeParse(parseJsonField(values.campus_ambassador_json,defaultCaSettings));
+    if(!caSettings.success) return {ok:false,message:"Check the Campus Ambassador settings and rewards.",fieldErrors:{campus_ambassador_json:[caSettings.error.issues[0]?.message??"Invalid Campus Ambassador settings."]}};
     const opens=isoOrNull(values.registration_opens_at);
     const closes=isoOrNull(values.registration_closes_at);
     if(opens && closes && closes<=opens) {

@@ -129,6 +129,7 @@ export const cmsResources: readonly CmsResource[] = [
         fullWidth: true,
         help: "JSON list of festival segments.",
       },
+      { name: "campus_ambassador_json", label: "Campus Ambassador", type: "json", fullWidth: true },
       {
         name: "schedule_json",
         label: "Schedule",

@@ -1,5 +1,6 @@
 import {requireRole} from "@/lib/auth";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {AdminShell} from "../_components/admin-shell";
 import {loadFestivals} from "../registration-sheets/source";
 import {Directory} from "./directory";
@@ -13,11 +14,19 @@ export default async function ParticipantsPage({searchParams}:{searchParams:Prom
   const {data:legacyReview,error:legacyError}=await client.rpc("registration_email_claim_conflicts");
   const festivalChoices=await loadFestivals();
   const festivals=new Map(festivalChoices.map(f=>[f.id,f]));
+  const caReferences=new Map<string,string>();
+  const caClient=createSupabaseAdminClient();
+  for(let offset=0;;offset+=500){
+    const {data,error}=await caClient.from("campus_ambassador_applications").select("id,reference_code").order("id").range(offset,offset+499);
+    if(error)throw new Error("Unable to load Campus Ambassador references.");
+    for(const app of data)caReferences.set(app.id,app.reference_code);
+    if(data.length<500)break;
+  }
   const rows:Participant[]=[];
   const persons=new Map<string,string>();
   let cursor="";
   for (;;) {
-    let query=client.from("festival_registrations").select("is_test,id,registration_number,grade,festival_id,segment_slug,category,participant_name,institution,team_name,status,email_verification_state,participant_key,created_at,attendance,group_id,selected_olympiads").order("id").limit(500);
+    let query=client.from("festival_registrations").select("is_test,id,registration_number,grade,festival_id,segment_slug,category,participant_name,institution,team_name,status,email_verification_state,participant_key,created_at,attendance,group_id,selected_olympiads,ca_application_id").order("id").limit(500);
     if(cursor) query=query.gt("id",cursor);
     const {data,error}=await query;
     if(error) throw new Error("Unable to load participant registrations.");
@@ -29,6 +38,7 @@ export default async function ParticipantsPage({searchParams}:{searchParams:Prom
         event:fest?.segments.find(s=>s.slug===r.segment_slug)?.title??r.segment_slug,category:r.category,
         number:r.registration_number,grade:r.grade,usesCategories:!!fest?.segments.find(s=>s.slug===r.segment_slug)?.categoryRules.length,
         name:r.participant_name,institution:r.institution,team:r.team_name,status:r.status,verification:r.email_verification_state,attendance:r.attendance,groupId:r.group_id,selectedOlympiads:Array.isArray(r.selected_olympiads)?r.selected_olympiads.filter((name):name is string=>typeof name==="string"):[],
+        caReference:r.ca_application_id?caReferences.get(r.ca_application_id):undefined,
         person:persons.get(r.participant_key)??null,created:r.created_at,venue:fest?.venue??"",session:fest?.session??""});
     }
     cursor=data[data.length-1].id;

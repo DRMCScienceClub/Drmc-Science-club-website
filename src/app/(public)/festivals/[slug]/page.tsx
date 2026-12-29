@@ -1,4 +1,5 @@
 import { PhonePreview } from "@/components/ui/phone-preview";
+import {festivalCaSettings} from "@/lib/campus-ambassador";
 import {groupResultsByCategory, publishedSegmentResults} from "@/lib/festival-results";
 import {FestivalResultDetails} from "@/components/festival-result-details";
 import type { Metadata } from "next";
@@ -104,6 +105,8 @@ export default async function FestivalDetailPage({
   const visibleSegments = festival.segments.filter(segment => !segment.olympiadSection || segment.olympiadPublished === true);
   const olympiadSegments = visibleSegments.filter(segment => segment.olympiadSection);
   const ordinarySegments = visibleSegments.filter(segment => !segment.olympiadSection);
+  const orderedSegments = [...olympiadSegments, ...ordinarySegments];
+  const caSettings=festivalCaSettings(festival.campusAmbassador);
 
   const usesPublishedProgramme =
     festival.segmentSource === "published-programme";
@@ -208,8 +211,8 @@ export default async function FestivalDetailPage({
             }
           />
           {visibleSegments.length > 0 ? (
-            <PhonePreview count={ordinarySegments.length} limit={4} label="segments" segments={ordinarySegments.map(({ slug, title }) => ({ slug, title }))}><ol className="mt-6 flex flex-wrap justify-center gap-3 sm:mt-10 sm:gap-5">
-              {ordinarySegments.map((segment, index) => (
+            <PhonePreview count={orderedSegments.length} limit={4} label="segments" segments={orderedSegments.map(({ slug, title }) => ({ slug, title }))}><ol className="mt-6 flex flex-wrap justify-center gap-3 sm:mt-10 sm:gap-5">
+              {orderedSegments.map((segment, index) => (
                 <li
                   key={segment.slug}
                   id={`segment-${segment.slug}`}
@@ -220,13 +223,14 @@ export default async function FestivalDetailPage({
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <span className="text-right text-[0.68rem] font-extrabold uppercase tracking-[0.12em] text-teal-700">
-                      {segment.category}
+                      {segment.olympiadSection ? "Olympiads" : segment.category}
                     </span>
                   </div>
                   <h3 className="mt-2 break-words font-display text-lg font-extrabold tracking-[-0.025em] text-navy-950 sm:mt-4 sm:text-xl">
-                    {segment.title}
+                    {segment.olympiadSection ? segment.olympiadHeading || segment.title : segment.title}
                   </h3>
                   {segment.summary?.trim() && <p className="mt-1 line-clamp-2 break-words text-sm leading-5 text-slate-600 sm:mt-2 sm:leading-6" title={segment.summary}>{segment.summary.trim().split(/\r?\n/)[0]}</p>}
+                  {segment.olympiadSection && <p className="mt-2 text-sm text-slate-600">Choose from {(segment.olympiadEvents??[]).filter(event=>event.enabled).length} Olympiads in one registration.</p>}
                   {(segment.eligibility || segment.teamSize || segment.fee || registrationRules(segment)) && (
                     <dl className="mt-3 grid gap-2 border-t border-surface-border pt-3 text-sm sm:mt-4 sm:pt-4">
                       {segment.eligibility && (
@@ -285,12 +289,10 @@ export default async function FestivalDetailPage({
               />
             </div>
           )}
-          {olympiadSegments.length > 0 && <section className="mt-12" aria-labelledby="free-olympiads-heading">
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><span className="eyebrow">Festival programme</span><h3 id="free-olympiads-heading" className="mt-2 font-display text-2xl font-extrabold tracking-tight text-navy-950">{olympiadSegments[0]?.olympiadHeading || "Free Olympiads"}</h3></div><p className="rounded-full border border-science-300 bg-science-50 px-4 py-2 text-sm font-bold text-science-800">{olympiadSegments.some(segment=>segment.registrationMode==="individual") ? "Registration open" : "Registration closed"}</p></div>
-            <ol className="flex flex-wrap justify-center gap-3 sm:gap-5">{olympiadSegments.map(segment=><li key={segment.slug} id={`segment-${segment.slug}`} className="surface-card flex min-w-0 w-full flex-col rounded-2xl border border-surface-border p-4 shadow-card sm:w-[calc((100%_-_1.25rem)/2)] sm:rounded-3xl sm:p-5"><span className="text-xs font-extrabold uppercase tracking-wider text-teal-700">Free registration</span><h4 className="mt-2 break-words font-display text-lg font-extrabold text-navy-950">{segment.olympiadHeading||"Olympiads"}</h4>{segment.summary&&<p className="mt-2 text-sm leading-6 text-slate-600">{segment.summary}</p>}<p className="mt-3 text-sm text-slate-600">{(segment.olympiadEvents??[]).filter(event=>event.enabled).map(event=>event.name).join(" · ")}</p><div className="mt-auto pt-4"><Link href={`/festivals/${festival.slug}/register/${encodeURIComponent(segment.slug)}`} className="inline-flex min-h-11 items-center rounded-lg bg-science-700 px-4 text-sm font-bold text-white hover:bg-science-800">{segment.registrationMode==="individual"?"Register once": "Registration closed"}</Link></div></li>)}</ol>
-          </section>}
         </Container>
       </section>
+
+      <section className="site-surface border-b border-surface-border py-8 sm:py-14"><Container><div className="surface-card relative overflow-hidden rounded-3xl border border-surface-border p-5 shadow-card sm:p-8"><div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full border border-science-300/30"/><div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-widest text-teal-700">Get involved · {festival.year}</p><h2 className="mt-2 font-display text-2xl font-extrabold text-navy-950 sm:text-3xl">{caSettings.heading}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Represent the festival at your institution and help students take part.</p><p className="mt-3 text-sm font-bold text-teal-700">{caSettings.open?"Applications open":"Registration not open yet"}</p></div><Link href={`/festivals/${festival.slug}/campus-ambassador`} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-science-700 px-5 font-bold text-white transition-colors hover:bg-science-800">{caSettings.open?"Apply to be a CA":"View details"} <span aria-hidden="true" className="ml-2">→</span></Link></div></div></Container></section>
 
       <section id="schedule" className="site-surface py-12 sm:py-24">
         <Container>

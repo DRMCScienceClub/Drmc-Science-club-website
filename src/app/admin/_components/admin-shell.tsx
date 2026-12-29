@@ -17,6 +17,7 @@ const adminNav: ReadonlyArray<{
   { label: "Festivals", href: "/admin/festivals", key: "festivals", icon: "atom" },
   { label: "Festival results", href: "/admin/results", key: "results", icon: "trophy", minimumRole: "editor" },
   { label: "Participants", href: "/admin/participants", key: "participants", icon: "users", minimumRole: "editor" },
+  { label: "Campus Ambassadors", href: "/admin/participants/campus-ambassadors", key: "campus-ambassadors", icon: "users", minimumRole: "editor" },
   { label: "Activities", href: "/admin/activities", key: "activities", icon: "flask" },
   { label: "Achievements", href: "/admin/achievements", key: "achievements", icon: "trophy" },
   { label: "Magazines", href: "/admin/magazines", key: "magazines", icon: "book" },

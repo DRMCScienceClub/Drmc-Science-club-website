@@ -1,4 +1,5 @@
 import "server-only";
+import {publishedCaAwardResults} from "@/lib/campus-ambassador";
 
 import {
   achievements as fallbackAchievements,
@@ -296,6 +297,16 @@ export async function getFestival(slug: string): Promise<Festival | undefined> {
     if(!response.ok)throw new Error("Unable to load published festival results.");
     const resultRows=await response.json() as Array<{segment_slug:string;position:string;recipient:string;institution:string;category:string;grade:string;result_type:"individual"|"team";is_tie:boolean;status:"published"}>;
     festival.results=festival.results.concat(resultRows.map(result=>({...result,segment:festival.segments.find(s=>s.slug===result.segment_slug)?.title??result.segment_slug,segmentSlug:result.segment_slug,position:result.position,recipient:result.recipient,institution:result.institution,category:result.category,grade:result.grade,resultType:result.result_type,isTie:result.is_tie,status:result.status})));
+  }
+  {
+    const search=new URLSearchParams({select:"award,recipient,institution,status",festival_id:`eq.${row.id}`,status:"eq.published"});
+    const response=await fetch(`${supabaseUrl}/rest/v1/campus_ambassador_awards?${search}`,{
+      headers:{apikey:supabaseKey!,Authorization:`Bearer ${supabaseKey}`,Accept:"application/json"},
+      next:{revalidate:300,tags:["content:festivals"]},
+    });
+    if(!response.ok)throw new Error("Unable to load published Campus Ambassador results.");
+    const caRows=await response.json() as Array<{award:string;recipient:string;institution:string;status:"published"}>;
+    festival.results=festival.results.concat(publishedCaAwardResults(caRows));
   }
   return festival;
 }
