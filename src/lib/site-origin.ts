@@ -1,5 +1,5 @@
 /** The public production origin, shared by metadata, email links and redirects. */
-export const PRODUCTION_SITE_ORIGIN = "https://drmcsc.org";
+export const PRODUCTION_SITE_ORIGIN = "https://www.drmcsc.org";
 
 export function validatedSiteOrigin(raw: string | undefined): string {
   if (!raw) throw new Error("NEXT_PUBLIC_SITE_URL must be configured as a site origin.");

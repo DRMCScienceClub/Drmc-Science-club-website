@@ -7,17 +7,18 @@ test("official production origin and local/preview overrides", () => {
   const previous = process.env.NEXT_PUBLIC_SITE_URL;
   try {
     delete process.env.NEXT_PUBLIC_SITE_URL;
-    assert.equal(configuredSiteOrigin(), "https://drmcsc.org");
-    assert.equal(PRODUCTION_SITE_ORIGIN, "https://drmcsc.org");
-    assert.equal(administratorConfirmUrl(), "https://drmcsc.org/auth/confirm");
-    assert.equal(administratorResetUrl(), "https://drmcsc.org/auth/reset-password");
-    assert.equal(participantConfirmationUrl("ref & 1"), "https://drmcsc.org/festival-registration/confirm?ref=ref+%26+1");
+    assert.equal(configuredSiteOrigin(), "https://www.drmcsc.org");
+    assert.equal(PRODUCTION_SITE_ORIGIN, "https://www.drmcsc.org");
+    assert.equal(administratorConfirmUrl(), "https://www.drmcsc.org/auth/confirm");
+    assert.equal(administratorResetUrl(), "https://www.drmcsc.org/auth/reset-password");
+    assert.equal(participantConfirmationUrl("ref & 1"), "https://www.drmcsc.org/festival-registration/confirm?ref=ref+%26+1");
     process.env.NEXT_PUBLIC_SITE_URL = "http://localhost:3000/";
     assert.equal(configuredSiteOrigin(), "http://localhost:3000");
     assert.equal(administratorConfirmUrl(), "http://localhost:3000/auth/confirm");
     assert.equal(participantConfirmationUrl("local"), "http://localhost:3000/festival-registration/confirm?ref=local");
     process.env.NEXT_PUBLIC_SITE_URL = "https://preview.example.org";
     assert.equal(configuredSiteOrigin(), "https://preview.example.org");
+    assert.equal(validatedSiteOrigin("https://www.drmcsc.org/"), "https://www.drmcsc.org");
     assert.equal(validatedSiteOrigin("https://drmcsc.org/"), "https://drmcsc.org");
   } finally {
     if (previous === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;

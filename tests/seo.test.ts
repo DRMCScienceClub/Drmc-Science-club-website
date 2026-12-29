@@ -10,7 +10,7 @@ test("breadcrumb URLs use the configured site origin and preserve hierarchy", ()
   assert.equal(data["@type"], "BreadcrumbList");
   assert.deepEqual(data.itemListElement.map((item) => item.position), [1, 2]);
   assert.deepEqual(data.itemListElement.map((item) => item.item), [
-    "https://drmcsc.org/", "https://drmcsc.org/festivals/example",
+    "https://www.drmcsc.org/", "https://www.drmcsc.org/festivals/example",
   ]);
 });
 

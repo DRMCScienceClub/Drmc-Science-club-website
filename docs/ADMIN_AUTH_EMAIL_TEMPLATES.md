@@ -7,9 +7,11 @@ set the following four templates. The invitation action passes the exact
 in Auth email metadata. Do not replace `{{ .RedirectTo }}` with a Preview URL.
 
 For the official production site, set Supabase Authentication → URL Configuration
-**Site URL** to `https://drmcsc.org` and add only
-`https://drmcsc.org/auth/confirm` and
-`https://drmcsc.org/auth/reset-password` as production Redirect URLs. The
+**Site URL** to `https://www.drmcsc.org` and add
+`https://www.drmcsc.org/auth/confirm` and
+`https://www.drmcsc.org/auth/reset-password` as production Redirect URLs. Keep
+the corresponding `https://drmcsc.org` callback URLs allowed during migration
+for links already emailed to administrators. The
 website passes `/auth/confirm` for new and renewed invitations and
 `/auth/reset-password` for reset requests. The recovery template below uses
 `{{ .SiteURL }}/auth/confirm`, so the Site URL must also be correct. Keep

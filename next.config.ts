@@ -22,7 +22,7 @@ if (supabaseUrl) {
 
 const nextConfig: NextConfig = {
   async redirects() {
-    return ["www.drmcsc.org", "drmc-science-club-website.vercel.app"].map((host) => ({
+    return ["drmcsc.org", "drmc-science-club-website.vercel.app"].map((host) => ({
       source: "/:path*",
       has: [{ type: "host" as const, value: host }],
       destination: `${PRODUCTION_SITE_ORIGIN}/:path*`,
