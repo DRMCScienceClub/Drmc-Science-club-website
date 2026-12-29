@@ -20,7 +20,7 @@ const surface = "rounded-2xl border border-surface-border bg-white p-4 shadow-ca
 
 function text(row: Row, key: string) { return String(row[key] ?? ""); }
 function labelField(label: string, name: string, value: string, onChange: (value: string) => void, options?: { required?: boolean; placeholder?: string }) {
-  return <label className="block min-w-0 text-sm font-bold text-navy-950">{label}{options?.required ? " *" : ""}<input className={input} name={name} value={value} required={options?.required} placeholder={options?.placeholder} onChange={event => onChange(event.target.value)} /></label>;
+  return <label className="block min-w-0 text-sm font-bold text-navy-950">{label}{options?.required ? " *" : ""}<input className={input} name={name} value={value} required={options?.required} placeholder={options?.placeholder ?? `Enter ${label.toLowerCase()}…`} onChange={event => onChange(event.target.value)} /><span className="mt-1 block text-xs font-normal text-slate-500">{name === "private" ? "Visible to admins only." : "Enter the details for this result; the example is not saved."}</span></label>;
 }
 
 function ResultPanel({ row, festival, segment, segments, sources, canDelete, autoExpand, onSaved }: {

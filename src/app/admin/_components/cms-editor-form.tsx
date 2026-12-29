@@ -133,6 +133,8 @@ function EditorField({ field, record, resource, errors, media }: { field: CmsFie
   }
 
   const className = "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-navy-950 shadow-sm placeholder:text-slate-400";
+  const examples: Record<string, string> = { edition: "e.g. 18th", festival_year: "e.g. 2027", venue: "e.g. Dhaka Residential Model College", location: "e.g. College auditorium", competition: "e.g. National Science Olympiad", achievement_year: "e.g. 2026", recipients: "e.g. Student Name, Team Name", registration_label: "e.g. Register now", link_label: "e.g. Read more", link_url: "https://example.com/page", message: "Write the notice visitors should read…", summary: "Write a short introduction for visitors…" };
+  const example = field.placeholder ?? examples[field.name] ?? (field.type === "url" ? "https://example.com/page" : `Enter ${field.label.toLowerCase()}…`);
   const id = `cms-${field.name}`;
   const notificationOrder = resource.key === "notifications" ? ({ tone: "md:order-1", link_label: "md:order-2", starts_at: "md:order-3", ends_at: "md:order-4", link_url: "md:order-5" } as Record<string, string>)[field.name] : undefined;
   return (
@@ -146,11 +148,11 @@ function EditorField({ field, record, resource, errors, media }: { field: CmsFie
       ) : field.type === "datetime-local" ? (
         <DatePicker id={id} name={field.name} type="datetime-local" required={field.required} defaultValue={valueFor(field, record)} className={`mt-2 ${className}`} />
       ) : field.type === "textarea" || field.type === "json" ? (
-        <textarea id={id} name={field.name} required={field.required} defaultValue={valueFor(field, record)} rows={field.type === "json" ? 10 : 4} spellCheck={field.type !== "json"} className={`mt-2 resize-y ${className} ${field.type === "json" ? "font-mono text-xs leading-5" : "leading-6"}`} />
+        <textarea id={id} name={field.name} required={field.required} defaultValue={valueFor(field, record)} placeholder={example} rows={field.type === "json" ? 10 : 4} spellCheck={field.type !== "json"} className={`mt-2 resize-y ${className} ${field.type === "json" ? "font-mono text-xs leading-5" : "leading-6"}`} />
       ) : (
-        <input id={id} name={field.name} type={field.type} required={field.required} defaultValue={valueFor(field, record)} placeholder={field.placeholder} className={`mt-2 ${className}`} />
+        <input id={id} name={field.name} type={field.type} required={field.required} defaultValue={valueFor(field, record)} placeholder={example} className={`mt-2 ${className}`} />
       )}
-      {field.help && <p className="mt-1.5 text-xs leading-5 text-slate-500">{field.help}</p>}
+      <p className="mt-1.5 text-xs leading-5 text-slate-500">{field.help ?? (field.type === "select" ? "Choose the option that matches this record." : field.type === "datetime-local" || field.type === "date" ? "Choose the date and time for this record." : "Example text is guidance only and is not saved.")}</p>
       <FieldError messages={errors} />
     </div>
   );
@@ -198,13 +200,14 @@ function CmsEditorFormContent({
             {resource.fields.map((field) => field.name === "title" ? (
               <div key={field.name} className="md:col-span-2">
                 <label htmlFor="cms-title" className="text-sm font-extrabold text-navy-900">Title <span className="text-red-600" aria-hidden="true">*</span></label>
-                <input id="cms-title" name="title" required value={title} onChange={(event) => { const next = event.target.value; setTitle(next); if (!slugEdited) setSlug(slugify(next)); }} className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-navy-950 shadow-sm" />
+                <input id="cms-title" name="title" required value={title} placeholder={`e.g. ${resource.singular === "festival" ? "DRMC National Science Carnival" : resource.singular === "activity" ? "Science workshop" : resource.singular === "achievement" ? "National Olympiad award" : resource.singular === "notification" ? "Festival registration update" : `New ${resource.singular}`}`} onChange={(event) => { const next = event.target.value; setTitle(next); if (!slugEdited) setSlug(slugify(next)); }} className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-navy-950 shadow-sm placeholder:text-slate-400" />
+                <p className="mt-1.5 text-xs leading-5 text-slate-500">Use the name visitors should see on the website.</p>
                 <FieldError messages={state.fieldErrors?.title} />
               </div>
             ) : field.name === "slug" ? (
               <div key={field.name} className={resource.key === "notifications" ? "md:col-span-2" : undefined}>
                 <label htmlFor="cms-slug" className="text-sm font-extrabold text-navy-900">URL slug</label>
-                <input id="cms-slug" name="slug" value={slug} onChange={(event) => { setSlugEdited(true); setSlug(slugify(event.target.value)); }} className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm font-semibold text-navy-950 shadow-sm" />
+                <input id="cms-slug" name="slug" value={slug} placeholder="e.g. science-workshop-2027" onChange={(event) => { setSlugEdited(true); setSlug(slugify(event.target.value)); }} className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm font-semibold text-navy-950 shadow-sm placeholder:text-slate-400" />
                 <p className="mt-1.5 text-xs leading-5 text-slate-500">Generated from the title; you can edit it before saving.</p>
                 <FieldError messages={state.fieldErrors?.slug} />
               </div>

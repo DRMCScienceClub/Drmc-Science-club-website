@@ -168,7 +168,7 @@ function ImageEditor({ value, path, update, media }: { value: JsonObject; path: 
             />
           </div>
         </div>
-        <label className="text-xs font-extrabold text-navy-900 sm:col-span-2">Alternative text<input value={String(value.alt ?? "")} onChange={(event) => update([...path, "alt"], event.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" /></label>
+        <label className="text-xs font-extrabold text-navy-900 sm:col-span-2">Alternative text<input value={String(value.alt ?? "")} onChange={(event) => update([...path, "alt"], event.target.value)} placeholder="Describe what the image shows" className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" /><span className="mt-1 block font-normal text-slate-500">Used by screen readers and when the image cannot load.</span></label>
         <label className="text-xs font-extrabold text-navy-900">Width<input type="number" min="1" value={Number(value.width ?? 1600)} onChange={(event) => update([...path, "width"], Number(event.target.value))} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" /></label>
         <label className="text-xs font-extrabold text-navy-900">Height<input type="number" min="1" value={Number(value.height ?? 900)} onChange={(event) => update([...path, "height"], Number(event.target.value))} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" /></label>
       </div>
@@ -237,6 +237,7 @@ function ValueEditor({ value, path, label, resource, update, media }: {
 
   const options = enumOptions(key);
   const long = key === "note" || key === "description" || String(value ?? "").length > 100;
+  const example = `Enter ${label.toLowerCase()}…`;
   return (
     <label className="block text-xs font-extrabold text-navy-900">{label}
       {options ? (
@@ -246,9 +247,9 @@ function ValueEditor({ value, path, label, resource, update, media }: {
       ) : key.toLowerCase().includes("date") ? (
         <DatePicker value={String(value ?? "")} onValueChange={(next) => update(path, next)} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
       ) : long ? (
-        <textarea value={String(value ?? "")} onChange={(event) => update(path, event.target.value)} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold leading-6" />
+        <textarea value={String(value ?? "")} onChange={(event) => update(path, event.target.value)} placeholder={example} rows={3} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold leading-6" />
       ) : (
-        <input type="text" value={String(value ?? "")} onChange={(event) => update(path, event.target.value)} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
+        <input type="text" value={String(value ?? "")} onChange={(event) => update(path, event.target.value)} placeholder={example} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
       )}
     </label>
   );

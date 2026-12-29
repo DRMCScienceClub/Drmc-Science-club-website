@@ -171,10 +171,10 @@ export function FestivalOrganizationsField({
 
               <div className="grid min-w-0 gap-4 sm:grid-cols-2">
                 <label className="text-xs font-extrabold text-navy-900">Organization name
-                  <input value={organization.name} onChange={(event) => update(index, { name: event.target.value })} required className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
+                  <input value={organization.name} placeholder="e.g. Science Foundation" onChange={(event) => update(index, { name: event.target.value })} required className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
                 </label>
                 <label className="text-xs font-extrabold text-navy-900">Public role
-                  <input value={organization.role} onChange={(event) => update(index, { role: event.target.value })} required className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
+                  <input value={organization.role} placeholder="e.g. Title sponsor" onChange={(event) => update(index, { role: event.target.value })} required className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
                 </label>
                 <label className="text-xs font-extrabold text-navy-900 sm:col-span-2">Website URL
                   <input type="url" value={organization.href ?? ""} onChange={(event) => update(index, { href: event.target.value })} placeholder="https://…" className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
@@ -190,7 +190,7 @@ export function FestivalOrganizationsField({
                   <input value={organization.logo?.src?.startsWith("media:") ? "" : organization.logo?.src ?? ""} onChange={(event) => updateLogo(index, { src: event.target.value })} placeholder={organization.logo?.src?.startsWith("media:") ? "Uploaded file attached · enter URL to replace" : "Enter an approved path"} className="mt-1.5 min-h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 font-mono text-xs font-semibold" />
                 </label>
                 <label className="text-xs font-extrabold text-navy-900 sm:col-span-2">Logo alternative text
-                  <input value={organization.logo?.alt ?? ""} onChange={(event) => updateLogo(index, { alt: event.target.value })} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
+                  <input value={organization.logo?.alt ?? ""} placeholder="Describe the organization logo" onChange={(event) => updateLogo(index, { alt: event.target.value })} className="mt-1.5 min-h-10 w-full rounded-lg border border-slate-300 px-3 text-sm font-semibold" />
                 </label>
               </div>
             </div>
