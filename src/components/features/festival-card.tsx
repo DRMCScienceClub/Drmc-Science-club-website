@@ -15,7 +15,7 @@ export function FestivalCard({
   const isArchivePoster = festival.recordStatus === "poster-verified";
 
   return (
-    <article data-reveal="up" className="surface-card group overflow-hidden rounded-3xl border border-surface-border shadow-card">
+    <article data-reveal="up" className="festival-entry surface-card group overflow-hidden rounded-3xl border border-surface-border shadow-card">
       <Link
         href={`/festivals/${festival.slug}`}
         className={cn(

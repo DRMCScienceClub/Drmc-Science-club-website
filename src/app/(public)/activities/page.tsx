@@ -1,3 +1,4 @@
+import { PhonePreview } from "@/components/ui/phone-preview";
 import type { Metadata } from "next";
 import { ActivityCard } from "@/components/features/activity-card";
 import { JoinCta } from "@/components/features/join-cta";
@@ -126,11 +127,11 @@ export default async function ActivitiesPage() {
               description="Programmes are ordered newest first by their published event date."
           />
           {completed.length > 0 ? (
-            <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <PhonePreview count={completed.length} limit={3} label="past activities"><div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {completed.map((activity) => (
                 <ActivityCard key={activity.slug} activity={activity} />
               ))}
-            </div>
+            </div></PhonePreview>
           ) : (
             <div className="mt-10">
               <EmptyState title="No completed activities yet" description="Programme recaps will appear here after they are published." />

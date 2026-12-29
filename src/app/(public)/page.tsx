@@ -1,3 +1,4 @@
+import { PhonePreview } from "@/components/ui/phone-preview";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -151,9 +152,9 @@ export default async function HomePage() {
             <ButtonLink href="/activities" variant="outline" className="self-start sm:shrink-0">View all activities</ButtonLink>
           </div>
           {activities.length > 0 ? (
-            <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <PhonePreview count={activities.length} limit={1} label="activities"><div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {activities.map((activity) => <ActivityCard key={activity.slug} activity={activity} />)}
-            </div>
+            </div></PhonePreview>
           ) : <div className="mt-10"><EmptyState /></div>}
         </Container>
       </section>
@@ -171,11 +172,11 @@ export default async function HomePage() {
             </ButtonLink>
           </div>
           {achievements.length > 0 ? (
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <PhonePreview count={achievements.length} limit={1} label="achievements"><div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {achievements.map((achievement) => (
                 <AchievementCard key={achievement.id} achievement={achievement} />
               ))}
-            </div>
+            </div></PhonePreview>
           ) : (
             <div className="mt-10">
               <EmptyState title="Achievement archive being prepared" />
@@ -194,7 +195,7 @@ export default async function HomePage() {
             </div>
           </div>
           {archive.length > 0 ? (
-            <div className="mt-10 grid gap-6 lg:grid-cols-2">{archive.map((item) => <FestivalCard key={item.slug} festival={item} compact />)}</div>
+            <PhonePreview count={archive.length} limit={1} label="past festivals"><div className="mt-10 grid gap-6 lg:grid-cols-2">{archive.map((item) => <FestivalCard key={item.slug} festival={item} compact />)}</div></PhonePreview>
           ) : <div className="mt-10"><EmptyState title="The archive is being prepared" /></div>}
         </Container>
       </section>
@@ -202,7 +203,7 @@ export default async function HomePage() {
       {magazine && (
         <section className="dark-canvas relative overflow-hidden py-12 text-white sm:py-24">
           <Container className="grid items-center gap-12 lg:grid-cols-[.82fr_1.18fr] lg:gap-20">
-            <div data-reveal="from-left" className="relative mx-auto w-full max-w-[340px]">
+            <div data-reveal="from-left" className="relative mx-auto w-full max-w-[340px] max-sm:max-w-44">
               <div aria-hidden="true" className="absolute -inset-5 rotate-3 rounded-[2rem] border border-gold-300/25 bg-gold-300/5" />
               <div className="relative aspect-[3/4] overflow-hidden rounded-2xl shadow-2xl shadow-black/30">
                 <Image src={magazine.coverImage.src} alt={magazine.coverImage.alt} fill sizes="(min-width: 1024px) 340px, 80vw" className="object-cover" />
@@ -263,7 +264,7 @@ export default async function HomePage() {
       <section className="dark-canvas border-y border-white/10 py-12 text-white sm:py-20">
         <Container>
           <SectionHeading eyebrow="Published archive" title="Explore the club's published records." align="center" inverse />
-          <dl className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="club-stats mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {stats.map((stat, index) => (
               <div data-reveal="scale" key={stat.label} className="glass-panel relative overflow-hidden rounded-2xl p-7 text-center sm:p-8">
                 <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-0.5 ${["bg-teal-300", "bg-gold-300", "bg-violet-300", "bg-science-300"][index % 4]}`} />
@@ -302,7 +303,7 @@ function HeroBackdrop() {
 function FeaturedFestival({ festival }: { festival: Festival }) {
   return (
     <article data-reveal="scale" className="group grid overflow-hidden rounded-[2rem] border border-paper-200 bg-navy-950 shadow-soft lg:grid-cols-[1.08fr_.92fr]">
-      <Link href={`/festivals/${festival.slug}`} className="relative min-h-[320px] overflow-hidden lg:min-h-[510px]">
+      <Link href={`/festivals/${festival.slug}`} className="relative min-h-[320px] max-sm:min-h-44 overflow-hidden lg:min-h-[510px]">
         <Image src={festival.coverImage.src} alt={festival.coverImage.alt} fill sizes="(min-width: 1024px) 55vw, 100vw" className="object-contain transition-transform duration-700 group-hover:scale-[1.02]" />
         <div className="absolute inset-0 bg-gradient-to-t from-navy-950/55 via-transparent to-transparent" />
         <span className="absolute bottom-6 left-6 rounded-full border border-white/20 bg-navy-950/65 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.13em] text-white backdrop-blur-md">{festival.edition}</span>

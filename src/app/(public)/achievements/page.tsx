@@ -1,3 +1,4 @@
+import { PhonePreview } from "@/components/ui/phone-preview";
 import type { Metadata } from "next";
 import { AchievementCard } from "@/components/features/achievement-card";
 import { JoinCta } from "@/components/features/join-cta";
@@ -68,7 +69,7 @@ export default async function AchievementsPage() {
           <div className="mt-10 space-y-14">
             {groups.map((group) => <section key={group.year ?? "unknown"} aria-labelledby={`achievements-${group.year ?? "unknown"}`}>
               <h3 id={`achievements-${group.year ?? "unknown"}`} className="mb-6 border-b border-surface-border pb-3 font-display text-2xl font-extrabold text-navy-950">{group.year ?? "Year unknown"}</h3>
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{group.records.map((achievement) => <AchievementCard key={achievement.id} achievement={achievement} />)}</div>
+              <PhonePreview count={group.records.length} limit={3} label="achievements"><div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{group.records.map((achievement) => <AchievementCard key={achievement.id} achievement={achievement} />)}</div></PhonePreview>
             </section>)}
           </div>
         </Container>

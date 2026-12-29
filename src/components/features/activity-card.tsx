@@ -9,7 +9,7 @@ export function ActivityCard({ activity, featured = false }: { activity: Activit
   const isPosterRecord = activity.recordStatus === "poster-verified";
 
   return (
-    <article data-reveal="up" className={cn("surface-card group flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-surface-border shadow-card", featured && "lg:grid lg:grid-cols-[1.15fr_1fr]")}>
+    <article data-reveal="up" className={cn("activity-entry surface-card group flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-surface-border shadow-card", featured && "lg:grid lg:grid-cols-[1.15fr_1fr]")}>
       <Link href={`/activities/${activity.slug}`} className={cn("relative block h-44 overflow-hidden sm:h-60 lg:h-64", isPosterRecord ? "bg-slate-100" : "bg-navy-900", featured && "lg:h-full lg:min-h-64")} aria-label={`View ${activity.title}`}>
         <Image
           src={activity.image.src}

@@ -18,7 +18,7 @@ export function AchievementCard({ achievement }: { achievement: Achievement & { 
     <article
       id={achievement.id}
       data-reveal="up"
-      className="surface-card group flex h-full scroll-mt-28 flex-col overflow-hidden rounded-3xl border border-surface-border shadow-card"
+      className="achievement-entry surface-card group flex h-full scroll-mt-28 flex-col overflow-hidden rounded-3xl border border-surface-border shadow-card"
     >
       <div className="relative h-44 overflow-hidden bg-navy-900 sm:h-60 lg:h-64">
         <Image

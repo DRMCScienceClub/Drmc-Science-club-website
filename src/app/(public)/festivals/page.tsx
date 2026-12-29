@@ -1,3 +1,4 @@
+import { PhonePreview } from "@/components/ui/phone-preview";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -117,7 +118,7 @@ export default async function FestivalsPage() {
           </div>
 
           {archive.length > 0 ? (
-            <div className="mt-10 grid gap-6 lg:grid-cols-2">
+            <PhonePreview count={archive.length} limit={3} label="past festivals"><div className="mt-10 grid gap-6 lg:grid-cols-2">
               {archive.map((festival) => (
                 <FestivalCard
                   key={festival.slug}
@@ -125,7 +126,7 @@ export default async function FestivalsPage() {
                   compact
                 />
               ))}
-            </div>
+            </div></PhonePreview>
           ) : (
             <div className="mt-10">
               <EmptyState
@@ -177,7 +178,7 @@ function FeaturedEdition({
     <article className="mt-10 grid overflow-hidden rounded-[2rem] border border-slate-200 bg-navy-950 shadow-soft lg:grid-cols-[1.08fr_0.92fr]">
       <Link
         href={`/festivals/${festival.slug}`}
-        className="group relative min-h-80 overflow-hidden lg:min-h-[540px]"
+        className="group relative min-h-80 max-sm:min-h-44 overflow-hidden lg:min-h-[540px]"
       >
         <Image
           src={festival.coverImage.src}

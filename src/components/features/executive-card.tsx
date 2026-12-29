@@ -3,7 +3,7 @@ import type { ExecutiveMember } from "@/types/content";
 
 export function ExecutiveCard({ member, prominent = false }: { member: ExecutiveMember; prominent?: boolean }) {
   return (
-    <article data-reveal="up" className="surface-card overflow-hidden rounded-2xl border border-surface-border shadow-card">
+    <article data-reveal="up" className="executive-entry surface-card overflow-hidden rounded-2xl border border-surface-border shadow-card">
       <div className={prominent ? "grid grid-cols-[7rem_1fr] items-center" : "grid grid-cols-[5.5rem_1fr] items-center"}>
         <div className={`relative bg-science-50 ${prominent ? "aspect-square" : "aspect-square"}`}>
           <Image src={member.image.src} alt={member.image.alt} fill sizes={prominent ? "112px" : "88px"} className="object-cover" />

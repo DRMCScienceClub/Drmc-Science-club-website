@@ -5,7 +5,7 @@ import type { MagazineIssue } from "@/types/content";
 
 export function MagazineCard({ issue }: { issue: MagazineIssue }) {
   return (
-    <article data-reveal="up" className="surface-card group grid grid-cols-[5.75rem_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-surface-border p-3 shadow-card sm:grid-cols-[10rem_1fr] sm:gap-6 sm:rounded-3xl sm:p-4">
+    <article data-reveal="up" className="magazine-entry surface-card group grid grid-cols-[5.75rem_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-surface-border p-3 shadow-card sm:grid-cols-[10rem_1fr] sm:gap-6 sm:rounded-3xl sm:p-4">
       <Link href={`/magazines/${issue.year}`} className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-navy-900 shadow-lg">
         <Image src={issue.coverImage.src} alt={issue.coverImage.alt} fill sizes="160px" className="object-cover transition-transform duration-500 group-hover:scale-[1.025]" />
       </Link>

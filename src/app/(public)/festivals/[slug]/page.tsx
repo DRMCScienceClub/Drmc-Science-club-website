@@ -1,3 +1,4 @@
+import { PhonePreview } from "@/components/ui/phone-preview";
 import {groupResultsByCategory, publishedSegmentResults} from "@/lib/festival-results";
 import {FestivalResultDetails} from "@/components/festival-result-details";
 import type { Metadata } from "next";
@@ -207,12 +208,12 @@ export default async function FestivalDetailPage({
             }
           />
           {visibleSegments.length > 0 ? (
-            <ol className="mt-6 flex flex-wrap justify-center gap-3 sm:mt-10 sm:gap-5">
+            <PhonePreview count={ordinarySegments.length} limit={4} label="segments" segments={ordinarySegments.map(({ slug, title }) => ({ slug, title }))}><ol className="mt-6 flex flex-wrap justify-center gap-3 sm:mt-10 sm:gap-5">
               {ordinarySegments.map((segment, index) => (
                 <li
                   key={segment.slug}
                   id={`segment-${segment.slug}`}
-                  className="surface-card group flex min-w-0 w-full flex-col rounded-2xl border border-surface-border p-4 shadow-card transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-science-400 hover:shadow-soft sm:rounded-3xl sm:p-5 md:w-[calc((100%_-_1.25rem)/2)] xl:w-[calc((100%_-_2.5rem)/3)]"
+                  className="programme-entry surface-card group flex min-w-0 w-full flex-col rounded-2xl border border-surface-border p-4 shadow-card transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-science-400 hover:shadow-soft sm:rounded-3xl sm:p-5 md:w-[calc((100%_-_1.25rem)/2)] xl:w-[calc((100%_-_2.5rem)/3)]"
                 >
                   <div className="flex items-center justify-between gap-4">
                     <span className="inline-flex size-9 items-center justify-center rounded-xl bg-science-50 font-display text-xs font-black text-science-700">
@@ -264,10 +265,10 @@ export default async function FestivalDetailPage({
                       )}
                     </dl>
                   )}
-                  <div className="mt-auto pt-3 sm:pt-5"><ButtonLink className="w-full" href={segmentCta(festival,segment).href}>{segmentCta(festival,segment).label}</ButtonLink></div>
+                  <div className="mt-auto pt-3 sm:pt-5"><ButtonLink className="w-full" href={segmentCta(festival,segment).href}>{segmentCta(festival,segment).label === "View registration status" ? <><span className="max-sm:sr-only">View registration status</span><span aria-hidden="true" className="sm:hidden">Status</span></> : segmentCta(festival,segment).label}</ButtonLink></div>
                 </li>
               ))}
-            </ol>
+            </ol></PhonePreview>
           ) : (
             <div className="mt-10">
               <EmptyState
@@ -733,8 +734,8 @@ function OrganizationGroup({
       </div>
 
       {organizations.length > 0 ? (
-        <ul
-          className={`mt-6 grid gap-5 ${featured ? (organizations.length === 2 ? "mx-auto max-w-4xl md:grid-cols-2" : "md:grid-cols-3") : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}`}
+        <PhonePreview count={organizations.length} limit={6} label="organizations"><ul
+          className={`festival-organizations mt-6 grid gap-5 ${featured ? (organizations.length === 2 ? "mx-auto max-w-4xl md:grid-cols-2" : "md:grid-cols-3") : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}`}
         >
           {organizations.map((organization) => (
             <li
@@ -786,7 +787,7 @@ function OrganizationGroup({
               </div>
             </li>
           ))}
-        </ul>
+        </ul></PhonePreview>
       ) : (
         <p className="mt-4 rounded-2xl border border-dashed border-slate-300 p-6 text-sm text-slate-500">
           Acknowledgements will be added after confirmation.
