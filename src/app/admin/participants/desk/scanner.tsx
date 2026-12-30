@@ -15,9 +15,7 @@ type Key = { code: string; manual: boolean };
 type Props = { festivals: { id: string; title: string }[]; initialFestival?: string };
 
 function Camera({ finish, accepts }: { finish: (value?: string, error?: string) => void; accepts?: (value: string) => boolean }) {
-  const video = useRef<HTMLVideoElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [ready, setReady] = useState(false);
   const handler = useRef(finish);
   const validator = useRef(accepts);
   useEffect(() => {
@@ -28,7 +26,7 @@ function Camera({ finish, accepts }: { finish: (value?: string, error?: string) 
     const modal = dialog.current!;
     modal.showModal();
     const stop = startCamera(
-      video.current!,
+      "admin-qr-scanner",
       (code) => handler.current(code),
       (error) => handler.current(undefined, error),
       (value) => validator.current?.(value) ?? true,
@@ -56,20 +54,8 @@ function Camera({ finish, accepts }: { finish: (value?: string, error?: string) 
       aria-label="Scan QR code"
       className="m-auto w-[92vw] max-w-md rounded-2xl bg-surface p-4 text-center text-navy-900 backdrop:bg-black/70"
     >
-      <p role="status" className="mb-3 font-bold">
-        {ready ? "Centre the QR code in the frame" : "Opening rear camera…"}
-      </p>
-      <div className="relative">
-        <video
-          ref={video}
-          muted
-          playsInline
-          autoPlay
-          onPlaying={() => setReady(true)}
-          className="aspect-square w-full rounded-xl bg-black object-contain"
-        />
-        <div className="absolute inset-[12%] rounded-xl border-2 border-white shadow-[0_0_0_50vmax_#0003] [clip-path:inset(-15%)]" />
-      </div>
+      <p role="status" className="mb-3 font-bold">Point the rear camera at the QR code</p>
+      <div id="admin-qr-scanner" className="min-h-64 overflow-hidden rounded-xl bg-black [&_video]:w-full [&_video]:object-contain" />
       <button type="button" className={button + " mt-4"} onClick={() => finish()}>
         Cancel scan
       </button>

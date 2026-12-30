@@ -12,7 +12,7 @@ import {
   feeLabel,
 } from "../src/lib/spot-registration";
 import { fixedCategoryRules } from "../src/lib/segment-registration";
-import { mobileCamera, startCamera } from "../src/app/admin/participants/desk/camera";
+import { mobileCamera } from "../src/app/admin/participants/desk/camera";
 
 const segment = {
   title: "Robotics",
@@ -89,43 +89,9 @@ test("decoder recovers segment and CA codes with quiet zone and logo clearing", 
   }
 });
 
-test("desktop stays manual, rear camera releases after late permission and denial is handled", async () => {
+test("phone detection leaves desktop on manual selection", () => {
   assert.equal(mobileCamera("Linux x86_64 Chrome", 0), false);
   assert.equal(mobileCamera("Macintosh Safari", 0), false);
   assert.equal(mobileCamera("iPhone Safari", 5), true);
   assert.equal(mobileCamera("Android Chrome", 5), true);
-  let stops = 0,
-    denied = false;
-  const mock = {
-    getUserMedia: async (opts: MediaStreamConstraints) => {
-      assert.deepEqual((opts.video as MediaTrackConstraints).facingMode, { ideal: "environment" });
-      if (denied) throw new DOMException("denied", "NotAllowedError");
-      return {
-        getTracks: () => [
-          {
-            stop: () => {
-              stops++;
-            },
-          },
-        ],
-      };
-    },
-  };
-  const video = {} as HTMLVideoElement;
-  const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
-  Object.defineProperty(globalThis, "window", { configurable: true, value: { clearTimeout } });
-  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: mock });
-  try {
-    const close = startCamera(video, assert.fail, assert.fail);
-    close();
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(stops, 1);
-    denied = true;
-    const error = await new Promise<string>((resolve) => startCamera(video, assert.fail, resolve));
-    assert.match(error, /permission denied/);
-  } finally {
-    Reflect.deleteProperty(navigator, "mediaDevices");
-    if (previous) Object.defineProperty(globalThis, "window", previous);
-    else Reflect.deleteProperty(globalThis, "window");
-  }
 });

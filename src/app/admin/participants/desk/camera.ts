@@ -2,76 +2,66 @@ export function mobileCamera(userAgent: string, touchPoints: number) {
   return /Android|iPhone|iPad|iPod/i.test(userAgent) || (/Macintosh/i.test(userAgent) && touchPoints > 1);
 }
 
-// Cancellation can race with the permission dialog or the decoder download.
 export function startCamera(
-  video: HTMLVideoElement,
+  elementId: string,
   onCode: (value: string) => void,
   onError: (value: string) => void,
   accepts: (value: string) => boolean = () => true,
 ) {
-  let stopped = false,
-    stream: MediaStream | undefined,
-    timer: number | undefined;
+  let closed = false;
+  let scanner: import("html5-qrcode").Html5Qrcode | undefined;
+  let started = false;
+  let stopping: Promise<void> | undefined;
+
   function stop() {
-    stopped = true;
-    window.clearTimeout(timer);
-    stream?.getTracks().forEach((track) => track.stop());
-    video.srcObject = null;
-  }
-  function fail(error: unknown) {
-    if (stopped) return;
-    stop();
-    onError(
-      error instanceof DOMException && error.name === "NotAllowedError"
-        ? "Camera permission denied. Allow access or use the manual option."
-        : "Camera unavailable. Use HTTPS, check your camera, or use the manual option.",
-    );
-  }
-  async function open() {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } },
-    });
-    if (stopped) {
-      stream.getTracks().forEach((track) => track.stop());
-      return;
-    }
-    video.srcObject = stream;
-    await video.play();
-    const { default: decode } = await import("jsqr");
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) throw new Error("Canvas unavailable");
-    function scan() {
-      if (stopped || !ctx) return;
-      try {
-        const width = video.videoWidth;
-        const height = video.videoHeight;
-        if (width > 0 && height > 0 && video.readyState >= 2) {
-          const scale = Math.min(1, 1280 / Math.max(width, height));
-          const scanWidth = Math.round(width * scale);
-          const scanHeight = Math.round(height * scale);
-          if (canvas.width !== scanWidth || canvas.height !== scanHeight) {
-            canvas.width = scanWidth;
-            canvas.height = scanHeight;
-          }
-          ctx.drawImage(video, 0, 0, width, height, 0, 0, scanWidth, scanHeight);
-          const qr = decode(ctx.getImageData(0, 0, scanWidth, scanHeight).data, scanWidth, scanHeight, {
-            inversionAttempts: "dontInvert",
-          });
-          if (qr && accepts(qr.data)) {
-            stop();
-            onCode(qr.data);
-            return;
-          }
-        }
-        timer = window.setTimeout(scan, 150);
-      } catch (error) {
-        fail(error);
+    closed = true;
+    if (stopping) return stopping;
+    stopping = (async () => {
+      if (!scanner) return;
+      if (started) {
+        try { await scanner.stop(); } catch { /* Camera may already have stopped. */ }
       }
-    }
-    scan();
+      try { scanner.clear(); } catch { /* Scanner may not have rendered yet. */ }
+    })();
+    return stopping;
   }
-  void open().catch(fail);
-  return stop;
+
+  async function open() {
+    try {
+      const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import("html5-qrcode");
+      if (closed) return;
+      scanner = new Html5Qrcode(elementId, {
+        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+        verbose: false,
+      });
+      await scanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: (width, height) => {
+          const side = Math.floor(Math.min(width, height) * 0.85);
+          return { width: side, height: side };
+        } },
+        (value) => {
+          if (closed || !accepts(value)) return;
+          void stop();
+          onCode(value);
+        },
+        () => { /* Keep scanning. */ },
+      );
+      started = true;
+      if (closed) {
+        stopping = undefined;
+        await stop();
+      }
+    } catch (error) {
+      if (closed) return;
+      await stop();
+      onError(
+        error instanceof DOMException && error.name === "NotAllowedError"
+          ? "Camera permission denied. Allow camera access and try again."
+          : "Camera unavailable. Use HTTPS, check camera permission, or select a segment manually.",
+      );
+    }
+  }
+  void open();
+  return () => { void stop(); };
 }
