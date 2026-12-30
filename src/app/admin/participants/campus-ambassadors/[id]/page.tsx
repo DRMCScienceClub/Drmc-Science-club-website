@@ -7,6 +7,7 @@ import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {AdminShell} from "@/app/admin/_components/admin-shell";
 import {CaReviewForm} from "../review-form";
 import {CaAwardForm} from "../award-form";
+import {CaDeleteForm} from "../delete-form";
 import {z} from "zod";
 import {caReferralCounts} from "@/lib/campus-ambassador";
 
@@ -50,5 +51,6 @@ export default async function CaApplicationDetail({params}:{params:Promise<{id:s
     <CaReviewForm id={id} status={app.status} note={app.review_note} emailVerified={!!app.email_verified_at}/>
     <CaAwardForm id={id} status={app.status} award={award?.award??""} published={award?.status==="published"}/>
     <section className="rounded-2xl border border-surface-border p-5"><h2 className="text-lg font-bold">Referred registrations ({referrals?.length??0})</h2>{!referrals?.length?<p className="mt-3 text-slate-600">No participant registrations have used this reference yet.</p>:<ul className="mt-3 space-y-2">{referrals.map(row=><li key={row.id} className="rounded-lg border border-surface-border p-3"><strong>{row.participant_name}</strong><span className="ml-2 text-sm">{row.registration_number} · {row.segment_slug} · {row.status}{row.is_test?" · TEST":""}</span></li>)}</ul>}</section>
+    {identity.role==="super_admin"&&<CaDeleteForm id={id} reference={app.reference_code} referrals={referrals.length} award={award?.award??null}/>}
   </div></AdminShell>;
 }

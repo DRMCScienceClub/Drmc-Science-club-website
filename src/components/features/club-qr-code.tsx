@@ -8,8 +8,8 @@ export async function ClubQrCode({value,label}:{value:string;label:string}) {
       <div className="size-full bg-white">
         <Image unoptimized src={source} alt={label} width={420} height={420} className="size-full"/>
       </div>
-      <span aria-hidden="true" className="absolute z-10 left-1/2 top-1/2 flex h-[25%] w-[32%] -translate-x-1/2 -translate-y-1/2 items-center justify-center bg-white">
-        <Image unoptimized src="/images/brand/drmc-science-club-logo.png" alt="" width={48} height={48} className="h-auto max-h-[94%] w-[94%] object-contain"/>
+      <span aria-hidden="true" className="absolute z-10 left-1/2 top-1/2 flex size-[38%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white">
+        <Image unoptimized src="/images/brand/drmc-science-club-logo.png" alt="" width={80} height={58} className="h-auto max-h-[80%] w-[80%] object-contain"/>
       </span>
     </div>
   </div>;

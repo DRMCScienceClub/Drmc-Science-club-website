@@ -6,7 +6,7 @@ import {AdminShell} from "@/app/admin/_components/admin-shell";
 import {AdminSelect} from "@/app/admin/_components/admin-select";
 import {caReferralCounts} from "@/lib/campus-ambassador";
 
-export default async function CampusAmbassadorsPage({searchParams}:{searchParams:Promise<{festival?:string;status?:string;q?:string}>}) {
+export default async function CampusAmbassadorsPage({searchParams}:{searchParams:Promise<{festival?:string;status?:string;q?:string;deleted?:string;photo_cleanup?:string}>}) {
   const identity=await requireRole(["editor","executive_admin","super_admin"],"/admin/participants/campus-ambassadors");
   const filters=await searchParams;
   const client=createSupabaseAdminClient();
@@ -40,6 +40,7 @@ export default async function CampusAmbassadorsPage({searchParams}:{searchParams
   const referralCounts=caReferralCounts(referred);
   const festivalNames=new Map((festivals??[]).map(festival=>[festival.id,festival.title]));
   return <AdminShell identity={identity} active="campus-ambassadors"><div className="space-y-5"><div><Link href="/admin/participants" className="text-sm font-bold text-science-700 underline">Back to participants</Link><h1 className="mt-2 text-3xl font-extrabold">Campus Ambassadors</h1><p className="mt-2 text-slate-600">Private applications, review status, and referred participant registrations.</p></div>
+    {filters.deleted==="1"&&<p role="status" className="rounded-xl border border-teal-500 p-3 text-sm font-semibold">CA application deleted. Referred participant registrations were preserved.{filters.photo_cleanup==="pending"&&" Private photo cleanup failed; ask a superadmin to check server logs and remove the orphaned file."}</p>}
     <form className="grid gap-3 rounded-2xl border border-surface-border p-4 sm:grid-cols-[1fr_1fr_2fr_auto]">
       <div className="min-w-0">Festival<div className="mt-1"><AdminSelect name="festival" label="Festival" defaultValue={filters.festival??""} options={[{value:"",label:"All festivals"},...(festivals??[]).map(f=>({value:f.id,label:f.title}))]}/></div></div>
       <div className="min-w-0">Status<div className="mt-1"><AdminSelect name="status" label="Status" defaultValue={filters.status??""} options={[{value:"",label:"All statuses"},{value:"pending",label:"Pending"},{value:"in_review",label:"In review"},{value:"approved",label:"Approved"},{value:"rejected",label:"Rejected"}]}/></div></div>
