@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {segmentDestinationState} from "../src/lib/segment-registration";
+import {fixedCategoryRules,segmentDestinationState} from "../src/lib/segment-registration";
 import {groupResultsByCategory,publishedSegmentResults} from "../src/lib/festival-results";
 import type {FestivalSegment,FestivalResult} from "../src/types/content";
 
-const segment:FestivalSegment={slug:"physics",title:"Physics Olympiad",category:"Olympiad",registrationMode:"individual",eligibleClasses:["9"],categoryRules:[]};
+const segment:FestivalSegment={slug:"physics",title:"Physics Olympiad",category:"Olympiad",registrationMode:"individual",eligibleClasses:["9","10"],categoryRules:fixedCategoryRules(["Secondary"])};
 const registration={status:"open" as const,label:"Register",note:"",opensAt:"2026-12-05T00:00:00Z",closesAt:"2026-12-07T00:00:00Z"};
 const before=Date.parse("2026-12-04T00:00:00Z");
 const during=Date.parse("2026-12-06T00:00:00Z");

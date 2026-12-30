@@ -1,5 +1,6 @@
 "use client";
 
+import {feeLabel,type SpotReceipt} from "@/lib/spot-registration";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import {useRef,useState} from "react";
@@ -9,9 +10,9 @@ import {registrationClasses,categoriesForClass,categoryForClass,projectTypesForG
 import {contactPhoneHint,normalizeContactPhone} from "@/lib/registration-phone";
 import {checkCaReference,registerParticipant} from "./registration-action";
 
-type Props={festival:string;segment:string;festivalTitle:string;segmentTitle:string;team:boolean;min:number;max:number;sameInstitution:boolean;eligibleClasses:string[];categoryRules:CategoryRule[];allowMixedClasses:boolean;registrationKind:"standard"|"project-display";olympiadEvents?:{name:string;description:string;groups:string[];enabled:boolean}[]};
+type Props={onSpotSuccess?:(receipt:SpotReceipt)=>void;spotFee?:number;festival:string;segment:string;festivalTitle:string;segmentTitle:string;team:boolean;min:number;max:number;sameInstitution:boolean;eligibleClasses:string[];categoryRules:CategoryRule[];allowMixedClasses:boolean;registrationKind:"standard"|"project-display";olympiadEvents?:{name:string;description?:string;groups:string[];enabled:boolean}[]};
 const field="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3";
-export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,team,min,max,sameInstitution,eligibleClasses,categoryRules,allowMixedClasses,registrationKind,olympiadEvents=[]}:Props) {
+export function RegistrationForm({onSpotSuccess,spotFee,festival,segment,festivalTitle,segmentTitle,team,min,max,sameInstitution,eligibleClasses,categoryRules,allowMixedClasses,registrationKind,olympiadEvents=[]}:Props) {
   const router=useRouter();
   const [ids,setIds]=useState(()=>Array.from({length:min},(_,i)=>i));
   const next=useRef(min),request=useRef(""),lock=useRef(false);
@@ -23,7 +24,7 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
   const [caReferenceStatus,setCaReferenceStatus]=useState("");
   const leaderGrade=grades[ids[0]]??"";
   const allowedProjectTypes=projectTypesForGrade(leaderGrade,registrationKind);
-  return <form className="space-y-5" onSubmit={async e=>{
+  return <form method="post" autoComplete={spotFee!==undefined?"off":undefined} className="space-y-5" onSubmit={async e=>{
     e.preventDefault(); if(lock.current)return;
     const data=new FormData(e.currentTarget);
     const members=ids.map(id=>({name:String(data.get("name"+id)),institution:String(data.get("institution"+id)).trim(),
@@ -42,13 +43,14 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
     try {
       request.current ||= crypto.randomUUID();
       const teamName=String(data.get("team")??"");
-      const result=await registerParticipant({festival,segment,request:request.current,team:teamName,projectType:String(data.get("projectType")??""),members,olympiads,caReference:String(data.get("caReference")??""),confirmed:data.get("confirmed")==="on",website:String(data.get("website")??"")});
-      if(result.confirmationRef) router.push(`/festival-registration/confirm?ref=${encodeURIComponent(result.confirmationRef)}`);
+      const result=await registerParticipant({festival,segment,spotFee,paymentReceived:data.get("paymentReceived")==="on",request:request.current,team:teamName,projectType:String(data.get("projectType")??""),members,olympiads,caReference:String(data.get("caReference")??""),confirmed:data.get("confirmed")==="on",website:String(data.get("website")??"")});
+      if(result.receipt && onSpotSuccess) onSpotSuccess(result.receipt);
+      else if(result.confirmationRef) router.push(`/festival-registration/confirm?ref=${encodeURIComponent(result.confirmationRef)}`);
       else setMessage(result.message??"Please check your details.");
     }catch{setMessage("Unable to confirm registration. Please retry.");}
     finally{lock.current=false;setBusy(false);}
   }}>
-    <p className="font-semibold">{festivalTitle} · {segmentTitle}</p>
+    {spotFee===undefined&&<p className="font-semibold">{festivalTitle} · {segmentTitle}</p>}
     <p className="text-sm">Fields marked <span className="font-bold text-red-600">*</span> are required.</p>
     <div className="absolute -left-[9999px]" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
     <fieldset disabled={busy} className="space-y-5">
@@ -61,7 +63,7 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
         <label>Class / grade <span className="text-red-600">*</span><Select name={"grade"+id} value={grades[id]??""} onChange={e=>{const grade=e.target.value,choices=categoriesForClass({categoryRules},grade);setGrades({...grades,[id]:grade});setCategories({...categories,[id]:choices[0]??""});if(!projectTypesForGrade(grade,registrationKind).includes(projectType as typeof allowedProjectTypes[number]))setProjectType("")}} required><option value="" disabled>Select class</option>{registrationClasses.filter(c=>eligibleClasses.includes(c)).map(c=><option key={c} value={c}>{c==="University"?c:`Class ${c}`}</option>)}</Select></label>
         {(()=>{const choices=categoriesForClass({categoryRules},grades[id]??"");const category=choices.find(choice=>choice===categories[id])??choices[0]??"";return <label>Category{choices.length>1?<Select name={"category"+id} value={category} onChange={e=>setCategories({...categories,[id]:e.target.value})}>{choices.map(choice=><option key={choice} value={choice}>{choice}</option>)}</Select>:<><input type="hidden" name={"category"+id} value={category}/><span className="mt-1 block min-h-11 rounded-xl border border-surface-border px-3 py-3">{category||"Select a class"}</span></>}</label>})()}
         <label>Email <span className="text-red-600">*</span><input type="email" name={"email"+id} required maxLength={254} className={field}/></label>
-        <label>Contact phone number {index===0?<span className="text-red-600">*</span>:<span className="text-sm text-slate-500">(optional)</span>}<input type="tel" name={"phone"+id} required={index===0} autoComplete={index===0?"tel":"off"} inputMode="tel" maxLength={24} className={field} aria-describedby={index===0?`contact-phone-hint-${id}`:undefined}/>{index===0&&<span id={`contact-phone-hint-${id}`} className="mt-1 block text-sm text-slate-500">{contactPhoneHint}</span>}</label>
+        <label>Contact phone number {index===0?<span className="text-red-600">*</span>:<span className="text-sm text-slate-500">(optional)</span>}<input type="tel" name={"phone"+id} required={index===0} autoComplete={index===0&&spotFee===undefined?"tel":"off"} inputMode="tel" maxLength={24} className={field} aria-describedby={index===0?`contact-phone-hint-${id}`:undefined}/>{index===0&&<span id={`contact-phone-hint-${id}`} className="mt-1 block text-sm text-slate-500">{contactPhoneHint}</span>}</label>
         </div>
         {index>0 && ids.length>min && <button type="button" className="min-h-11 justify-self-start rounded-lg border border-red-300 bg-red-50 px-3 font-bold text-red-700 underline decoration-2 underline-offset-2 transition-colors hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600" onClick={()=>setIds(ids.filter(x=>x!==id))}>Remove member</button>}
       </section>)}
@@ -71,7 +73,11 @@ export function RegistrationForm({festival,segment,festivalTitle,segmentTitle,te
       <label className="block">Campus Ambassador reference <span className="text-sm text-slate-500">(optional)</span><input name="caReference" maxLength={20} pattern="[Cc][Aa]-(?:[0-9]{8}|[A-Fa-f0-9]{12})" placeholder="CA-12345678" className={field} onChange={()=>setCaReferenceStatus("")} onBlur={async event=>{const value=event.currentTarget.value.trim();if(!value){setCaReferenceStatus("");return;}setCaReferenceStatus(await checkCaReference(festival,value)?"Verified CA reference for this festival.":"Reference not found or not verified for this festival.");}}/><span className="mt-1 block text-sm text-slate-500">Leave blank if no Campus Ambassador referred you. The reference must belong to an email-verified CA for this festival.</span></label>
       {caReferenceStatus&&<p role="status" className="text-sm font-semibold">{caReferenceStatus}</p>}
       <label className="flex min-h-11 cursor-pointer items-start gap-3"><Checkbox name="confirmed" required className="mt-1"/> I confirm these details are accurate and this is not a duplicate registration. <span className="text-red-600">*</span></label>
-      <button className="block min-h-12 w-full rounded-xl bg-navy-950 px-5 py-3 font-bold text-white sm:w-auto">{busy?"Submitting…":"Submit registration"}</button>
+      {spotFee!==undefined&&<div className="space-y-2 border-t border-surface-border pt-4">
+        <p className="font-bold">Volunteer submission</p>
+        {spotFee>0&&<label className="flex min-h-11 cursor-pointer items-start gap-3"><Checkbox name="paymentReceived" required/> I received {feeLabel(spotFee)} for this registration. <span className="text-red-600">*</span></label>}
+      </div>}
+      <button className="block min-h-12 w-full rounded-xl bg-navy-950 px-5 py-3 font-bold text-white sm:w-auto">{busy?"Submitting…":spotFee!==undefined?"Register participant":"Submit registration"}</button>
     </fieldset>
     {message && <p role="alert" className="font-bold text-red-700">{message}</p>}
   </form>;

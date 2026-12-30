@@ -38,7 +38,7 @@ export async function saveResult(form:FormData) {
     if(registration){
       if(!/^[0-9a-f-]{36}$/i.test(registration))return "Invalid registration.";
       const {data:rows}=await db.from("festival_registrations").select("id,team_name,status,email_verification_state,is_test").eq("festival_id",festival).eq("segment_slug",segment).or(`id.eq.${registration},group_id.eq.${registration}`);
-      if(!rows?.some(r=>r.id===registration)||rows.some(r=>r.is_test||r.status!=="registered"||r.email_verification_state!=="verified")||Boolean(rows[0].team_name)!==team||(team&&members.length<rows.length))return "Check the confirmed registration and include every member.";
+      if(!rows?.some(r=>r.id===registration)||rows.some(r=>r.is_test||r.status!=="registered"||!["verified","desk"].includes(r.email_verification_state))||Boolean(rows[0].team_name)!==team||(team&&members.length<rows.length))return "Check the confirmed registration and include every member.";
       ids=rows.map(r=>r.id);
     }
     const row={festival_id:festival,segment_slug:segment,registration_id:registration,member_ids:ids,recipient:field("recipient"),project:field("project"),members:team?members:[],awards,position:field("position"),result_type:team?"team":"individual",category:field("category"),grade:field("grade"),institution:field("institution"),status:published?"published":"draft",public_note:field("note"),private_note:field("private"),source_reference:field("source"),historical_missing:missing,across_categories:across,is_tie:form.has("tie"),sort_order:Number(field("order"))||0};

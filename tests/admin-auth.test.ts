@@ -31,7 +31,8 @@ test("admin entry points and private data actions have explicit server gates",()
     "src/app/admin/[resource]/new/page.tsx","src/app/admin/[resource]/[id]/edit/page.tsx",
     "src/app/admin/[resource]/[id]/preview/page.tsx","src/app/admin/users/page.tsx",
     "src/app/admin/media/page.tsx","src/app/admin/participants/page.tsx",
-    "src/app/admin/registration-sheets/preview/page.tsx","src/app/admin/applications/page.tsx",
+    "src/app/admin/participants/spot/print/page.tsx","src/app/admin/participants/spot/page.tsx",
+    "src/app/admin/participants/spot/new/[slug]/[segmentId]/page.tsx","src/app/admin/participants/desk/actions.ts","src/app/admin/applications/page.tsx",
     "src/app/admin/applications/[id]/page.tsx","src/app/admin/submissions/page.tsx",
     "src/app/admin/audit/page.tsx","src/app/admin/settings/contact/page.tsx",
   ])assert.match(source(path),/await require(Admin|Role)\(/,path);

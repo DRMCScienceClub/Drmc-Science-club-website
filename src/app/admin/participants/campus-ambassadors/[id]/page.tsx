@@ -16,7 +16,7 @@ export default async function CaApplicationDetail({params}:{params:Promise<{id:s
   if(!z.uuid().safeParse(id).success)notFound();
   const client=createSupabaseAdminClient();
   const registrationClient=await createSupabaseServerClient();
-  const {data:app,error}=await client.from("campus_ambassador_applications").select("id,festival_id,reference_code,applicant_name,email,email_verified_at,phone,institution,facebook_url,previous_ambassador,willing_to_promote,motivation,created_at").eq("id",id).maybeSingle();
+  const {data:app,error}=await client.from("campus_ambassador_applications").select("id,festival_id,reference_code,applicant_name,email,email_verified_at,desk_verified_at,phone,institution,facebook_url,previous_ambassador,willing_to_promote,motivation,created_at").eq("id",id).maybeSingle();
   if(error||!app)notFound();
   const [{data:festival},{data:award,error:awardError}]=await Promise.all([
     client.from("festivals").select("title").eq("id",app.festival_id).maybeSingle(),
@@ -35,6 +35,7 @@ export default async function CaApplicationDetail({params}:{params:Promise<{id:s
   return <AdminShell identity={identity} active="campus-ambassadors"><div className="max-w-5xl space-y-6">
     <Link href="/admin/participants/campus-ambassadors" className="font-bold text-science-700 underline">Back to Campus Ambassadors</Link>
     <div><h1 className="text-3xl font-extrabold">{app.applicant_name}</h1><p className="mt-2">{festival?.title??"Festival"} · {app.reference_code}</p><p className="mt-2 font-bold text-teal-700">{caReferralCounts(referrals??[]).get(id)??0} confirmed, non-test participants referred</p></div>
+    <p>{app.desk_verified_at?"ID pickup verified · "+new Date(app.desk_verified_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})+" (Dhaka)":"ID pickup not verified"}</p>
     <section className="grid gap-6 rounded-2xl border border-surface-border p-5 sm:grid-cols-[12rem_1fr]">
       <Image unoptimized src={`/api/admin/campus-ambassadors/photo/${id}`} alt={`Applicant photo for ${app.applicant_name}`} width={192} height={192} className="aspect-square w-full rounded-xl border border-surface-border object-cover"/>
       <dl className="grid min-w-0 gap-4 sm:grid-cols-2">

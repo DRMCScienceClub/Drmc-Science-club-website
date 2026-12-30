@@ -1,5 +1,7 @@
 "use server";
 
+import {requireRole} from "@/lib/auth";
+import {spotRules,type SpotSegment} from "@/lib/spot-registration";
 import {createHmac} from "node:crypto";
 import {cookies,headers} from "next/headers";
 import {z} from "zod";
@@ -17,7 +19,11 @@ const member = z.object({
   grade:z.enum(registrationClasses),category:z.union([z.literal(""),z.enum(registrationCategories)]), email:z.string().trim().email().max(254).transform(value=>value.toLowerCase()),
   phone:z.string().trim().max(24),
 });
-const submission=z.object({festival:z.string().min(1).max(200),segment:z.string().min(1).max(200),
+const receiptSchema=z.object({
+   segment:z.string(),team:z.string(),fee:z.number().int().min(0),payment:z.enum(["paid","free"]),
+   members:z.array(z.object({name:z.string(),number:z.string().min(1),category:z.string()})).min(1),
+ });
+const submission=z.object({paymentReceived:z.boolean().default(false),spotFee:z.number().int().min(0).optional(),festival:z.string().min(1).max(200),segment:z.string().min(1).max(200),
   team:z.string().trim().max(100),projectType:z.string().max(40).default(""),request:z.uuid(),members:z.array(member).min(1).max(100),
   olympiads:z.array(z.string().trim().min(1).max(120)).max(20).default([]),
   caReference:z.string().trim().max(20).default(""),
@@ -43,12 +49,26 @@ export async function registerParticipant(input:unknown) {
     return {message:prefix+"Check "+String(issue.path.at(-1))+". "+issue.message};
   }
   const entry=result.data;
+  const volunteer = entry.spotFee!==undefined
+    ? await requireRole(["editor","super_admin"],"/admin/participants/spot")
+    : null;
   const client=createSupabaseAdminClient();
-  const {data:festivalRow,error:festivalError}=await client.from("festivals").select("id,data").eq("slug",entry.festival).maybeSingle();
+  const {data:festivalRow,error:festivalError}=await client.from("festivals").select("id,data,status").eq("slug",entry.festival).maybeSingle();
   if(festivalError || !festivalRow) return {message:"Registration is temporarily unavailable. Please try again later."};
   const festivalData=festivalRow.data as {segments?:Array<Record<string,unknown>>};
   const settings=festivalData?.segments?.find(segment=>segment.slug===entry.segment);
   if(!settings) return {message:"Registration is unavailable for this segment."};
+  if(entry.spotFee!==undefined){
+    const rules=spotRules(settings as SpotSegment);
+    if(!rules || festivalRow.status!=="published" || festivalRow.data.status==="completed" || rules.fee!==entry.spotFee)
+      return {message:"Spot registration is closed or has changed. Reload the form."};
+    if((rules.fee>0)!==entry.paymentReceived)return {message:"Confirm receipt of the registration fee before submitting."};
+    const leader=entry.members[0];
+    if(entry.members.length<rules.min || entry.members.length>rules.max || rules.team!==!!entry.team ||
+      entry.members.some(m=>(rules.sameInstitution && m.institution.toLowerCase()!==leader.institution.toLowerCase()) ||
+      (!rules.allowMixedClasses && (m.grade!==leader.grade || m.category!==leader.category))))
+      return {message:"Check team size, name, institution and class requirements."};
+  }
   let caApplicationId:string|null=null;
   if(entry.caReference){
     const code=caReferenceSchema.safeParse(entry.caReference);
@@ -92,6 +112,22 @@ export async function registerParticipant(input:unknown) {
       const identity=[entry.festival,entry.segment,email,entry.request];
       return {...m,projectType:entry.projectType,selectedOlympiads,caApplicationId:pendingMemberCaReferral(caApplicationId,index),phone:phones[index],email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
     });
+    if(volunteer){
+      const {data,error}=await client.rpc("register_spot_roster",{
+        p_actor:volunteer.id,p_festival:festivalRow.id,p_segment:entry.segment,p_request:entry.request,
+        p_team:entry.team,p_members:members,p_rules:settings,p_paid:entry.paymentReceived
+      });
+      const receipt=receiptSchema.safeParse(data);
+      if(!error&&receipt.success)return {receipt:receipt.data};
+      const messages:Record<string,string>={
+        duplicate_member:"A participant already has an entry for this segment. Check the participant list before collecting another fee.",
+        registration_unavailable:"Spot registration is closed or has changed. Reload the form.",
+        retry_changed:"This request has already been used. Check the participant list before starting again.",
+        invalid_ca:"Check the Campus Ambassador reference and try again.",
+        rate_limit:"Too many requests. Please wait a minute and try again.",
+      };
+      return {message:messages[error?.message??data?.error]??"Could not confirm registration. Retry with the same details."};
+    }
     const refs=members.map((_,index)=>referenceHash(pendingReference(entry.request,index+1)));
     const {data,error}=await client.rpc("create_pending_festival_registration",{
       p_request:entry.request,p_payload_hash:hash(JSON.stringify([entry.festival,entry.segment,entry.team,members])),

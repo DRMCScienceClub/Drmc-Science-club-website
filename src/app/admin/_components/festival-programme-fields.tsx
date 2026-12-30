@@ -16,6 +16,7 @@ import { TimeInput } from "@/components/ui/time-input";
 
 type Segment = {
   id?: string;
+  spotEnabled?: boolean; spotFee?: number; spotMode?: "individual" | "team";
   resultCategories?:string; requiresProject?:boolean; freeOlympiad?:boolean; olympiadPublished?:boolean; olympiadHeading?:string; olympiadSection?:boolean; olympiadEvents?:{name:string;description:string;groups:string[];enabled:boolean}[];
   registrationKind?: "standard"|"project-display";
   registrationMode?: string; minMembers?: number; maxMembers?: number; sameInstitution?: boolean;
@@ -137,6 +138,8 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
     const olympiadSection=value.olympiadSection===true||legacyOlympiads;
     return {
       editorKey: index, saved: true,
+      spotEnabled:value.spotEnabled===true, spotFee:typeof value.spotFee==="number"?value.spotFee:undefined,
+      spotMode:value.spotMode==="team"?"team":"individual",
       id: typeof value.id === "string" ? value.id : undefined,
       slug: String(value.slug ?? ""), title: String(value.title ?? ""), category: String(value.category ?? ""),
       resultCategories:String(value.resultCategories??""), requiresProject:value.requiresProject===true, freeOlympiad:value.freeOlympiad===true,
@@ -164,6 +167,7 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
     const segment = segments[Number(match[1]) - 1];
     if (!segment) return;
     queueMicrotask(() => {
+      if(segment.olympiadSection)setOlympiadsExpanded(true);
       setExpanded((current) => current.includes(segment.editorKey) ? current : [...current, segment.editorKey]);
       setSegmentError({ key: segment.editorKey, message });
       requestAnimationFrame(() => {
@@ -200,7 +204,8 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
       {olympiadSegment?<button type="button" aria-expanded={olympiadsExpanded} aria-controls="festival-olympiads-fields" onClick={()=>setOlympiadsExpanded(current=>!current)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-surface-border px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-700"><Icon name="chevron-down" className={`size-4 ${olympiadsExpanded?"rotate-180":""}`}/>{olympiadsExpanded?"Collapse":"Expand"} Olympiads</button>:<button type="button" className="min-h-11 rounded-lg bg-science-700 px-4 text-sm font-bold text-white" onClick={()=>{const editorKey=nextKey.current++;setSegments(current=>[{editorKey,saved:false,id:crypto.randomUUID(),slug:"olympiads",title:"Olympiads",category:"Olympiad",summary:"Choose one or more eligible Olympiads.",instructions:"",eligibility:"",teamSize:"",fee:"Free",registrationMode:"closed",registrationKind:"standard",olympiadSection:true,olympiadPublished:false,olympiadHeading:"Olympiads",olympiadEvents:defaultOlympiadEvents(),categoryRules:fixedCategoryRules(registrationCategories)},...current]);setOlympiadsExpanded(true);}} >Configure Olympiads</button>}</div>
       {olympiadSegment&&<div id="festival-olympiads-fields" className={olympiadsExpanded?"mt-4 grid min-w-0 gap-4 sm:grid-cols-2":"hidden"}>
         <OlympiadOptionsFields segment={olympiadSegment} update={changes=>update(olympiadIndex,changes)}/>
-        <label className="checkbox-choice sm:col-span-2"><Checkbox checked={olympiadSegment.registrationMode==="individual"} onChange={event=>update(olympiadIndex,{registrationMode:event.currentTarget.checked?"individual":"closed"})}/> Open registration</label>
+        <label className="checkbox-choice sm:col-span-2"><Checkbox checked={olympiadSegment.registrationMode==="individual"} onChange={event=>update(olympiadIndex,{registrationMode:event.currentTarget.checked?"individual":"closed"})}/> Open online registration</label>
+        <label className="checkbox-choice sm:col-span-2"><Checkbox checked={!!olympiadSegment.spotEnabled} onChange={e=>update(olympiadIndex,{spotEnabled:e.target.checked})}/> Enable free spot registration by QR</label>
         <fieldset className="sm:col-span-2 rounded-xl border border-surface-border p-3"><legend className="font-bold">Offered registration categories</legend><div className="mt-2 grid gap-2 sm:grid-cols-2">{registrationCategories.map(name=>{const selected=offeredCategories(olympiadSegment).includes(name);return <label key={name} className="checkbox-choice rounded-xl border border-surface-border p-3"><Checkbox checked={selected} onChange={event=>{const names=event.currentTarget.checked?[...offeredCategories(olympiadSegment),name]:offeredCategories(olympiadSegment).filter(value=>value!==name);const rules=fixedCategoryRules(names);update(olympiadIndex,{categoryRules:rules,eligibleClasses:[...new Set(rules.flatMap(rule=>rule.classes))]});}}/><span><strong>{name}</strong><small className="block font-normal">{classRanges[name].map(value=>value==="University"?value:`Class ${value}`).join(", ")}</small></span></label>})}</div></fieldset>
         <label className="block text-xs font-extrabold sm:col-span-2">Short description<textarea value={olympiadSegment.summary} onChange={event=>update(olympiadIndex,{summary:event.currentTarget.value})} rows={2} className="mt-1.5 w-full rounded-lg border border-surface-border bg-surface px-3 py-2 text-sm"/></label>
         <label className="block text-xs font-extrabold sm:col-span-2">Registration information and rules<textarea value={olympiadSegment.instructions} onChange={event=>update(olympiadIndex,{instructions:event.currentTarget.value})} rows={5} maxLength={20000} className="mt-1.5 w-full rounded-lg border border-surface-border bg-surface px-3 py-2 text-sm"/></label>
@@ -232,11 +237,16 @@ export function FestivalSegmentsField({ initialValue, errors, onChange }: { init
             <TextInput label="Additional historical result categories (comma separated)" value={segment.resultCategories??""} onChange={value=>update(index,{resultCategories:value})}/>
             <label className="checkbox-choice self-end"><Checkbox checked={!!segment.requiresProject} onChange={e=>update(index,{requiresProject:e.target.checked})}/> Require project title for results</label>
             {segment.registrationMode!=="closed" && !registrationRules(segment) && <p className="sm:col-span-2 text-sm font-bold">Online registration needs setup. Choose a registration mode below and save the festival.</p>}
-            <label>Registration mode<Select data-segment-field="registrationMode" value={segment.registrationMode ?? ""} onChange={e=>update(index,{registrationMode:e.target.value})}>
+            <label>Online registration mode<Select data-segment-field="registrationMode" value={segment.registrationMode ?? ""} onChange={e=>update(index,{registrationMode:e.target.value,spotMode:segment.registrationMode==="team"?"team":segment.registrationMode==="individual"?"individual":segment.spotMode??"individual"})}>
               <option value="">Not configured</option><option value="closed">Closed</option><option value="individual">Individual</option><option value="team">Team</option>
             </Select></label>
             <label>Event kind<Select value={segment.registrationKind??"standard"} onChange={e=>update(index,{registrationKind:e.target.value as Segment["registrationKind"]})}><option value="standard">Standard event</option><option value="project-display">Project Display</option></Select></label>
-            {segment.registrationMode==="team" && <>
+            <label className="checkbox-choice sm:col-span-2"><Checkbox checked={!!segment.spotEnabled} onChange={e=>update(index,{spotEnabled:e.target.checked,spotMode:segment.spotMode??"individual"})}/> Enable spot registration by QR (independent of online dates)</label>
+            {segment.spotEnabled && <>
+              {(!segment.registrationMode || segment.registrationMode==="closed") && <label>Spot registration mode<Select value={segment.spotMode??"individual"} onChange={e=>update(index,{spotMode:e.target.value==="team"?"team":"individual"})}><option value="individual">Individual</option><option value="team">Team</option></Select></label>}
+              <label>Desk fee per registration (BDT)<input type="number" min={0} max={1000000} required placeholder="Enter 0 for free" className="block w-full rounded-lg border p-2" value={segment.spotFee??""} onChange={e=>update(index,{spotFee:e.target.value===""?undefined:Number(e.target.value)})}/></label>
+            </>}
+            {(segment.registrationMode==="team" || (segment.spotEnabled && (!segment.registrationMode || segment.registrationMode==="closed") && segment.spotMode==="team")) && <>
               {(["minMembers","maxMembers"] as const).map(key=><label key={key}>{key==="minMembers"?"Minimum":"Maximum"} members (including leader)
                 <input data-segment-field={key} className="block w-full rounded-lg border p-2" type="number" required min={key==="minMembers"?1:segment.minMembers??1} max={100} value={segment[key]??""} onChange={e=>update(index,{[key]:e.target.value===""?undefined:Number(e.target.value)})}/></label>)}
               <label className="checkbox-choice"><Checkbox checked={!!segment.sameInstitution} onChange={e=>update(index,{sameInstitution:e.target.checked})}/> Require one institution for all members</label>

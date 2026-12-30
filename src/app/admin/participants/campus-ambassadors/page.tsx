@@ -1,3 +1,4 @@
+import {DeskScanner} from "../desk/scanner";
 import Link from "next/link";
 import {requireRole} from "@/lib/auth";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
@@ -39,6 +40,7 @@ export default async function CampusAmbassadorsPage({searchParams}:{searchParams
   const referralCounts=caReferralCounts(referred);
   const festivalNames=new Map((festivals??[]).map(festival=>[festival.id,festival.title]));
   return <AdminShell identity={identity} active="campus-ambassadors"><div className="space-y-5"><div><Link href="/admin/participants" className="text-sm font-bold text-science-700 underline">Back to participants</Link><h1 className="mt-2 text-3xl font-extrabold">Campus Ambassadors</h1><p className="mt-2 text-slate-600">Private applications and referred participant registrations. Email verification accepts an application.</p></div>
+    <DeskScanner festivals={(festivals??[]).map(({id,title})=>({id,title}))} initialFestival={filters.festival}/>
     {filters.deleted==="1"&&<p role="status" className="rounded-xl border border-teal-500 p-3 text-sm font-semibold">CA application deleted. Referred participant registrations were preserved.{filters.photo_cleanup==="pending"&&" Private photo cleanup failed; ask a superadmin to check server logs and remove the orphaned file."}</p>}
     <form className="grid gap-3 rounded-2xl border border-surface-border p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
       <div className="min-w-0">Festival<div className="mt-1"><AdminSelect name="festival" label="Festival" defaultValue={filters.festival??""} options={[{value:"",label:"All festivals"},...(festivals??[]).map(f=>({value:f.id,label:f.title}))]}/></div></div>

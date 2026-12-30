@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {festivalPhaseForSave,segmentDestinationState} from "../src/lib/segment-registration";
+import {fixedCategoryRules,festivalPhaseForSave,segmentDestinationState} from "../src/lib/segment-registration";
 import {dhakaIsoOrNull,dhakaLocalInput,parseDhakaDateTime} from "../src/lib/dhaka-time";
 import type {FestivalRegistration,FestivalSegment} from "../src/types/content";
 
 const now=Date.parse("2026-12-06T06:00:00Z"); // 12:00 in Dhaka
 const festival:FestivalRegistration={status:"open",label:"Register",note:""};
 const segment:FestivalSegment={slug:"science",title:"Science Olympiad",category:"Olympiad",
-  registrationMode:"individual",eligibleClasses:["8"],categoryRules:[]};
+  registrationMode:"individual",eligibleClasses:["6","7","8"],categoryRules:fixedCategoryRules(["Junior"])};
 const state=(registration:FestivalRegistration=festival,settings:FestivalSegment=segment,phase="upcoming")=>
   segmentDestinationState(registration,settings,phase,"published",now);
 

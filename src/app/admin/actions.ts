@@ -1,5 +1,6 @@
 "use server";
 
+import {spotRules} from "@/lib/spot-registration";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -520,6 +521,8 @@ export async function saveCmsRecordAction(
       title: z.string().trim().min(1),
       slug: z.string().optional(),
       instructions: z.string().max(20000).optional(),
+      spotEnabled:z.boolean().optional(), spotFee:z.number().int().min(0).max(1000000).optional(),
+      spotMode:z.enum(["individual","team"]).optional(),
       registrationMode:z.string().optional(),registrationKind:z.string().optional(),
       minMembers:z.number().optional(),maxMembers:z.number().optional(),
       sameInstitution:z.boolean().optional(),allowMixedClasses:z.boolean().optional(),
@@ -539,6 +542,10 @@ export async function saveCmsRecordAction(
         categoryRules,eligibleClasses:[...new Set(categoryRules.flatMap(rule=>rule.classes))]};
     });
     for(const [index, segment] of normalizedSegments.entries()) {
+      if(segment.spotEnabled && !spotRules(segment)) {
+        const message=`Segment ${index+1} (spotEnabled): Check the registration mode, team limits, categories and desk fee for “${segment.title}”. Publish Olympiads and enable choices before opening their QR.`;
+        return {ok:false,message,fieldErrors:{segments_json:[message]}};
+      }
       if(segment.registrationMode && segment.registrationMode!=="closed" && !registrationRules({
         registrationMode:segment.registrationMode,minMembers:segment.minMembers,maxMembers:segment.maxMembers,sameInstitution:segment.sameInstitution,
         registrationKind:segment.registrationKind,eligibleClasses:segment.eligibleClasses,categoryRules:segment.categoryRules,allowMixedClasses:segment.allowMixedClasses

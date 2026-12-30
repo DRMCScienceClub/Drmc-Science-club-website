@@ -2,7 +2,7 @@ import Link from "next/link";
 import {notFound} from "next/navigation";
 import {ClubQrCode} from "@/components/features/club-qr-code";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
-import {campusAmbassadorQrUrl} from "@/lib/registration-qr";
+import {caPayload} from "@/lib/spot-registration";
 import {CaResendForm} from "../resend-form";
 import {caReferencePattern} from "@/lib/campus-ambassador";
 
@@ -13,7 +13,7 @@ export default async function CampusAmbassadorQrPage({params}:{params:Promise<{r
   const {reference}=await params;
   if(!caReferencePattern.test(reference)) notFound();
   const {data,error}=await createSupabaseAdminClient().from("campus_ambassador_applications")
-    .select("reference_code,email_verified_at").eq("reference_code",reference).maybeSingle();
+    .select("reference_code,email_verified_at,desk_token").eq("reference_code",reference).maybeSingle();
   if(error){
     const category=error.code==="42703"||error.code==="PGRST204"||/email_verified_at.*(?:does not exist|not found)/i.test(error.message)
       ? "verification_migration_missing"
@@ -37,7 +37,7 @@ export default async function CampusAmbassadorQrPage({params}:{params:Promise<{r
       <p className="text-sm font-bold uppercase tracking-wider text-teal-700">Campus Ambassador application</p>
       <h1 className="mt-2 font-display text-2xl font-bold">{data.email_verified_at?"Your QR code":"Verify your email to complete registration"}</h1>
       <p className="mt-3 text-sm">Reference <strong className="font-mono">{reference}</strong></p>
-      {data.email_verified_at?<><div className="mt-6"><ClubQrCode value={campusAmbassadorQrUrl(reference)} label="Scan at the festival Campus Ambassador desk"/></div><p className="mt-5 text-sm">Your email is verified and your registration is accepted. Show this QR code at the festival desk so staff can find your record and issue your ID card. This QR code is not an ID card.</p></>:<><p className="mt-5 text-sm">Your details are saved temporarily. Open the verification link sent to your email to complete registration and unlock your QR code. Festival staff will scan the QR code later only for ID card pickup.</p><CaResendForm reference={reference}/></>}
+      {data.email_verified_at?<><div className="mt-6"><ClubQrCode value={caPayload(data.desk_token)} label="Scan at the festival Campus Ambassador desk"/></div><p className="mt-5 text-sm">Your email is verified and your registration is accepted. Show this QR code at the festival desk so staff can find your record and issue your ID card. This QR code is not an ID card.</p></>:<><p className="mt-5 text-sm">Your details are saved temporarily. Open the verification link sent to your email to complete registration and unlock your QR code. Festival staff will scan the QR code later only for ID card pickup.</p><CaResendForm reference={reference}/></>}
     </section>
   </main>;
 }

@@ -92,8 +92,8 @@ export function AdminShell({
         <div className="flex min-h-20 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Logo compact />
           <div className="flex items-center gap-3">
-            <ThemeSwitcher compact className="sm:hidden" />
-            <ThemeSwitcher className="hidden sm:flex" />
+            <div className="sm:hidden"><ThemeSwitcher compact /></div>
+            <div className="hidden sm:block"><ThemeSwitcher /></div>
           </div>
           <div className="flex w-full items-center justify-between gap-3 border-t border-slate-200 pt-3">
             <div className="min-w-0">
