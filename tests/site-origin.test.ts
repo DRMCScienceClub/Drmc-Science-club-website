@@ -5,7 +5,9 @@ import { isIndexableFestivalSlug } from "../src/lib/search-index";
 
 test("official production origin and local/preview overrides", () => {
   const previous = process.env.NEXT_PUBLIC_SITE_URL;
+  const previousVercelEnv = process.env.VERCEL_ENV;
   try {
+    delete process.env.VERCEL_ENV;
     delete process.env.NEXT_PUBLIC_SITE_URL;
     assert.equal(configuredSiteOrigin(), "https://www.drmcsc.org");
     assert.equal(PRODUCTION_SITE_ORIGIN, "https://www.drmcsc.org");
@@ -20,7 +22,13 @@ test("official production origin and local/preview overrides", () => {
     assert.equal(configuredSiteOrigin(), "https://preview.example.org");
     assert.equal(validatedSiteOrigin("https://www.drmcsc.org/"), "https://www.drmcsc.org");
     assert.equal(validatedSiteOrigin("https://drmcsc.org/"), "https://drmcsc.org");
+    process.env.VERCEL_ENV = "production";
+    process.env.NEXT_PUBLIC_SITE_URL = "https://drmcsc.org";
+    assert.equal(configuredSiteOrigin(), PRODUCTION_SITE_ORIGIN);
+    assert.equal(administratorConfirmUrl(), "https://www.drmcsc.org/auth/confirm");
   } finally {
+    if (previousVercelEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previousVercelEnv;
     if (previous === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
     else process.env.NEXT_PUBLIC_SITE_URL = previous;
   }

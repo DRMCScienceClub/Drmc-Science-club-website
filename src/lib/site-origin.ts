@@ -12,6 +12,7 @@ export function validatedSiteOrigin(raw: string | undefined): string {
 }
 
 export function configuredSiteOrigin(): string {
+  if (process.env.VERCEL_ENV === "production") return PRODUCTION_SITE_ORIGIN;
   return validatedSiteOrigin(process.env.NEXT_PUBLIC_SITE_URL?.trim() || PRODUCTION_SITE_ORIGIN);
 }
 
