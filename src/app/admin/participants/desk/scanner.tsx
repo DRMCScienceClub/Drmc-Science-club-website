@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
-import { segmentScanPath, spotPath } from "@/lib/spot-registration";
+import { parseCaCode, segmentScanPath, spotPath } from "@/lib/spot-registration";
 import { Select } from "@/components/ui/select";
 import { type DeskRecord } from "@/lib/spot-registration";
 import { deskAction } from "./actions";
