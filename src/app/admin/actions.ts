@@ -538,7 +538,10 @@ export async function saveCmsRecordAction(
     }
     const normalizedSegments=parsed.data.map(segment=>{
       const categoryRules=fixedCategoryRules(offeredCategories(segment));
-      return {...segment,registrationKind:segment.registrationKind==="project-display"?"project-display":"standard",
+      const sharedFee = segment.spotEnabled && !segment.olympiadSection && typeof segment.spotFee==="number"
+        ? segment.spotFee===0?"Free":String(segment.spotFee)
+        : segment.fee;
+      return {...segment,fee:sharedFee,registrationKind:segment.registrationKind==="project-display"?"project-display":"standard",
         categoryRules,eligibleClasses:[...new Set(categoryRules.flatMap(rule=>rule.classes))]};
     });
     for(const [index, segment] of normalizedSegments.entries()) {

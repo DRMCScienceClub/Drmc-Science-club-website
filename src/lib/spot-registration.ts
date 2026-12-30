@@ -41,6 +41,12 @@ export function feeLabel(fee: number) {
   return fee === 0 ? "Free Registration" : "BDT " + fee.toLocaleString("en-US");
 }
 
+export function displayRegistrationFee(value: string | undefined) {
+  const fee=value?.trim()??"";
+  if (/^\d+(?:\.0*)?$/.test(fee)) return fee==="0"?"Free":"BDT "+Number(fee).toLocaleString("en-US");
+  return fee;
+}
+
 export function spotPath(festival: string, segment: string) {
   return "/admin/participants/spot/new/" + encodeURIComponent(festival) + "/" + encodeURIComponent(segment);
 }

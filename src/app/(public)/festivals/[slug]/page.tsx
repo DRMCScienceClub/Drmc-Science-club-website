@@ -1,5 +1,6 @@
 import { PhonePreview } from "@/components/ui/phone-preview";
 import {festivalCaSettings} from "@/lib/campus-ambassador";
+import {displayRegistrationFee} from "@/lib/spot-registration";
 import {groupResultsByCategory, publishedSegmentResults} from "@/lib/festival-results";
 import {FestivalResultDetails} from "@/components/festival-result-details";
 import type { Metadata } from "next";
@@ -261,7 +262,7 @@ export default async function FestivalDetailPage({
                                 Fee
                               </dt>
                               <dd className="mt-1 font-semibold text-slate-700">
-                                {segment.fee}
+                                {displayRegistrationFee(segment.fee)}
                               </dd>
                             </div>
                           )}

@@ -7,6 +7,7 @@ import {parseDhakaDateTime} from "@/lib/dhaka-time";
 import {registrationRules,projectTypesForGrade} from "@/lib/segment-registration";
 import {RegistrationForm} from "../../registration-form";
 import {publishedSegmentResults} from "@/lib/festival-results";
+import {displayRegistrationFee} from "@/lib/spot-registration";
 
 type Rules=NonNullable<ReturnType<typeof registrationRules>>;
 type Props={festival:Festival;segment:FestivalSegment;rules:Rules|null;state:string;initialStep:"info"|"form"};
@@ -41,7 +42,7 @@ export function RegistrationJourney({festival,segment,rules,state,initialStep}:P
     ["Eligible classes",rules?.eligibleClasses.map(value=>value==="University"?value:`Class ${value}`).join(", ")],
     ["Project types",rules?.registrationKind==="project-display"?(()=>{const types=new Set(rules.eligibleClasses.flatMap(grade=>projectTypesForGrade(grade,rules.registrationKind)));return types.size?`${[...types].join(", ")} (Secondary and Senior classes)`:""})():""],
     ["Team size",rules?.team?`${rules.min}–${rules.max} including the leader`:rules?"Individual entry":segment.teamSize],
-    ["Fee",segment.fee],
+    ["Fee",displayRegistrationFee(segment.fee)],
     ["Registration opens",dhakaLabel(festival.registration.opensAt)],
     ["Registration closes",dhakaLabel(festival.registration.closesAt)],
   ].filter((item):item is [string,string]=>Boolean(item[1]));
