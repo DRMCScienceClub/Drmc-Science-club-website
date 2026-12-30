@@ -38,7 +38,9 @@ export const caApplicationSchema=z.object({
   motivation:z.string().trim().min(15).max(3000),
 });
 
-export const caReferenceSchema=z.string().trim().toUpperCase().regex(/^CA-[A-F0-9]{12}$/);
+// New references are short numeric codes; older hexadecimal references remain valid.
+export const caReferencePattern=/^CA-(?:[0-9]{8}|[A-F0-9]{12})$/;
+export const caReferenceSchema=z.string().trim().toUpperCase().regex(caReferencePattern);
 export const caReviewSchema=z.object({id:z.uuid(),status:z.enum(["pending","in_review","approved","rejected"]),note:z.string().trim().max(1000)});
 export const caAwardAssignmentSchema=z.object({id:z.uuid(),award:z.string().trim().max(120).refine(value=>value.length===0||value.length>=2),published:z.boolean()});
 export function publishedCaAwardResults(rows:Array<{award:string;recipient:string;institution:string;status:string}>):FestivalResult[] {

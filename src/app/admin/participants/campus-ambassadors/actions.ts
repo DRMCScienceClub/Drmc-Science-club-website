@@ -50,7 +50,7 @@ export async function saveCaAwardAction(_previous:ReviewState,formData:FormData)
 
 export async function deleteCaApplicationAction(_previous:ReviewState,formData:FormData):Promise<ReviewState> {
   await requireRole(["super_admin"],"/admin/participants/campus-ambassadors");
-  const input=z.object({id:z.uuid(),reference:z.string().regex(/^CA-[A-F0-9]{12}$/),confirmed:z.literal("on")}).safeParse({
+  const input=z.object({id:z.uuid(),reference:z.string().regex(/^CA-(?:[0-9]{8}|[A-F0-9]{12})$/),confirmed:z.literal("on")}).safeParse({
     id:formData.get("id"),reference:formData.get("reference"),confirmed:formData.get("confirmed"),
   });
   if(!input.success)return {ok:false,message:"Confirm the CA application you want to delete."};

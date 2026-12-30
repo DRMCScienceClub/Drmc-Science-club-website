@@ -1,4 +1,5 @@
 import {PRODUCTION_SITE_ORIGIN} from "@/lib/site-origin";
+import {caReferencePattern} from "@/lib/campus-ambassador";
 
 export function participantQrUrl(number:string):string {
   if(!/^[A-Z0-9]{10,20}$/.test(number)) throw new Error("Invalid registration number.");
@@ -6,6 +7,6 @@ export function participantQrUrl(number:string):string {
 }
 
 export function campusAmbassadorQrUrl(reference:string):string {
-  if(!/^CA-[A-F0-9]{12}$/.test(reference)) throw new Error("Invalid Campus Ambassador reference.");
+  if(!caReferencePattern.test(reference)) throw new Error("Invalid Campus Ambassador reference.");
   return new URL(`/q/${reference}`,PRODUCTION_SITE_ORIGIN).toString();
 }

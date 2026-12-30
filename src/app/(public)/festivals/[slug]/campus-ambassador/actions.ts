@@ -1,6 +1,6 @@
 "use server";
 
-import {randomBytes,randomUUID} from "node:crypto";
+import {randomInt,randomUUID} from "node:crypto";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {caApplicationSchema,caSettingsSchema,validCaPhotoInput} from "@/lib/campus-ambassador";
 import {normalizeContactPhone} from "@/lib/registration-phone";
@@ -37,14 +37,20 @@ export async function submitCaApplication(_previous:CaSubmissionState,formData:F
   const path=`${festival.id}/${randomUUID()}.${image.extension}`;
   const uploaded=await client.storage.from("ca-private").upload(path,bytes,{contentType:image.mimeType,upsert:false});
   if(uploaded.error) return {ok:false,message:"The photo could not be uploaded. Please try again."};
-  const reference=`CA-${randomBytes(6).toString("hex").toUpperCase()}`;
-  const {error}=await client.from("campus_ambassador_applications").insert({
-    festival_id:festival.id,reference_code:reference,applicant_name:parsed.data.name,
-    email:parsed.data.email,phone:normalizeContactPhone(parsed.data.phone),institution:parsed.data.institution,
-    facebook_url:parsed.data.facebookUrl,previous_ambassador:parsed.data.previousAmbassador==="yes",
-    willing_to_promote:parsed.data.willingToPromote==="yes",motivation:parsed.data.motivation,
-    photo_path:path,
-  });
+  let reference="";
+  let error: {code?:string;message:string}|null=null;
+  for(let attempt=0;attempt<5;attempt++) {
+    reference=`CA-${randomInt(10_000_000,100_000_000)}`;
+    const result=await client.from("campus_ambassador_applications").insert({
+      festival_id:festival.id,reference_code:reference,applicant_name:parsed.data.name,
+      email:parsed.data.email,phone:normalizeContactPhone(parsed.data.phone),institution:parsed.data.institution,
+      facebook_url:parsed.data.facebookUrl,previous_ambassador:parsed.data.previousAmbassador==="yes",
+      willing_to_promote:parsed.data.willingToPromote==="yes",motivation:parsed.data.motivation,
+      photo_path:path,
+    });
+    error=result.error;
+    if(!error||error.code!=="23505"||!error.message.includes("reference_code"))break;
+  }
   if(error) {
     await client.storage.from("ca-private").remove([path]);
     return {ok:false,message:error.code==="23505"?"An active application already exists for this email and festival.":"The application could not be saved. Please try again."};

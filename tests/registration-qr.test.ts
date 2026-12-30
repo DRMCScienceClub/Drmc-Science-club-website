@@ -12,6 +12,7 @@ test("participant and CA references produce distinct permanent site URLs",()=>{
   assert.equal(new URL(participant).origin,"https://www.drmcsc.org");
   assert.match(participant,/\/q\/PC04S00000017$/);
   assert.match(ambassador,/\/q\/CA-012345ABCDEF$/);
+  assert.match(campusAmbassadorQrUrl("CA-12345678"),/\/q\/CA-12345678$/);
   assert.throws(()=>participantQrUrl("invalid"));
   assert.throws(()=>campusAmbassadorQrUrl("CA-invalid"));
 });

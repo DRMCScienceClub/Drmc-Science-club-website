@@ -4,13 +4,14 @@ import {ClubQrCode} from "@/components/features/club-qr-code";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {campusAmbassadorQrUrl} from "@/lib/registration-qr";
 import {CaResendForm} from "../resend-form";
+import {caReferencePattern} from "@/lib/campus-ambassador";
 
 export const dynamic="force-dynamic";
 export const metadata={title:"Campus Ambassador QR code",robots:{index:false,follow:false}};
 
 export default async function CampusAmbassadorQrPage({params}:{params:Promise<{reference:string}>}) {
   const {reference}=await params;
-  if(!/^CA-[A-F0-9]{12}$/.test(reference)) notFound();
+  if(!caReferencePattern.test(reference)) notFound();
   const {data,error}=await createSupabaseAdminClient().from("campus_ambassador_applications")
     .select("reference_code,email_verified_at").eq("reference_code",reference).maybeSingle();
   if(error){

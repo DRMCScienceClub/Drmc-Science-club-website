@@ -4,6 +4,7 @@ import {createHash,randomBytes} from "node:crypto";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {ResendRegistrationEmailError,sendWithResend} from "@/lib/resend-registration-email-core";
 import {configuredSiteOrigin} from "@/lib/site-origin";
+import {caReferencePattern} from "@/lib/campus-ambassador";
 
 export type CaEmailDelivery="accepted"|"failed"|"limited"|"verified"|"uncertain";
 const tokenHash=(token:string)=>createHash("sha256").update(token).digest("hex");
@@ -56,7 +57,7 @@ export async function sendCaVerification(reference:string,email:string):Promise<
 }
 
 export async function verifyCaEmail(reference:string,token:string):Promise<"verified"|"expired"|"unavailable"> {
-  if(!/^CA-[A-F0-9]{12}$/.test(reference)||!/^[a-f0-9]{64}$/.test(token))return "unavailable";
+  if(!caReferencePattern.test(reference)||!/^[a-f0-9]{64}$/.test(token))return "unavailable";
   const client=createSupabaseAdminClient();
   const {data,error}=await client.from("campus_ambassador_applications")
     .update({email_verified_at:new Date().toISOString(),email_verification_token_hash:null,email_verification_expires_at:null})

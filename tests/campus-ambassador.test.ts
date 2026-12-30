@@ -44,6 +44,8 @@ test("CA referral must be approved for the same festival",()=>{
   assert.equal(validCaReferral(application,"festival-b"),false);
   assert.equal(validCaReferral(null,"festival-a"),false);
   assert.equal(caReferenceSchema.safeParse("ca-012345abcdef").success,true);
+  assert.equal(caReferenceSchema.parse("ca-12345678"),"CA-12345678");
+  assert.equal(caReferenceSchema.safeParse("CA-1234567").success,false);
   assert.equal(caReferenceSchema.safeParse("admin@gmail.com").success,false);
   assert.equal(pendingMemberCaReferral("approved-ca-id",0),"approved-ca-id");
   assert.equal(pendingMemberCaReferral("approved-ca-id",1),null);
