@@ -204,6 +204,11 @@ html.theme-dark .dark-canvas { background-color: #05080d; }
 
 /* Consistent blue CMS editor panels for grouped festival content and uploads. */
 .club-qr-frame { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* QR quiet zone and logo clearing must stay white in both site themes. */
+html.theme-dark .club-qr-frame,
+html.theme-dark .club-qr-frame .bg-white {
+  background-color: #fff !important;
+}
 .admin-blue-card { background: #eaf4fb; border-color: #d1dbe5; }
 .admin-blue-inner { background: #f8fbff; border-color: #dbe3eb; }
 html.theme-dark .admin-blue-card { background: var(--theme-surface); border-color: var(--theme-border); }
