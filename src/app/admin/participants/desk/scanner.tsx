@@ -14,14 +14,16 @@ const primary = button + " bg-science-700 text-white";
 type Key = { code: string; manual: boolean };
 type Props = { festivals: { id: string; title: string }[]; initialFestival?: string };
 
-function Camera({ finish }: { finish: (value?: string, error?: string) => void }) {
+function Camera({ finish, accepts }: { finish: (value?: string, error?: string) => void; accepts?: (value: string) => boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [ready, setReady] = useState(false);
   const handler = useRef(finish);
+  const validator = useRef(accepts);
   useEffect(() => {
     handler.current = finish;
   }, [finish]);
+  useEffect(() => { validator.current = accepts; }, [accepts]);
   useEffect(() => {
     const modal = dialog.current!;
     modal.showModal();
@@ -29,6 +31,7 @@ function Camera({ finish }: { finish: (value?: string, error?: string) => void }
       video.current!,
       (code) => handler.current(code),
       (error) => handler.current(undefined, error),
+      (value) => validator.current?.(value) ?? true,
     );
     const cancel = () => {
       stop();
@@ -63,7 +66,7 @@ function Camera({ finish }: { finish: (value?: string, error?: string) => void }
           playsInline
           autoPlay
           onPlaying={() => setReady(true)}
-          className="aspect-square w-full rounded-xl bg-black object-cover"
+          className="aspect-square w-full rounded-xl bg-black object-contain"
         />
         <div className="absolute inset-[12%] rounded-xl border-2 border-white shadow-[0_0_0_50vmax_#0003] [clip-path:inset(-15%)]" />
       </div>
@@ -106,6 +109,7 @@ export function SegmentScanner({ another = false }: { another?: boolean }) {
       )}
       {camera && (
         <Camera
+          accepts={(value) => !!segmentScanPath(value)}
           finish={(code, message) => {
             setCamera(false);
             if (message) {
@@ -305,6 +309,7 @@ export function DeskScanner({ festivals, initialFestival }: Props) {
             if (message) setError(message);
             if (code) void run({ code, manual: false }, "lookup");
           }}
+          accepts={(value) => !!parseCaCode(value)}
         />
       )}
       {busy && <p role="status">Checking desk record…</p>}

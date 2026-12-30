@@ -7,6 +7,7 @@ export function startCamera(
   video: HTMLVideoElement,
   onCode: (value: string) => void,
   onError: (value: string) => void,
+  accepts: (value: string) => boolean = () => true,
 ) {
   let stopped = false,
     stream: MediaStream | undefined,
@@ -44,25 +45,21 @@ export function startCamera(
     function scan() {
       if (stopped || !ctx) return;
       try {
-        const side = Math.min(video.videoWidth, video.videoHeight);
-        if (side > 0 && video.readyState >= 2) {
-          const size = Math.min(800, side);
-          if (canvas.width !== size) canvas.width = canvas.height = size;
-          ctx.drawImage(
-            video,
-            (video.videoWidth - side) / 2,
-            (video.videoHeight - side) / 2,
-            side,
-            side,
-            0,
-            0,
-            size,
-            size,
-          );
-          const qr = decode(ctx.getImageData(0, 0, size, size).data, size, size, {
+        const width = video.videoWidth;
+        const height = video.videoHeight;
+        if (width > 0 && height > 0 && video.readyState >= 2) {
+          const scale = Math.min(1, 1280 / Math.max(width, height));
+          const scanWidth = Math.round(width * scale);
+          const scanHeight = Math.round(height * scale);
+          if (canvas.width !== scanWidth || canvas.height !== scanHeight) {
+            canvas.width = scanWidth;
+            canvas.height = scanHeight;
+          }
+          ctx.drawImage(video, 0, 0, width, height, 0, 0, scanWidth, scanHeight);
+          const qr = decode(ctx.getImageData(0, 0, scanWidth, scanHeight).data, scanWidth, scanHeight, {
             inversionAttempts: "dontInvert",
           });
-          if (qr) {
+          if (qr && accepts(qr.data)) {
             stop();
             onCode(qr.data);
             return;
