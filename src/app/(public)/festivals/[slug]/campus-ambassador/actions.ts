@@ -56,5 +56,5 @@ export async function submitCaApplication(_previous:CaSubmissionState,formData:F
     return {ok:false,message:error.code==="23505"?"An active application already exists for this email and festival.":"The application could not be saved. Please try again."};
   }
   const emailDelivery=await sendCaVerification(reference,parsed.data.email);
-  return {ok:true,message:"Your Campus Ambassador details were saved pending email verification. Save this reference for follow-up. It can be used for referrals only after email verification and admin approval.",reference,email:parsed.data.email,emailDelivery};
+  return {ok:true,message:"Your Campus Ambassador details were saved pending email verification. Save this reference for follow-up. Verification accepts your registration and enables the reference for referrals.",reference,email:parsed.data.email,emailDelivery};
 }

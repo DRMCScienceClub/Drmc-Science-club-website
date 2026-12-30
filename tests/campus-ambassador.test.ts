@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  caApplicationSchema,caAwardAssignmentSchema,caReferenceSchema,caReviewSchema,caSettingsSchema,
+  caApplicationSchema,caAwardAssignmentSchema,caReferenceSchema,caSettingsSchema,
   caReferralCounts,canManageCampusAmbassadors,festivalCaSettings,pendingMemberCaReferral,publishedCaAwardResults,validCaPhotoInput,validCaReferral,
 } from "../src/lib/campus-ambassador";
 
@@ -52,9 +52,7 @@ test("CA referral must be approved for the same festival",()=>{
   assert.equal(pendingMemberCaReferral(null,0),null);
 });
 
-test("CA review statuses and festival reward configuration are constrained",()=>{
-  assert.equal(caReviewSchema.safeParse({id:"123e4567-e89b-42d3-a456-426614174000",status:"approved",note:"Reviewed"}).success,true);
-  assert.equal(caReviewSchema.safeParse({id:"123e4567-e89b-42d3-a456-426614174000",status:"awarded",note:""}).success,false);
+test("festival CA configuration is constrained",()=>{
   assert.equal(caSettingsSchema.safeParse({published:true,open:true,heading:"Campus Ambassadors",rewards:[{name:"Club badge",availability:"20",eligibility:"Approved applicants",active:true}]}).success,true);
   assert.equal(caSettingsSchema.safeParse({heading:"",rewards:[]}).success,false);
 });

@@ -5,7 +5,6 @@ import {requireRole} from "@/lib/auth";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {AdminShell} from "@/app/admin/_components/admin-shell";
-import {CaReviewForm} from "../review-form";
 import {CaAwardForm} from "../award-form";
 import {CaDeleteForm} from "../delete-form";
 import {z} from "zod";
@@ -17,7 +16,7 @@ export default async function CaApplicationDetail({params}:{params:Promise<{id:s
   if(!z.uuid().safeParse(id).success)notFound();
   const client=createSupabaseAdminClient();
   const registrationClient=await createSupabaseServerClient();
-  const {data:app,error}=await client.from("campus_ambassador_applications").select("id,festival_id,reference_code,applicant_name,email,email_verified_at,phone,institution,facebook_url,previous_ambassador,willing_to_promote,motivation,status,review_note,created_at").eq("id",id).maybeSingle();
+  const {data:app,error}=await client.from("campus_ambassador_applications").select("id,festival_id,reference_code,applicant_name,email,email_verified_at,phone,institution,facebook_url,previous_ambassador,willing_to_promote,motivation,created_at").eq("id",id).maybeSingle();
   if(error||!app)notFound();
   const [{data:festival},{data:award,error:awardError}]=await Promise.all([
     client.from("festivals").select("title").eq("id",app.festival_id).maybeSingle(),
@@ -35,7 +34,7 @@ export default async function CaApplicationDetail({params}:{params:Promise<{id:s
   }
   return <AdminShell identity={identity} active="campus-ambassadors"><div className="max-w-5xl space-y-6">
     <Link href="/admin/participants/campus-ambassadors" className="font-bold text-science-700 underline">Back to Campus Ambassadors</Link>
-    <div><h1 className="text-3xl font-extrabold">{app.applicant_name}</h1><p className="mt-2">{festival?.title??"Festival"} · {app.reference_code} · {app.status.replace("_"," ")}</p><p className="mt-2 font-bold text-teal-700">{caReferralCounts(referrals??[]).get(id)??0} confirmed, non-test participants referred</p></div>
+    <div><h1 className="text-3xl font-extrabold">{app.applicant_name}</h1><p className="mt-2">{festival?.title??"Festival"} · {app.reference_code}</p><p className="mt-2 font-bold text-teal-700">{caReferralCounts(referrals??[]).get(id)??0} confirmed, non-test participants referred</p></div>
     <section className="grid gap-6 rounded-2xl border border-surface-border p-5 sm:grid-cols-[12rem_1fr]">
       <Image unoptimized src={`/api/admin/campus-ambassadors/photo/${id}`} alt={`Applicant photo for ${app.applicant_name}`} width={192} height={192} className="aspect-square w-full rounded-xl border border-surface-border object-cover"/>
       <dl className="grid min-w-0 gap-4 sm:grid-cols-2">
@@ -48,8 +47,7 @@ export default async function CaApplicationDetail({params}:{params:Promise<{id:s
         <div className="sm:col-span-2"><dt className="text-sm text-slate-500">Why they want to become a CA</dt><dd className="mt-1 whitespace-pre-wrap">{app.motivation}</dd></div>
       </dl>
     </section>
-    <CaReviewForm id={id} status={app.status} note={app.review_note} emailVerified={!!app.email_verified_at}/>
-    <CaAwardForm id={id} status={app.status} award={award?.award??""} published={award?.status==="published"}/>
+    <CaAwardForm id={id} emailVerified={!!app.email_verified_at} award={award?.award??""} published={award?.status==="published"}/>
     <section className="rounded-2xl border border-surface-border p-5"><h2 className="text-lg font-bold">Referred registrations ({referrals?.length??0})</h2>{!referrals?.length?<p className="mt-3 text-slate-600">No participant registrations have used this reference yet.</p>:<ul className="mt-3 space-y-2">{referrals.map(row=><li key={row.id} className="rounded-lg border border-surface-border p-3"><strong>{row.participant_name}</strong><span className="ml-2 text-sm">{row.registration_number} · {row.segment_slug} · {row.status}{row.is_test?" · TEST":""}</span></li>)}</ul>}</section>
     {identity.role==="super_admin"&&<CaDeleteForm id={id} reference={app.reference_code} referrals={referrals.length} award={award?.award??null}/>}
   </div></AdminShell>;

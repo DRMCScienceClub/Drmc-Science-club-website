@@ -55,7 +55,7 @@ export async function registerParticipant(input:unknown) {
     if(!code.success)return {message:"Enter a valid Campus Ambassador reference or leave it blank."};
     const {data:ca,error:caError}=await client.from("campus_ambassador_applications").select("id,festival_id,status,email_verified_at")
       .eq("reference_code",code.data).maybeSingle();
-    if(caError||!validCaReferral(ca,festivalRow.id))return {message:"This Campus Ambassador reference is not approved for this festival. Check it or leave the field blank."};
+    if(caError||!validCaReferral(ca,festivalRow.id))return {message:"This Campus Ambassador reference is not verified for this festival. Check it or leave the field blank."};
     caApplicationId=ca!.id;
   }
   const isOlympiads=settings.olympiadSection===true;
