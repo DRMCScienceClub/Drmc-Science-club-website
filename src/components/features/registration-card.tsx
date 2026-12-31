@@ -2,7 +2,7 @@ import Image from "next/image";
 export type RegistrationCardData={festival:string;segment:string;number:string;team:string;status:string;venue?:string;selectedOlympiads?:string[];schedule?:{date?:string;time?:string;venue?:string};members:{name:string;institution:string;grade:string|null;category:string;number?:string;isLeader?:boolean}[]};
 
 export function RegistrationCardContent({card,isTest=false}:{card:RegistrationCardData;isTest?:boolean}){return (
-    <article className="registration-card rounded-2xl border border-surface-border bg-white p-7 text-navy-950 shadow-card sm:p-10">
+    <article className="registration-card rounded-2xl border border-surface-border p-7 shadow-card sm:p-10">
       {isTest&&<p className="mb-5 rounded-lg border-2 border-amber-600 p-3 text-center font-extrabold">TEST REGISTRATION · NOT VALID FOR PARTICIPATION</p>}
       <header className="flex items-center justify-between gap-5 border-b border-slate-300 pb-6">
         <Image src="/images/brand/drmc-college-crest.png" alt="DRMC crest" width={60} height={60}/>

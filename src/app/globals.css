@@ -1423,6 +1423,20 @@ html.theme-dark .notice-ring-once::after, html.theme-dark .notice-ring-until-cli
 }
 
 .phone-preview-control { display: none; }
+
+/* Registration cards are white paper in both site themes, including the
+   immediate spot-registration preview outside the public card route. */
+html .registration-card,
+html.theme-dark .site-canvas .registration-card,
+html.theme-dark .admin-workspace .registration-card {
+  background: #fff !important;
+  color: #102035 !important;
+}
+html .registration-card *,
+html.theme-dark .site-canvas .registration-card *,
+html.theme-dark .admin-workspace .registration-card * {
+  color: #102035 !important;
+}
 @media screen and (width < 40rem) and (scripting: enabled) {
   .phone-preview-control { display: block; }
   .phone-preview[data-limit="1"] > * > :nth-child(n+2),
