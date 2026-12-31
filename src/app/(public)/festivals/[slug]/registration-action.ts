@@ -119,13 +119,20 @@ export async function registerParticipant(input:unknown) {
       });
       const receipt=receiptSchema.safeParse(data);
       if(!error&&receipt.success)return {receipt:receipt.data};
+      if(error?.code==="PGRST202") {
+        console.error("Spot registration function unavailable",{code:error.code});
+        return {message:"Spot registration is unavailable in the configured database. Ask an administrator to check the database function and deployment settings. Do not collect the fee again."};
+      }
       const messages:Record<string,string>={
         duplicate_member:"A participant already has an entry for this segment. Check the participant list before collecting another fee.",
         registration_unavailable:"Spot registration is closed or has changed. Reload the form.",
         retry_changed:"This request has already been used. Check the participant list before starting again.",
         invalid_ca:"Check the Campus Ambassador reference and try again.",
         rate_limit:"Too many requests. Please wait a minute and try again.",
+        invalid_roster:"Check the participant details and team requirements, then try again.",
+        payment_acknowledgment_required:"Confirm receipt of the registration fee before submitting.",
       };
+      if(!messages[error?.message??data?.error]) console.error("Spot registration failed",{code:error?.code??"invalid_receipt"});
       return {message:messages[error?.message??data?.error]??"Could not confirm registration. Retry with the same details."};
     }
     const refs=members.map((_,index)=>referenceHash(pendingReference(entry.request,index+1)));
