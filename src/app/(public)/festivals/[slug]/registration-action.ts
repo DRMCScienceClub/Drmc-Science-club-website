@@ -6,6 +6,8 @@ import {createHmac} from "node:crypto";
 import {cookies,headers} from "next/headers";
 import {z} from "zod";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+import type {RegistrationCardData} from "@/components/features/registration-card";
 import {registrationClasses,registrationCategories,categoryForClass,validateRegistrationSelection} from "@/lib/segment-registration";
 import {normalizeContactPhone} from "@/lib/registration-phone";
 import {issueLocalTestCode,localTestCookieValue,pendingReference,referenceHash,sendInitialPendingConfirmations} from "@/lib/registration-confirmation";
@@ -53,7 +55,7 @@ export async function registerParticipant(input:unknown) {
     ? await requireRole(["editor","super_admin"],"/admin/participants/spot")
     : null;
   const client=createSupabaseAdminClient();
-  const {data:festivalRow,error:festivalError}=await client.from("festivals").select("id,data,status").eq("slug",entry.festival).maybeSingle();
+  const {data:festivalRow,error:festivalError}=await client.from("festivals").select("id,title,venue,data,status").eq("slug",entry.festival).maybeSingle();
   if(festivalError || !festivalRow) return {message:"Registration is temporarily unavailable. Please try again later."};
   const festivalData=festivalRow.data as {segments?:Array<Record<string,unknown>>};
   const settings=festivalData?.segments?.find(segment=>segment.slug===entry.segment);
@@ -118,7 +120,36 @@ export async function registerParticipant(input:unknown) {
         p_team:entry.team,p_members:members,p_rules:settings,p_paid:entry.paymentReceived
       });
       const receipt=receiptSchema.safeParse(data);
-      if(!error&&receipt.success)return {receipt:receipt.data};
+      if(!error&&receipt.success){
+        // The transaction has already confirmed the registration. A card read
+        // failure must never turn that success into a prompt to submit again.
+        let cards:RegistrationCardData[]=[];
+        try {
+          const authenticated=await createSupabaseServerClient();
+          const {data:rows,error:cardError}=await authenticated.from("festival_registrations")
+            .select("registration_number,participant_name,institution,grade,category,status,selected_olympiads")
+            .in("registration_number",receipt.data.members.map(member=>member.number))
+            .eq("festival_id",festivalRow.id).eq("segment_slug",entry.segment).eq("source","on_spot");
+          if(cardError)throw cardError;
+          const byNumber=new Map((rows??[]).map(row=>[row.registration_number,row]));
+          if(receipt.data.members.every(member=>byNumber.has(member.number))){
+            const roster=receipt.data.members.map(member=>byNumber.get(member.number)!);
+            cards=roster.map(person=>({
+              festival:festivalRow.title,segment:String(settings.title??entry.segment),number:person.registration_number,
+              team:receipt.data.team,status:roster.some(member=>member.status==="cancelled")?"Cancelled":"Confirmed",
+              venue:festivalRow.venue??"",
+              selectedOlympiads:Array.isArray(person.selected_olympiads)?person.selected_olympiads:[],
+              members:[person,...roster.filter(member=>member.registration_number!==person.registration_number)]
+                .map(member=>({name:member.participant_name,institution:member.institution,grade:member.grade,
+                  category:member.category,number:member.registration_number,
+                  isLeader:member.registration_number===roster[0].registration_number})),
+            }));
+          }
+        }catch(cause){
+          console.error("Confirmed spot registration card preview unavailable",{code:typeof cause==="object"&&cause!==null&&"code" in cause?String(cause.code):"read_failed"});
+        }
+        return {receipt:receipt.data,cards};
+      }
       if(error?.code==="PGRST202") {
         console.error("Spot registration function unavailable",{code:error.code});
         return {message:"Spot registration is unavailable in the configured database. Ask an administrator to check the database function and deployment settings. Do not collect the fee again."};

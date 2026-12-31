@@ -9,8 +9,9 @@ import {Select} from "@/components/ui/select";
 import {registrationClasses,categoriesForClass,categoryForClass,projectTypesForGrade,type CategoryRule} from "@/lib/segment-registration";
 import {contactPhoneHint,normalizeContactPhone} from "@/lib/registration-phone";
 import {checkCaReference,registerParticipant} from "./registration-action";
+import type {RegistrationCardData} from "@/components/features/registration-card";
 
-type Props={onSpotSuccess?:(receipt:SpotReceipt)=>void;spotFee?:number;festival:string;segment:string;festivalTitle:string;segmentTitle:string;team:boolean;min:number;max:number;sameInstitution:boolean;eligibleClasses:string[];categoryRules:CategoryRule[];allowMixedClasses:boolean;registrationKind:"standard"|"project-display";olympiadEvents?:{name:string;description?:string;groups:string[];enabled:boolean}[]};
+type Props={onSpotSuccess?:(receipt:SpotReceipt,cards:RegistrationCardData[])=>void;spotFee?:number;festival:string;segment:string;festivalTitle:string;segmentTitle:string;team:boolean;min:number;max:number;sameInstitution:boolean;eligibleClasses:string[];categoryRules:CategoryRule[];allowMixedClasses:boolean;registrationKind:"standard"|"project-display";olympiadEvents?:{name:string;description?:string;groups:string[];enabled:boolean}[]};
 const field="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3";
 export function RegistrationForm({onSpotSuccess,spotFee,festival,segment,festivalTitle,segmentTitle,team,min,max,sameInstitution,eligibleClasses,categoryRules,allowMixedClasses,registrationKind,olympiadEvents=[]}:Props) {
   const router=useRouter();
@@ -44,7 +45,7 @@ export function RegistrationForm({onSpotSuccess,spotFee,festival,segment,festiva
       request.current ||= crypto.randomUUID();
       const teamName=String(data.get("team")??"");
       const result=await registerParticipant({festival,segment,spotFee,paymentReceived:data.get("paymentReceived")==="on",request:request.current,team:teamName,projectType:String(data.get("projectType")??""),members,olympiads,caReference:String(data.get("caReference")??""),confirmed:data.get("confirmed")==="on",website:String(data.get("website")??"")});
-      if(result.receipt && onSpotSuccess) onSpotSuccess(result.receipt);
+      if(result.receipt && onSpotSuccess) onSpotSuccess(result.receipt,result.cards??[]);
       else if(result.confirmationRef) router.push(`/festival-registration/confirm?ref=${encodeURIComponent(result.confirmationRef)}`);
       else setMessage(result.message??"Please check your details.");
     }catch{setMessage("Unable to confirm registration. Please retry.");}
