@@ -8,6 +8,7 @@ import {registrationRules,projectTypesForGrade} from "@/lib/segment-registration
 import {RegistrationForm} from "../../registration-form";
 import {publishedSegmentResults} from "@/lib/festival-results";
 import {displayRegistrationFee} from "@/lib/spot-registration";
+import {isPaidRegistrationFee} from "@/lib/bkash-transaction";
 
 type Rules=NonNullable<ReturnType<typeof registrationRules>>;
 type Props={festival:Festival;segment:FestivalSegment;rules:Rules|null;state:string;initialStep:"info"|"form"};
@@ -56,6 +57,6 @@ export function RegistrationJourney({festival,segment,rules,state,initialStep}:P
       {canRegister?<button type="button" onClick={()=>go("form")} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-gold-300 px-6 py-3 font-bold text-navy-950 shadow-lg shadow-black/15 hover:bg-gold-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-science-500">Continue to registration →</button>:
         <section role="status" className="surface-card rounded-2xl border border-surface-border p-6"><h2 className="font-bold text-navy-950">Registration status</h2><p className="mt-2 text-slate-700">{state==="results"?"Registration has closed for this segment.":state==="not-open"?"Registration opens soon.":state==="incomplete"?"The organizers have not finished setting up online registration for this segment. Please check back or contact the club.":state==="external"?"Registration is managed by the organizer.":"Registration is currently unavailable."}</p>{state==="results"&&(hasPublishedResults?<Link href={results} className="mt-4 inline-flex min-h-11 items-center font-bold text-science-700 underline">View results</Link>:<p className="mt-4 text-sm text-slate-600">Results not available</p>)}{state==="external"&&festival.registration.href&&<a href={festival.registration.href} className="mt-4 inline-flex min-h-11 items-center font-bold text-science-700 underline">Register with the organizer</a>}</section>}
     </div>}
-    {visitedForm&&rules&&<div hidden={step!=="form"} className="space-y-6">{step==="form"&&<button type="button" onClick={()=>go("info")} className="min-h-11 font-bold text-science-700 underline underline-offset-4">← Review information and rules</button>}<RegistrationForm festival={festival.slug} segment={segment.slug} festivalTitle={festival.title} segmentTitle={segment.title} olympiadEvents={segment.olympiadSection?segment.olympiadEvents:undefined} {...rules}/></div>}
+    {visitedForm&&rules&&<div hidden={step!=="form"} className="space-y-6">{step==="form"&&<button type="button" onClick={()=>go("info")} className="min-h-11 font-bold text-science-700 underline underline-offset-4">← Review information and rules</button>}<RegistrationForm festival={festival.slug} segment={segment.slug} festivalTitle={festival.title} segmentTitle={segment.title} requiresBkashTransactionId={isPaidRegistrationFee(segment.fee)} olympiadEvents={segment.olympiadSection?segment.olympiadEvents:undefined} {...rules}/></div>}
   </div></main>;
 }

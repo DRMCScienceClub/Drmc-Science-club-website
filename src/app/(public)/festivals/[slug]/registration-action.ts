@@ -15,6 +15,7 @@ import {lookupHash} from "@/lib/registration-lookup";
 import {isLocalDevelopmentRequest,isLocalTestContact,LOCAL_TEST_COOKIE} from "@/lib/local-registration-test";
 import {validateOlympiadSelection,type OlympiadChoice} from "@/lib/olympiad-registration";
 import {caReferenceSchema,pendingMemberCaReferral,validCaReferral} from "@/lib/campus-ambassador";
+import {isPaidRegistrationFee,normalizeBkashTransactionId} from "@/lib/bkash-transaction";
 
 const member = z.object({
   name:z.string().trim().min(2).max(120), institution:z.string().trim().min(2).max(180),
@@ -25,7 +26,7 @@ const receiptSchema=z.object({
    segment:z.string(),team:z.string(),fee:z.number().int().min(0),payment:z.enum(["paid","free"]),
    members:z.array(z.object({name:z.string(),number:z.string().min(1),category:z.string()})).min(1),
  });
-const submission=z.object({paymentReceived:z.boolean().default(false),spotFee:z.number().int().min(0).optional(),festival:z.string().min(1).max(200),segment:z.string().min(1).max(200),
+const submission=z.object({paymentReceived:z.boolean().default(false),bkashTransactionId:z.string().max(64).default(""),spotFee:z.number().int().min(0).optional(),festival:z.string().min(1).max(200),segment:z.string().min(1).max(200),
   team:z.string().trim().max(100),projectType:z.string().max(40).default(""),request:z.uuid(),members:z.array(member).min(1).max(100),
   olympiads:z.array(z.string().trim().min(1).max(120)).max(20).default([]),
   caReference:z.string().trim().max(20).default(""),
@@ -60,6 +61,12 @@ export async function registerParticipant(input:unknown) {
   const festivalData=festivalRow.data as {segments?:Array<Record<string,unknown>>};
   const settings=festivalData?.segments?.find(segment=>segment.slug===entry.segment);
   if(!settings) return {message:"Registration is unavailable for this segment."};
+  const paidOnlineSegment=entry.spotFee===undefined && isPaidRegistrationFee(typeof settings.fee==="string"?settings.fee:undefined);
+  const bkashTransactionId=entry.bkashTransactionId.trim()?normalizeBkashTransactionId(entry.bkashTransactionId):null;
+  if(paidOnlineSegment && !bkashTransactionId)
+    return {message:"Enter a valid bKash Send Money transaction ID (6–32 letters or numbers)."};
+  if(!paidOnlineSegment && entry.bkashTransactionId.trim())
+    return {message:"A bKash transaction ID is only needed for a paid online segment."};
   if(entry.spotFee!==undefined){
     const rules=spotRules(settings as SpotSegment);
     if(!rules || festivalRow.status!=="published" || festivalRow.data.status==="completed" || rules.fee!==entry.spotFee)
@@ -112,7 +119,7 @@ export async function registerParticipant(input:unknown) {
       const email=m.email;
       const name=m.name.normalize("NFKC").replace(/\s+/g," ").toLowerCase();
       const identity=[entry.festival,entry.segment,email,entry.request];
-      return {...m,projectType:entry.projectType,selectedOlympiads,caApplicationId:pendingMemberCaReferral(caApplicationId,index),phone:phones[index],email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
+      return {...m,projectType:entry.projectType,selectedOlympiads,caApplicationId:pendingMemberCaReferral(caApplicationId,index),bkashTransactionId:index===0?bkashTransactionId:null,phone:phones[index],email,identity:hash(JSON.stringify(identity)),person:hash(JSON.stringify(["participant",email,name]))};
     });
     if(volunteer){
       const {data,error}=await client.rpc("register_spot_roster",{

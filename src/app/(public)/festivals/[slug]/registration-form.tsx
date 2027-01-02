@@ -11,9 +11,9 @@ import {contactPhoneHint,normalizeContactPhone} from "@/lib/registration-phone";
 import {checkCaReference,registerParticipant} from "./registration-action";
 import type {RegistrationCardData} from "@/components/features/registration-card";
 
-type Props={onSpotSuccess?:(receipt:SpotReceipt,cards:RegistrationCardData[])=>void;spotFee?:number;festival:string;segment:string;festivalTitle:string;segmentTitle:string;team:boolean;min:number;max:number;sameInstitution:boolean;eligibleClasses:string[];categoryRules:CategoryRule[];allowMixedClasses:boolean;registrationKind:"standard"|"project-display";olympiadEvents?:{name:string;description?:string;groups:string[];enabled:boolean}[]};
+type Props={onSpotSuccess?:(receipt:SpotReceipt,cards:RegistrationCardData[])=>void;spotFee?:number;requiresBkashTransactionId?:boolean;festival:string;segment:string;festivalTitle:string;segmentTitle:string;team:boolean;min:number;max:number;sameInstitution:boolean;eligibleClasses:string[];categoryRules:CategoryRule[];allowMixedClasses:boolean;registrationKind:"standard"|"project-display";olympiadEvents?:{name:string;description?:string;groups:string[];enabled:boolean}[]};
 const field="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3";
-export function RegistrationForm({onSpotSuccess,spotFee,festival,segment,festivalTitle,segmentTitle,team,min,max,sameInstitution,eligibleClasses,categoryRules,allowMixedClasses,registrationKind,olympiadEvents=[]}:Props) {
+export function RegistrationForm({onSpotSuccess,spotFee,requiresBkashTransactionId=false,festival,segment,festivalTitle,segmentTitle,team,min,max,sameInstitution,eligibleClasses,categoryRules,allowMixedClasses,registrationKind,olympiadEvents=[]}:Props) {
   const router=useRouter();
   const [ids,setIds]=useState(()=>Array.from({length:min},(_,i)=>i));
   const next=useRef(min),request=useRef(""),lock=useRef(false);
@@ -44,7 +44,7 @@ export function RegistrationForm({onSpotSuccess,spotFee,festival,segment,festiva
     try {
       request.current ||= crypto.randomUUID();
       const teamName=String(data.get("team")??"");
-      const result=await registerParticipant({festival,segment,spotFee,paymentReceived:data.get("paymentReceived")==="on",request:request.current,team:teamName,projectType:String(data.get("projectType")??""),members,olympiads,caReference:String(data.get("caReference")??""),confirmed:data.get("confirmed")==="on",website:String(data.get("website")??"")});
+      const result=await registerParticipant({festival,segment,spotFee,paymentReceived:data.get("paymentReceived")==="on",bkashTransactionId:String(data.get("bkashTransactionId")??""),request:request.current,team:teamName,projectType:String(data.get("projectType")??""),members,olympiads,caReference:String(data.get("caReference")??""),confirmed:data.get("confirmed")==="on",website:String(data.get("website")??"")});
       if(result.receipt && onSpotSuccess) onSpotSuccess(result.receipt,result.cards??[]);
       else if(result.confirmationRef) router.push(`/festival-registration/confirm?ref=${encodeURIComponent(result.confirmationRef)}`);
       else setMessage(result.message??"Please check your details.");
@@ -73,6 +73,7 @@ export function RegistrationForm({onSpotSuccess,spotFee,festival,segment,festiva
       {team && ids.length<max && <button type="button" className="min-h-11 rounded-xl border px-4 py-2 font-bold" onClick={()=>setIds([...ids,next.current++])}>Add member</button>}
       <label className="block">Campus Ambassador reference <span className="text-sm text-slate-500">(optional)</span><input name="caReference" maxLength={20} pattern="[Cc][Aa]-(?:[0-9]{8}|[A-Fa-f0-9]{12})" placeholder="CA-12345678" className={field} onChange={()=>setCaReferenceStatus("")} onBlur={async event=>{const value=event.currentTarget.value.trim();if(!value){setCaReferenceStatus("");return;}setCaReferenceStatus(await checkCaReference(festival,value)?"Verified CA reference for this festival.":"Reference not found or not verified for this festival.");}}/><span className="mt-1 block text-sm text-slate-500">Leave blank if no Campus Ambassador referred you. The reference must belong to an email-verified CA for this festival.</span></label>
       {caReferenceStatus&&<p role="status" className="text-sm font-semibold">{caReferenceStatus}</p>}
+      {spotFee===undefined&&requiresBkashTransactionId&&<label className="block font-bold">bKash transaction ID <span className="text-red-600">*</span><input name="bkashTransactionId" required minLength={6} maxLength={32} pattern="[A-Za-z0-9]{6,32}" autoComplete="off" className={field} aria-describedby="bkash-transaction-hint"/><span id="bkash-transaction-hint" className="mt-1 block text-sm font-normal text-slate-600">Enter the transaction ID from your bKash Send Money payment.</span></label>}
       <label className="flex min-h-11 cursor-pointer items-start gap-3"><Checkbox name="confirmed" required className="mt-1"/> I confirm these details are accurate and this is not a duplicate registration. <span className="text-red-600">*</span></label>
       {spotFee!==undefined&&<div className="space-y-2 border-t border-surface-border pt-4">
         <p className="font-bold">Volunteer submission</p>
